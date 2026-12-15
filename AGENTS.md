@@ -10,10 +10,27 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 - `App.axaml.cs` selects the data directory. `MainWindow.axaml` and its code-behind own presentation and input, not business rules or SQL. Keep blocking I/O off the UI thread.
 - Keep paths and APIs portable. Use compiled bindings and check native publishing when changing dependencies.
 
+## Required TDD loop
+
+Work on one behavior at a time. Run the full suite before changing code to establish a baseline. Investigate unexpected failures before proceeding.
+
+1. **Red:** For each feature or bug fix, first write a focused test in `tests/Orchideskit.Tests` (or use an existing failing test). Assert an observable outcome from the requirement, not the current implementation. Run it before changing production code. Confirm the test actually ran and failed for the expected reason. A build error, setup failure or zero matching tests is not red. If it passes, investigate what is missing before implementing anything.
+2. **Green:** Make the smallest general production change that satisfies the requirement. Rerun the same test unchanged and confirm it passes.
+3. **Refactor:** Clean up only while green. Rerun relevant tests after each edit. Run the full build and unfiltered suite below before moving to the next behavior and after the final code change.
+
+For behavior-preserving refactors, start with passing coverage, adding characterization tests first if needed. For behavior that cannot be automated, explain why and record a reproducible before/after check using the relevant skill. Documentation-only edits need no new application tests.
+
+### When a check fails
+
+- Diagnose the cause. Never delete, skip, weaken or filter out a failing test to get green. Never suppress errors, retry until lucky, hard-code fixture answers or bypass the code under test.
+- If a test appears wrong, identify the conflicting requirement before changing it. Preserve all still-valid assertions and explain the correction. If the intended behavior is unclear, stop and ask.
+- Rerun the failed check after the fix, then the full suite. If blocked, report the failure and what remains unverified. Do not claim completion.
+- In the handoff, name each behavior's test, the observed red failure and green result, and the final build and suite results (including skips). Report only checks actually run.
+
 ## Verify from the repository root
 
 - Use `./.dotnet/dotnet` in every shell, not a system SDK. On a fresh checkout or after SDK/lock changes, run `./setup.sh` (Linux) or `./setup.ps1` (Windows PowerShell). No activation required. Never commit `.dotnet/`.
-- Run `./.dotnet/dotnet build` and `./.dotnet/dotnet test`. Add focused tests in `tests/Orchideskit.Tests` for changed behavior.
+- Run `./.dotnet/dotnet build` and `./.dotnet/dotnet test`. Use `./.dotnet/dotnet test --filter "FullyQualifiedName~TestName"` for focused runs only, never as a substitute for the full suite.
 - Restores are locked by default. Never bypass a mismatch just to pass a build. For an intentional SDK or dependency update follow [README.md](README.md#sdk-and-dependencies), review and commit the generated `packages.lock.json` changes. Do not edit lock files manually.
 - Never use personal data for testing. Set `ORCHIDESKIT_DATA_DIR` to a new absolute temporary directory before running the UI.
 - Report what ran and what could not be verified. Cross-publishing is not a runtime test.
