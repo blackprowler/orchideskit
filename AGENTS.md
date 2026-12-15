@@ -12,7 +12,9 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 ## Verify from the repository root
 
-- `dotnet build` and `dotnet test`. Add focused tests in `tests/Orchideskit.Tests` for changed behavior.
+- Use `./.dotnet/dotnet` in every shell, not a system SDK. On a fresh checkout or after SDK/lock changes, run `./setup.sh` (Linux) or `./setup.ps1` (Windows PowerShell). No activation required. Never commit `.dotnet/`.
+- Run `./.dotnet/dotnet build` and `./.dotnet/dotnet test`. Add focused tests in `tests/Orchideskit.Tests` for changed behavior.
+- Restores are locked by default. Never bypass a mismatch just to pass a build. For an intentional SDK or dependency update follow [README.md](README.md#sdk-and-dependencies), review and commit the generated `packages.lock.json` changes. Do not edit lock files manually.
 - Never use personal data for testing. Set `ORCHIDESKIT_DATA_DIR` to a new absolute temporary directory before running the UI.
 - Report what ran and what could not be verified. Cross-publishing is not a runtime test.
 

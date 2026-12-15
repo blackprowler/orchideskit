@@ -1,6 +1,8 @@
 {
   "sdk": {
-    "version": "10.0.100",
-    "rollForward": "latestFeature"
+    "version": "10.0.405",
+    "rollForward": "disable",
+    "paths": [".dotnet"],
+    "errorMessage": "Install the repository SDK with ./setup.sh (Linux) or ./setup.ps1 (Windows)."
   }
 }

@@ -11,13 +11,13 @@ jobs:
         include:
           - os: ubuntu-latest
             rid: linux-x64
+            setup: ./setup.sh
           - os: windows-latest
             rid: win-x64
+            setup: ./setup.ps1
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test -c Release
-      - run: dotnet publish src/Orchideskit -c Release -r ${{ matrix.rid }} -p:PublishAot=true -o artifacts/${{ matrix.rid }}
+      - run: ${{ matrix.setup }}
+      - run: ./.dotnet/dotnet test -c Release --no-restore
+      - run: ./.dotnet/dotnet publish src/Orchideskit -c Release -r ${{ matrix.rid }} --no-restore -o artifacts/${{ matrix.rid }}
