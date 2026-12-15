@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Orchideskit/Orchideskit.csproj" />
+  <Project Path="tests/Orchideskit.Tests/Orchideskit.Tests.csproj" />
+</Solution>

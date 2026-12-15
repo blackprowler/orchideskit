@@ -36,6 +36,19 @@ ScaffoldingReadMe.txt
 # NuGet Symbol Packages
 *.snupkg
 
+# Personal collections and SQLite journal files
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# IDE state
+.vs/
+.idea/
+*.user
+
 # dotenv environment variables file
 .env
 

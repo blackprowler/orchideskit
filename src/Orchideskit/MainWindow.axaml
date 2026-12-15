@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.MainWindow"
+        Title="Orchideskit" Width="620" Height="500" MinWidth="380" MinHeight="300"
+        Opened="LoadCollection">
+  <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*">
+    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+      <PathIcon Width="34" Height="34" Foreground="{DynamicResource SystemControlBackgroundAccentBrush}"
+                Data="M16 13 C4 -4 28 -4 16 13 Z
+                      M14 16 C-3 -5 -6 25 14 16 Z M18 16 C35 -5 38 25 18 16 Z
+                      M13 19 C-2 17 5 35 13 19 Z M19 19 C34 17 27 35 19 19 Z
+                      M16 17 C16 22 8 30 16 31 C24 30 16 22 16 17 Z" />
+      <TextBlock Text="My orchids" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <Border Background="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+              CornerRadius="14" Padding="10,3" VerticalAlignment="Center">
+        <TextBlock Text="{Binding #OrchidList.ItemCount}" FontWeight="SemiBold" />
+      </Border>
+    </StackPanel>
+
+    <Grid Grid.Row="1" x:Name="Entry" ColumnDefinitions="*,Auto" ColumnSpacing="10" IsEnabled="False">
+      <TextBox x:Name="NameInput" PlaceholderText="Orchid name" AutomationProperties.Name="Orchid name" />
+      <Button Grid.Column="1" Classes="accent" Content="Add orchid" IsDefault="True" Click="AddOrchid" />
+    </Grid>
+    <TextBlock Grid.Row="2" x:Name="Message" Margin="0,12,0,0" TextWrapping="Wrap"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+               Text="Opening collection…" />
+
+    <ListBox Grid.Row="3" x:Name="OrchidList" Margin="0,12,0,0" Background="Transparent"
+             AutomationProperties.Name="Collection">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="local:Orchid">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Opacity="0.65" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </Grid>
+</Window>

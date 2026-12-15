@@ -1,0 +1,66 @@
+using System.Collections.ObjectModel;
+using System.Data.Common;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+
+namespace Orchideskit;
+
+public partial class MainWindow : Window
+{
+    private OrchidStore? _store;
+    private readonly ObservableCollection<Orchid> _orchids = [];
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        OrchidList.ItemsSource = _orchids;
+    }
+
+    private async void LoadCollection(object? sender, EventArgs e)
+    {
+        try
+        {
+            _store = await Task.Run(App.OpenCollection);
+            foreach (var orchid in await Task.Run(_store.List))
+                _orchids.Add(orchid);
+
+            Message.Text = _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
+            Entry.IsEnabled = true;
+            NameInput.Focus();
+        }
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
+        {
+            Message.Text = $"Could not open your collection. {ex.Message}";
+        }
+    }
+
+    private async void AddOrchid(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || !Entry.IsEnabled)
+            return;
+
+        Entry.IsEnabled = false;
+        var name = NameInput.Text;
+        try
+        {
+            var orchid = await Task.Run(() => _store.Add(name));
+            _orchids.Insert(0, orchid);
+            OrchidList.ScrollIntoView(orchid);
+            NameInput.Clear();
+            Message.Text = null;
+        }
+        catch (ArgumentException)
+        {
+            Message.Text = "Enter an orchid name.";
+        }
+        catch (DbException ex)
+        {
+            Message.Text = $"Could not save your orchid. {ex.Message}";
+        }
+        finally
+        {
+            Entry.IsEnabled = true;
+            NameInput.Focus();
+        }
+    }
+}
