@@ -4,7 +4,13 @@
 
 **Starting point:** Add by name, list newest first, reopen the collection. Names can repeat; the ID identifies the plant. These are existing behaviors to preserve, not new stories.
 
-**Not in this milestone:** Care and flowering journals, photos, reminders, permanent deletion, data exchange with other apps, sync and installers.
+**Collector's priority:** Enter the name as she knows it, find it by name and remember who sold her the plant. No family, genus or species fields are needed. All details beyond the name are optional (D05).
+
+**Collection today:** The collector has 100+ orchids now and has owned 150+ including plants that died or were sold. About 90% have physical tags, mostly original nursery labels with some handwritten plant names. She has no personal numbering system. She wants to start keeping a history and already keeps her bloom photos in Google Photos.
+
+**Plant history:** Record dated events (M1-12). One division can create several plants, each linked to the same source event (M1-14). Adding an orchid by name never requires entering past history.
+
+**Not in this milestone:** Location tracking and filtering, photo attachments (deferred to Milestone 2), Google Photos integration, plant passports, breeding parentage and family trees, care schedules, reminders, permanent deletion, data exchange with other apps, sync and installers.
 
 ## Backlog
 
@@ -14,14 +20,19 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | --- | --- | --- |
 | [M1-01 Rename a plant](#m1-01-rename-a-plant) | Ready | — |
 | [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Backlog | M1-01 |
-| [M1-03 Keep notes](#m1-03-keep-notes) | Backlog | M1-02 |
-| [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Backlog | M1-02 |
-| [M1-05 Record location](#m1-05-record-location) | Backlog | M1-02 |
-| [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Backlog | — |
 | [M1-07 Search by name](#m1-07-search-by-name) | Backlog | — |
-| [M1-08 Filter by location](#m1-08-filter-by-location) | Backlog | M1-05, M1-07 |
+| [M1-03 Keep notes](#m1-03-keep-notes) | Backlog | M1-02 |
+| [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Backlog | M1-02 |
+| [M1-15 Record purchase price](#m1-15-record-purchase-price) | Backlog | M1-02 |
+| [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Backlog | M1-02 |
+| [M1-16 Classify a plant](#m1-16-classify-a-plant) | Backlog | M1-02 |
+| [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Backlog | — |
+| [M1-12 Record plant history](#m1-12-record-plant-history) | Backlog | M1-02 |
+| [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Backlog | M1-12 |
 | [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Backlog | — |
 | [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Backlog | M1-09 |
+
+**[Deferred stories](#deferred-stories)** retain their IDs and do not count toward M1 completion. Photos are planned for Milestone 2 (D06); recording and filtering by location have no target milestone (D12).
 
 ## Working in short sessions
 
@@ -31,7 +42,12 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 
 **Done** means the collector can use the whole story, all its outcomes are verified, and the required build, tests, security checks and applicable [desktop](../../.agents/skills/desktop-smoke-test/SKILL.md) and [migration](../../.agents/skills/sqlite-schema-change/SKILL.md) checks passed. Link evidence or summarize it below. Missing checks stay visible; they are not a pass.
 
-**Milestone review:** When all in-scope stories are Done, demonstrate the following with disposable data: add two plants with the same name, distinguish them by their profiles, find and rename one, archive the other, back up and recover the collection, then bring the archived plant back. After restart, verify both original IDs and their separate details. Record the result in the session log.
+**Milestone review:** When all in-scope stories are Done, demonstrate the following with disposable data and record the result in the session log:
+
+1. Add two plants with the same name. Mark one as Hybrid and leave the other Unspecified. Find both by name, distinguish them by their profiles and rename the hybrid.
+2. Record one division of the hybrid that creates two new plants. Record a bloom on just one of them.
+3. Archive the other original plant, back up and recover the collection, then bring the archived plant back.
+4. Restart and verify all four IDs, the originals' classifications, both links to the same division and the separate bloom history.
 
 ## Stories and acceptance checks
 
@@ -51,6 +67,35 @@ As a collector, I want to inspect a particular plant so I know which one I am ed
 - [ ] Open either of two same-name plants by keyboard or mouse. The profile shows the selected ID and name, never the previous plant's details.
 - [ ] Return to the list without losing selection. A saved rename is reflected in both views.
 
+### M1-16 Classify a plant
+
+As a collector, I want to indicate whether an orchid is a species or a hybrid when I know, without needing to research every plant.
+
+- [ ] Existing and newly added plants default to `Unspecified`. Adding a plant still requires only its name.
+- [ ] Set one of two same-name plants to `Species` and the other to `Hybrid`. After restart, each profile shows its own classification.
+- [ ] Correct a classification or return it to `Unspecified`. After restart, the other plant and all other details are unchanged.
+
+### M1-12 Record plant history
+
+As a collector, I want to record what happened to an orchid and when, so I can look back at earlier blooms and changes to that plant.
+
+- [ ] Record a bloom for one of two same-name plants with a date and optional note. After restart, only that plant shows the entry.
+- [ ] Add an earlier event later, then correct its date or note. The history shows events by date, newest first, without overwriting later entries.
+- [ ] Archive and bring back the plant without losing its history. Backup and recovery preserve the entries and their association with the plant.
+
+**Refine before starting:** Proposed types: bloom, repotting, division and general note. Decide how to record a death when archiving. A sale is an archive reason (M1-06), not a separate financial event (D09).
+
+### M1-14 Link plants to a division
+
+As a collector, I want to record a division once and see which plants came from it.
+
+- [ ] Divide one of two same-name orchids. Record the date on the selected source and create one new plant with a distinct ID, even if it keeps the same name. The source retains its ID and earlier history; the other orchid is unchanged.
+- [ ] Create two new plants from a single division. Both have distinct IDs. The source shows one dated entry linking to both plants, and each new plant links back to that source and date.
+- [ ] Record a bloom on just one new plant. It appears only in that plant's history. Renaming or archiving any of the plants preserves both connections across restart, backup and recovery.
+- [ ] Cancelling or failing to save a multi-plant division leaves no partial event, plants or links.
+
+**Refine before starting:** Can the collector record just the event if no new plant stays in the collection?
+
 ### M1-03 Keep notes
 
 As a collector, I want to note distinguishing features such as “chip in the blue pot” so I can identify a plant later.
@@ -58,6 +103,26 @@ As a collector, I want to note distinguishing features such as “chip in the bl
 - [ ] Existing and newly added plants can have no notes. Adding a plant still requires only its name.
 - [ ] Save multiline notes with accents and punctuation, reopen and verify they belong only to the selected ID.
 - [ ] Edit or clear the notes and reopen to verify the change. Cancelling an edit preserves the previous text.
+
+**Scope question:** Does the collector also want a permanent profile note for distinguishing features, separate from dated notes?
+
+### M1-11 Remember who sold the plant
+
+As a collector, I want to remember which person or nursery sold me each orchid, even when I have several with the same name.
+
+- [ ] Leave “Bought from” blank when adding a plant. Existing plants need no seller information.
+- [ ] Save different seller names for two same-name plants and reopen the collection. Each profile shows the correct seller.
+- [ ] Correct or clear one seller without changing the other plant or any other details.
+
+### M1-15 Record purchase price
+
+As a collector, I want to remember what I paid for an orchid in euros without having to classify how I acquired it.
+
+- [ ] Existing and newly added plants can have no recorded price. After restart, an unknown price remains distinct from an explicitly recorded €0.00.
+- [ ] Save different euro prices for two same-name plants. After restart, each profile shows the correct amount and currency, including cents.
+- [ ] Correct or clear one price without changing either plant's seller or the other plant's price. A new division does not inherit the source plant's purchase price.
+
+**Scope (D09):** Record only the price paid for the plant. For purchases in other currencies, the collector enters the euro equivalent herself.
 
 ### M1-04 Record acquisition date
 
@@ -68,18 +133,12 @@ As a collector, I want to remember when I acquired a plant, even if I entered it
 
 **Refine before starting:** Should future dates be allowed? Is a partial date useful when only the year is known?
 
-### M1-05 Record location
-
-As a collector, I want to record where a plant lives so I can find it in my home.
-
-- [ ] Set a location such as `East windowsill` on more than one plant. Each profile shows its saved location after restart.
-- [ ] Move one plant or clear its location without changing the others. Plants without a location remain usable.
-
 ### M1-06 Archive and bring back a plant
 
 As a collector, I want to take a plant out of my active collection without losing its record.
 
 - [ ] Archive one of two same-name plants. The active list and count exclude only that ID, including after restart.
+- [ ] Archive a plant as sold without entering a sale price. After restart, the archive shows the reason and retains the original purchase price if recorded.
 - [ ] Find it in the archive and inspect its retained details, even when the active collection is empty.
 - [ ] Return it to the active list exactly once with its original ID and details. It no longer appears in the archive after restart.
 
@@ -90,12 +149,7 @@ As a collector, I want to find plants by part of a name without scrolling throug
 - [ ] A case-insensitive name fragment returns every matching ID in the current list, including duplicate names, in the original order.
 - [ ] A miss shows a no-results message, not an empty-collection prompt. Clearing the search restores the list without changing stored data.
 
-### M1-08 Filter by location
-
-As a collector, I want to see the plants in one place so I can check that group together.
-
-- [ ] Filter by a recorded location or find plants with no location. Only plants in the current list qualify.
-- [ ] Combine a location and name search. Clearing either keeps the other restriction; clearing both restores the full list.
+**Collector workflow (D01, D05):** Search for part of the name on the nursery or handwritten label. No separate tag code or relabelling is needed. When names match, use profile details such as seller or distinguishing notes to identify the plant.
 
 ### M1-09 Back up the collection
 
@@ -114,6 +168,37 @@ As a collector, I want to recover my saved collection without accidentally destr
 
 **Refine before starting:** Allow recovery only into an empty collection, or offer confirmed replacement with a recoverable copy of the previous collection? Merging is outside this milestone.
 
+## Deferred stories
+
+### M1-05 Record location
+
+**Unscheduled (D12).** Needs M1-02.
+
+As a collector, I want to record where a plant lives so I can find it in my home.
+
+- [ ] Set a location such as `East windowsill` on more than one plant. Each profile shows its saved location after restart.
+- [ ] Move one plant or clear its location without changing the others. Plants without a location remain usable.
+
+### M1-08 Filter by location
+
+**Unscheduled (D12).** Needs M1-05 and M1-07.
+
+As a collector, I want to see the plants in one place so I can check that group together.
+
+- [ ] Filter by a recorded location or find plants with no location. Only plants in the current list qualify.
+- [ ] Combine a location and name search. Clearing either keeps the other restriction; clearing both restores the full list.
+
+### M1-13 Keep bloom photos
+
+**Milestone 2, not required for M1 (D06).** Needs M1-12.
+
+As a collector, I want to see photos of a particular bloom alongside its date, so I can compare it with another flowering of the same plant.
+
+- [ ] Record a bloom without a photo and add a photo later. After restart, the photo appears with the correct bloom, not with another bloom or a same-name plant.
+- [ ] Verify photo storage and recovery, including recovery when the original photo files are unavailable.
+
+**Refine in Milestone 2:** Ask whether manually attaching downloaded images is practical. Storing photos in Google Photos does not imply a request for account integration.
+
 ## Decision log
 
 Record choices that affect future stories: ID, affected stories, decision and reason. Keep open questions with their story. If a choice changes, add a superseding entry and update the affected checks rather than erasing the rationale.
@@ -124,6 +209,14 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D02 | M1-06 | Archive rather than permanently delete. A plant can leave the collection while its record remains valuable. |
 | D03 | First schema change onward | Introduce versioned, data-preserving migrations with the first stored field that needs one, not for renaming. Existing unversioned collections must survive upgrades. |
 | D04 | Collection UI | Use the [desktop design guide](../design/README.md) and shared Fluent resources. Draw the Orchinest mark with Avalonia shapes to keep scaling and theme switching local without another runtime dependency. Orchideskit remains the app name. |
+| D05 | Add, profiles and search | Keep the name as the only required field and support finding plants by that name. The collector wants a personal inventory without entering a botanical hierarchy. |
+| D06 | M1-12, M1-13 | Defer photo attachments to Milestone 2. The collector can start a dated history while keeping bloom photos in Google Photos. |
+| D07 | M1-12, M1-14 | Link a new plant by ID to the source division so its origin stays known even if names change. Each plant has its own history. This is a physical division, not a breeding relationship. A plant passport and ancestry tracking are outside the current app scope. |
+| D08 | M1-04, M1-11, M1-14, M1-15 | Omit acquisition type. The collector cares about costs and sellers, not classifying purchases, gifts or exchanges. A division link records where a plant came from without requiring a category. |
+| D09 | M1-06, M1-12, M1-15 | Track only the optional plant purchase price in EUR. The collector handles occasional conversions herself and does not track supplies or ongoing costs. Selling is a way to rehome a plant, so “Sold” is an archive reason, not a transaction. No sale price or sales tracking. |
+| D10 | M1-14 | A single division can yield multiple new plants. This has happened occasionally, so link all of them to one event rather than recording the division repeatedly. |
+| D11 | M1-16 | Offer `Unspecified` (default), `Species` and `Hybrid`. An optional classification is useful without requiring taxonomy or assuming that an unmarked plant is a species. |
+| D12 | M1-05, M1-08 | Defer both location entry and filtering. Name search meets the current need; revisit location later if useful. |
 
 ## Session log
 
@@ -133,6 +226,13 @@ Append one short entry per working session. Use a PR or test name when available
 | --- | --- | --- |
 | Planning / M1 | Initial backlog only. No stories implemented. | M1-01: start with the duplicate-name rename persistence test. |
 | Collection window / D04 | Applied the guide to existing Add and List. No M1 feature started. Debug and Release builds clean; 19 tests passed, 0 skipped in both. Linux Native AOT smoke and local security checks passed. | Windows 11 runtime and spoken screen reader feedback unverified. M1-01 remains Ready: start with the duplicate-name rename persistence test. |
+| Scope discussion / M1 | Recorded the collector's preference for name-based entry and search (D05). Proposed optional seller information (M1-11). No implementation or story state changes. | Clarify whether notes need a dated history and whether a separate hybrid indicator would be used. |
+| Collector workflow / M1 | Confirmed interest in starting a history and an existing habit of photographing blooms. Added M1-12 and M1-13 as proposals only. | Ask what the tags say and whether photos are needed in the first release. No implementation or story state changes. |
+| Labels and photos / M1 | Existing labels support the planned name search (M1-07). Recorded Google Photos as the current home for bloom photos (M1-13). | Confirm whether dated history without embedded photos is enough for M1. |
+| Division and photos / M1 | Deferred photos to M2 (D06) and added linked divisions (M1-14, D07) to the backlog and milestone review. Planning only. | Refine whether a division can create zero or several new records. |
+| Acquisition and costs / M1 | Omitted acquisition type (D08). Proposed optional purchase price (M1-15), not an expense ledger. | Clarify which costs the collector tracks and whether purchases span currencies. |
+| Purchase price and sales / M1 | Confirmed EUR purchase price only, manual conversion and no sale price (D09). Updated M1-15 and M1-06 checks. Planning only. | Cost questions resolved. Next scope question: how many new records can a division create (M1-14)? |
+| M1 scope review | Confirmed multiple plants per division (D10), added optional classification (D11) and deferred location and its filter (D12). Updated suggested order and milestone review. Planning only. | M1-01 remains Ready. When implementation is requested, start with the duplicate-name rename persistence test. |
 
 <details>
 <summary>Collection window verification</summary>
