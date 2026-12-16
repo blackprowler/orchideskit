@@ -2,6 +2,8 @@
 
 A desktop app for tracking a personal orchid collection on Windows 11 and Linux. Add a plant by name; each gets its own ID, even when names match. Data stays on your computer.
 
+The [desktop design guide](docs/design/README.md) covers collection layout, accessible light and dark colors, typography, UI wording and the Orchinest artwork.
+
 ## Develop
 
 From the repository root, run setup once after cloning and again after SDK or dependency updates:

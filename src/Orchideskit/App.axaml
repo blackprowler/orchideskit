@@ -1,12 +1,64 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Orchideskit.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#F7FAFC" />
+          <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AccentButtonForeground" />
+          <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AccentButtonForeground" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5D3CAF" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#503399" />
+          <RadialGradientBrush x:Key="TopPetalBrush" Opacity="0.75">
+            <GradientStop Offset="0" Color="#A855F7" />
+            <GradientStop Offset="1" Color="#9333EA" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="SidePetalBrush" Opacity="0.75">
+            <GradientStop Offset="0" Color="#7C3AED" />
+            <GradientStop Offset="1" Color="#6B46C1" />
+          </RadialGradientBrush>
+          <SolidColorBrush x:Key="LeafBrush" Color="#10B981" Opacity="0.85" />
+          <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FBBF24" />
+          <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46556D" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#6B46C1" Opacity="0.12" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#6B46C1" Opacity="0.18" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#6B46C1" Opacity="0.24" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#1A202C" />
+          <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AccentButtonForeground" />
+          <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AccentButtonForeground" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#CE9AFF" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#B575F1" />
+          <RadialGradientBrush x:Key="TopPetalBrush" Opacity="0.85">
+            <GradientStop Offset="0" Color="#C084FC" />
+            <GradientStop Offset="1" Color="#A855F7" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="SidePetalBrush" Opacity="0.85">
+            <GradientStop Offset="0" Color="#9333EA" />
+            <GradientStop Offset="1" Color="#7C3AED" />
+          </RadialGradientBrush>
+          <SolidColorBrush x:Key="LeafBrush" Color="#34D399" Opacity="0.9" />
+          <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FCD34D" />
+          <SolidColorBrush x:Key="SecondaryTextBrush" Color="#C4CDDD" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#C084FC" Opacity="0.15" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#C084FC" Opacity="0.20" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#C084FC" Opacity="0.26" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#824078" />
-        <ColorPaletteResources x:Key="Dark" Accent="#E9A9DD" />
+        <ColorPaletteResources x:Key="Light" Accent="#6B46C1" RegionColor="#F7FAFC" BaseHigh="#1A202C" />
+        <ColorPaletteResources x:Key="Dark" Accent="#C084FC" RegionColor="#1A202C" BaseHigh="#F7FAFC" />
       </FluentTheme.Palettes>
     </FluentTheme>
+    <Style Selector="TextBox">
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource SystemRegionBrush}" />
+    </Style>
   </Application.Styles>
 </Application>

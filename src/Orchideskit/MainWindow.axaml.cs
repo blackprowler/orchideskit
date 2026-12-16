@@ -30,7 +30,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Message.Text = $"Could not open your collection. {ex.Message}";
+            Message.Text = "Couldn’t open your collection. Check access to the data folder, then restart Orchideskit.";
         }
     }
 
@@ -53,9 +53,9 @@ public partial class MainWindow : Window
         {
             Message.Text = "Enter an orchid name.";
         }
-        catch (DbException ex)
+        catch (DbException)
         {
-            Message.Text = $"Could not save your orchid. {ex.Message}";
+            Message.Text = "Couldn’t save this orchid. Check access to the data folder and try again.";
         }
         finally
         {

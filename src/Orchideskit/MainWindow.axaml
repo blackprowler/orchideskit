@@ -5,34 +5,69 @@
         Title="Orchideskit" Width="620" Height="500" MinWidth="380" MinHeight="300"
         Opened="LoadCollection">
   <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*">
-    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
-      <PathIcon Width="34" Height="34" Foreground="{DynamicResource SystemControlBackgroundAccentBrush}"
-                Data="M16 13 C4 -4 28 -4 16 13 Z
-                      M14 16 C-3 -5 -6 25 14 16 Z M18 16 C35 -5 38 25 18 16 Z
-                      M13 19 C-2 17 5 35 13 19 Z M19 19 C34 17 27 35 19 19 Z
-                      M16 17 C16 22 8 30 16 31 C24 30 16 22 16 17 Z" />
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+      <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
+      <Viewbox Width="48" Height="48" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+        <Canvas Width="64" Height="64">
+          <Ellipse Canvas.Left="20" Canvas.Top="11" Width="24" Height="24" Fill="{DynamicResource TopPetalBrush}" />
+          <Ellipse Canvas.Left="10" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
+          <Ellipse Canvas.Left="30" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
+          <Ellipse Canvas.Left="23" Canvas.Top="35" Width="18" Height="18" Fill="{DynamicResource LeafBrush}" />
+          <Ellipse Canvas.Left="27" Canvas.Top="27" Width="10" Height="10" Fill="{DynamicResource FlowerCenterBrush}" />
+        </Canvas>
+      </Viewbox>
       <TextBlock Text="My orchids" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
-      <Border Background="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+      <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}"
               CornerRadius="14" Padding="10,3" VerticalAlignment="Center">
         <TextBlock Text="{Binding #OrchidList.ItemCount}" FontWeight="SemiBold" />
       </Border>
     </StackPanel>
 
-    <Grid Grid.Row="1" x:Name="Entry" ColumnDefinitions="*,Auto" ColumnSpacing="10" IsEnabled="False">
-      <TextBox x:Name="NameInput" PlaceholderText="Orchid name" AutomationProperties.Name="Orchid name" />
-      <Button Grid.Column="1" Classes="accent" Content="Add orchid" IsDefault="True" Click="AddOrchid" />
-    </Grid>
-    <TextBlock Grid.Row="2" x:Name="Message" Margin="0,12,0,0" TextWrapping="Wrap"
+    <StackPanel Grid.Row="1" x:Name="Entry" Spacing="4" IsEnabled="False">
+      <TextBlock x:Name="NameLabel" Text="Orchid name" FontWeight="SemiBold" />
+      <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
+        <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
+                 AutomationProperties.HelpText="{Binding #Message.Text}"
+                 Flex.Basis="196" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
+        <Button Classes="accent" Content="Add orchid" IsDefault="True" Click="AddOrchid"
+                VerticalAlignment="Stretch" Padding="16,6" FontWeight="SemiBold" />
+      </FlexPanel>
+    </StackPanel>
+    <TextBlock Grid.Row="2" x:Name="Message" Margin="0,8,0,0" TextWrapping="Wrap"
+               AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource SecondaryTextBrush}"
                IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                Text="Opening collection…" />
 
-    <ListBox Grid.Row="3" x:Name="OrchidList" Margin="0,12,0,0" Background="Transparent"
+    <ListBox Grid.Row="3" x:Name="OrchidList" Margin="0,16,0,0" Background="Transparent"
+             BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="0,4,0,0"
              AutomationProperties.Name="Collection">
+      <ListBox.Styles>
+        <Style Selector="ListBox:not(:empty)">
+          <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="ListBoxItem" x:DataType="local:Orchid">
+          <Setter Property="Padding" Value="2,8,16,8" />
+          <Setter Property="CornerRadius" Value="6" />
+          <Setter Property="BorderThickness" Value="2" />
+          <Setter Property="AutomationProperties.Name">
+            <MultiBinding StringFormat="{}{0}, ID {1}">
+              <Binding Path="Name" />
+              <Binding Path="Id" />
+            </MultiBinding>
+          </Setter>
+        </Style>
+        <Style Selector="ListBoxItem:focus">
+          <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+        </Style>
+      </ListBox.Styles>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="local:Orchid">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
-            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-            <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Opacity="0.65" />
+          <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="8">
+            <Border CornerRadius="2" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
+                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+            <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="2" Text="{Binding Id, StringFormat='#{0}'}"
+                       Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" />
           </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>

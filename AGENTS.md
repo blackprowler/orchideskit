@@ -45,5 +45,6 @@ For behavior-preserving refactors, start with passing coverage, adding character
 
 Codex, Google Antigravity and Pi use `.agents/skills/<name>/SKILL.md`. Keep a single copy with matching `name` and a task-specific `description` in YAML frontmatter.
 
+- [orchideskit-ui](.agents/skills/orchideskit-ui/SKILL.md) — use when designing, implementing or reviewing Avalonia UI, input, accessibility, copy or branding.
 - `desktop-smoke-test` — exercise Avalonia with an isolated collection.
 - `sqlite-schema-change` — evolve the schema without losing plants.
