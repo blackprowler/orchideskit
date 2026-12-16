@@ -19,7 +19,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | Story | State | Needs |
 | --- | --- | --- |
 | [M1-01 Rename a plant](#m1-01-rename-a-plant) | Done | — |
-| [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Backlog | M1-01 |
+| [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Done | M1-01 |
 | [M1-07 Search by name](#m1-07-search-by-name) | Backlog | — |
 | [M1-03 Keep notes](#m1-03-keep-notes) | Backlog | M1-02 |
 | [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Backlog | M1-02 |
@@ -64,8 +64,8 @@ As a collector, I want to correct a name without creating a new plant or changin
 
 As a collector, I want to inspect a particular plant so I know which one I am editing.
 
-- [ ] Open either of two same-name plants by keyboard or mouse. The profile shows the selected ID and name, never the previous plant's details.
-- [ ] Return to the list without losing selection. A saved rename is reflected in both views.
+- [x] Open either of two same-name plants by keyboard or mouse. The profile shows the selected ID and name, never the previous plant's details.
+- [x] Return to the list without losing selection. A saved rename is reflected in both views.
 
 ### M1-16 Classify a plant
 
@@ -217,6 +217,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D10 | M1-14 | A single division can yield multiple new plants. This has happened occasionally, so link all of them to one event rather than recording the division repeatedly. |
 | D11 | M1-16 | Offer `Unspecified` (default), `Species` and `Hybrid`. An optional classification is useful without requiring taxonomy or assuming that an unmarked plant is a species. |
 | D12 | M1-05, M1-08 | Defer both location entry and filtering. Name search meets the current need; revisit location later if useful. |
+| D13 | M1-02 | Open a dedicated profile in the collection window with Back and Rename. Keep the existing list and rename editor so returning preserves context and both views use the same saved record. |
 
 ## Session log
 
@@ -237,6 +238,17 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-01 / Rename validation | `RenameAllowsANameAlreadyInUse` and `RenameRejectsMissingNameWithoutChangingSavedPlant` (3 cases) passed on first run after reopening the store. No red or production change: names are not unique (D01) and `Orchid.NormalizeName` already rejects blank input before SQL. Build clean; 24 passed, 0 skipped (baseline 20). | Next: select a plant, open Rename with its current name and verify Cancel leaves the list and saved name unchanged. |
 | M1-01 / Open and cancel Rename | A modal keeps the draft separate from Add and the saved row. [Editor checks](#rename-editor-verification) passed. Build clean; 28 passed, 0 skipped (baseline 24). Format and local security checks passed. | Next: implement Save changes for the selected ID, persistence after reopen and recoverable validation/save errors. Windows 11, separate text scaling and spoken screen reader output unverified. |
 | M1-01 / Save and retry | [Save checks](#rename-save-verification) passed. Debug and Release builds clean; 32 passed, 0 skipped in each (baseline 28). Format, local security and Linux Native AOT publish and smoke passed. No schema change (D03). | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-02 profile outcomes with the collector before moving it from Backlog to Ready. |
+| M1-02 / Plant profile | [Profile checks](#profile-verification) passed. Debug and Release builds clean; 42 passed, 0 skipped in each (baseline 32). Format and local security checks passed. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-07 search outcomes before moving it from Backlog to Ready. |
+
+### Profile verification
+
+- `EnterOnRowOpensThatPlantsProfileInsteadOfAdding`: list stayed visible → Enter on either duplicate opened the correct ID and left the Add draft alone. Handle Enter before the list consumes it.
+- `ProfileButtonOpensTheClickedPlant`: no Profile button → disabled without a selection, opened the clicked duplicate by mouse.
+- `BackRestoresTheRowAndNextProfileUsesTheNewSelection`: no Back button → keyboard and pointer returned to the focused, selected row; opening the other duplicate showed its ID. Back exposes name and ID as accessible help.
+- `ProfileRenameUpdatesBothViewsAndReturnsToTheSameRow`: Back lost focus after a rename → bringing the updated row into view and laying it out before focus restored keyboard navigation. Profile, list and reopened store agreed.
+- `ProfileActionLeavesRoomForTheCollectionTitleAtMinimumSize`: actions squeezed the title (Linux split “orchids” mid-word) → actions wrap below the title. Set minimum size before Show in the test; changing Width afterwards still measured the default window.
+- `ProfileRenameKeepsAVisibleFocusCueAfterDismissal`: transparent border after Escape → contrasting focus border in both themes when the normal keyboard outline is absent.
+- Linux Debug/Xvfb with disposable collections at 100% and 150%, light/dark, 620×500 and 380×300: compared collection before/after at 100%; checked empty and blank Add, duplicate accented names via Enter/button, restart, scrolling, long wrapping names, keyboard and pointer Profile/Back/Rename, AT-SPI labels and focus. Cancelled with Escape, rejected a blank name, temporarily moved the data directory and retried after restoring it. Relaunch showed both saved renames on the correct IDs.
 
 ### Rename save verification
 
