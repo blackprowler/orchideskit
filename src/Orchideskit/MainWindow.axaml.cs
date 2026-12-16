@@ -34,6 +34,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void StartRename(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var editor = new RenameWindow { DataContext = plant, Store = _store };
+        var renamed = await editor.ShowDialog<Orchid?>(this);
+        if (renamed is not null)
+        {
+            _orchids[_orchids.IndexOf(plant)] = renamed;
+            OrchidList.SelectedItem = renamed;
+        }
+        OrchidList.ContainerFromItem(renamed ?? plant)?.Focus();
+    }
+
     private async void AddOrchid(object? sender, RoutedEventArgs e)
     {
         if (_store is null || !Entry.IsEnabled)

@@ -18,7 +18,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 
 | Story | State | Needs |
 | --- | --- | --- |
-| [M1-01 Rename a plant](#m1-01-rename-a-plant) | Ready | — |
+| [M1-01 Rename a plant](#m1-01-rename-a-plant) | Done | — |
 | [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Backlog | M1-01 |
 | [M1-07 Search by name](#m1-07-search-by-name) | Backlog | — |
 | [M1-03 Keep notes](#m1-03-keep-notes) | Backlog | M1-02 |
@@ -55,10 +55,10 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 
 As a collector, I want to correct a name without creating a new plant or changing another plant with the same name.
 
-- [ ] **Start here:** Add two `Vanda` plants, rename the older one to `  Vanda Blue  ` and reopen the store. Only its name changes to `Vanda Blue`; both IDs, order and count are unchanged.
-- [ ] Renaming to a name already in use succeeds. Null, empty or whitespace-only names are rejected without changing the saved record.
-- [ ] Select a plant and start Rename. The editor shows its current name. Cancel leaves the list and saved name unchanged.
-- [ ] Save updates the selected row without adding a plant. Reopening the app shows the new name. Invalid input or a failed save shows an error without displaying an unsaved name as saved.
+- [x] **Start here:** Add two `Vanda` plants, rename the older one to `  Vanda Blue  ` and reopen the store. Only its name changes to `Vanda Blue`; both IDs, order and count are unchanged.
+- [x] Renaming to a name already in use succeeds. Null, empty or whitespace-only names are rejected without changing the saved record.
+- [x] Select a plant and start Rename. The editor shows its current name. Cancel leaves the list and saved name unchanged.
+- [x] Save updates the selected row without adding a plant. Reopening the app shows the new name. Invalid input or a failed save shows an error without displaying an unsaved name as saved.
 
 ### M1-02 View a plant profile
 
@@ -233,6 +233,24 @@ Append one short entry per working session. Use a PR or test name when available
 | Acquisition and costs / M1 | Omitted acquisition type (D08). Proposed optional purchase price (M1-15), not an expense ledger. | Clarify which costs the collector tracks and whether purchases span currencies. |
 | Purchase price and sales / M1 | Confirmed EUR purchase price only, manual conversion and no sale price (D09). Updated M1-15 and M1-06 checks. Planning only. | Cost questions resolved. Next scope question: how many new records can a division create (M1-14)? |
 | M1 scope review | Confirmed multiple plants per division (D10), added optional classification (D11) and deferred location and its filter (D12). Updated suggested order and milestone review. Planning only. | M1-01 remains Ready. When implementation is requested, start with the duplicate-name rename persistence test. |
+| M1-01 / Rename persistence | `ReopeningPreservesRenameOfOnlyTheOlderSameNamedPlant`: older row reopened as `Vanda` instead of `Vanda Blue` before `Rename` existed (test used conditional reflection). Passed unchanged after the ID-based update (D01), then passed with a direct call. No schema change (D03). Build clean; 20 passed, 0 skipped (baseline 19). Local security checks passed with Semgrep 1.189.0 from a temporary environment. | Next: test renaming to an existing name and rejecting null, empty and whitespace-only names without changing the saved record. UI not started. |
+| M1-01 / Rename validation | `RenameAllowsANameAlreadyInUse` and `RenameRejectsMissingNameWithoutChangingSavedPlant` (3 cases) passed on first run after reopening the store. No red or production change: names are not unique (D01) and `Orchid.NormalizeName` already rejects blank input before SQL. Build clean; 24 passed, 0 skipped (baseline 20). | Next: select a plant, open Rename with its current name and verify Cancel leaves the list and saved name unchanged. |
+| M1-01 / Open and cancel Rename | A modal keeps the draft separate from Add and the saved row. [Editor checks](#rename-editor-verification) passed. Build clean; 28 passed, 0 skipped (baseline 24). Format and local security checks passed. | Next: implement Save changes for the selected ID, persistence after reopen and recoverable validation/save errors. Windows 11, separate text scaling and spoken screen reader output unverified. |
+| M1-01 / Save and retry | [Save checks](#rename-save-verification) passed. Debug and Release builds clean; 32 passed, 0 skipped in each (baseline 28). Format, local security and Linux Native AOT publish and smoke passed. No schema change (D03). | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-02 profile outcomes with the collector before moving it from Backlog to Ready. |
+
+### Rename save verification
+
+- `SavingRenameUpdatesOnlyTheSelectedPlantAndKeepsItFocused`: no Save changes button → Enter saved the trimmed name on the older duplicate only, preserving selection, focus and order.
+- `RejectedRenameKeepsDraftAndSavedRowUntilRetry`: whitespace and unavailable storage raised unhandled `ArgumentException` and SQLite error 14 respectively → both cases showed accessible feedback, retained the editable draft and original records, then saved on retry.
+- `PendingRenameCannotBeDismissedBeforeTheWriteCompletes`: Close dismissed the editor during a locked write → the editor stayed open until the lock was released and the saved row was displayed. This prevents a write completing after apparent cancellation.
+- Linux/Xvfb with disposable collections, Debug at 100% and 150% and published linux-x64 at 100%: repeated Add/reopen and Cancel/Escape, then saved via Enter and button. Checked both themes, default and minimum sizes, scrolling, duplicate and long accented names, focus, AT-SPI labels and persistence after relaunch. Tried a blank draft, temporarily moved the data folder and (at 150% and on Native AOT) changed the target ID externally. Errors kept the draft; restoring the collection and retrying updated only the selected ID.
+
+### Rename editor verification
+
+- `RenameOpensWithTheSelectedPlantsNameAndId`: no Rename button → focused draft with the selected name and an accessible label including the ID.
+- `CancellingRenameReturnsToTheUnchangedPlant`: no Cancel button and Escape left the editor open → both paths returned focus to the selected row with list and database unchanged. Corrected the headless test to send key-up to the owner because key-down closes the editor.
+- `CollectionCountFitsAfterLoadingMultipleDigits`: the first header layout clipped `13` until resize (14 units available for 28 in headless). A grid restored the full count; test passed.
+- Linux Debug under Xvfb, disposable collections at 100% and 150% display scaling, light/dark, 620×500 and 380×300: checked empty and blank Add, duplicate accented names via Enter/button, reopen, scrolling, long names and AT-SPI labels. Tab from the older duplicate to Rename, Enter, edit, Escape; repeat by pointer with Cancel. Selection and saved data survived both paths; Enter in the draft did not add a plant. Compared before/after at 100%.
 
 <details>
 <summary>Collection window verification</summary>

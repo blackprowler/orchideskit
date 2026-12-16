@@ -32,6 +32,43 @@ public sealed class OrchidStoreTests : IDisposable
         Assert.Equal(2, store.List().Count);
     }
 
+    [Fact]
+    public void ReopeningPreservesRenameOfOnlyTheOlderSameNamedPlant()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+
+        Assert.True(store.Rename(older.Id, "  Vanda Blue  "));
+
+        Assert.Equal([newer, older with { Name = "Vanda Blue" }], new OrchidStore(DatabasePath).List());
+    }
+
+    [Fact]
+    public void RenameAllowsANameAlreadyInUse()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var first = store.Add("Vanda");
+        var second = store.Add("Cattleya");
+
+        Assert.True(store.Rename(second.Id, first.Name));
+
+        Assert.Equal([second with { Name = first.Name }, first], new OrchidStore(DatabasePath).List());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \t ")]
+    public void RenameRejectsMissingNameWithoutChangingSavedPlant(string? name)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+
+        Assert.ThrowsAny<ArgumentException>(() => store.Rename(plant.Id, name));
+        Assert.Equal([plant], new OrchidStore(DatabasePath).List());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

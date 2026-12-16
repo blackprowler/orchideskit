@@ -37,6 +37,18 @@ public sealed class OrchidStore
         return new Orchid((long)command.ExecuteScalar()!, normalized);
     }
 
+    public bool Rename(long id, string? name)
+    {
+        var normalized = Orchid.NormalizeName(name);
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE orchids SET name = $name WHERE id = $id;";
+        command.Parameters.AddWithValue("$name", normalized);
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteNonQuery() == 1;
+    }
+
     public IReadOnlyList<Orchid> List()
     {
         using var connection = new SqliteConnection(_connectionString);

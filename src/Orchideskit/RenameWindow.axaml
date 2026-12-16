@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.RenameWindow" x:DataType="local:Orchid"
+        Title="Rename orchid" Width="380" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusName">
+  <StackPanel x:Name="Entry" Margin="24" Spacing="4">
+    <TextBlock x:Name="NameLabel" Text="{Binding Id, StringFormat='Orchid name for #{0}'}"
+               FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBox x:Name="NameInput" Text="{Binding Name, Mode=OneTime}"
+             AutomationProperties.LabeledBy="{Binding #NameLabel}"
+             AutomationProperties.HelpText="{Binding #Message.Text}"
+             MinHeight="36" VerticalContentAlignment="Center" />
+    <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0" HorizontalAlignment="Right">
+      <Button Classes="accent" Content="Save changes" IsDefault="True" Click="SaveRename" />
+      <Button Content="Cancel" IsCancel="True" Click="CancelRename" />
+    </WrapPanel>
+  </StackPanel>
+</Window>

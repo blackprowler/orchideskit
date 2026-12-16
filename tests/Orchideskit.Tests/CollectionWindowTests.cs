@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Orchideskit.Tests;
@@ -130,6 +131,188 @@ public sealed class CollectionWindowTests
         Assert.True(row.IsSelected);
         Assert.NotEqual(outline, face.BorderBrush);
     }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task CollectionCountFitsAfterLoadingMultipleDigits() => InCollectionWindow(window =>
+    {
+        var count = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "13");
+        Assert.True(count.Bounds.Width >= count.TextLayout.Width,
+            $"Count needs {count.TextLayout.Width} but has {count.Bounds.Width}.");
+    }, Enumerable.Repeat("Vanda", 13).ToArray());
+
+    [Fact]
+    public Task RenameOpensWithTheSelectedPlantsNameAndId() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var rename = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Content is "Rename");
+        Assert.False(rename.IsEffectivelyEnabled);
+
+        list.SelectedIndex = 1;
+        var plant = Assert.IsType<Orchid>(list.SelectedItem);
+        Assert.True(rename.IsEffectivelyEnabled && rename.IsEffectivelyVisible);
+        rename.Focus(NavigationMethod.Tab);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+
+        var editor = Assert.Single(window.OwnedWindows);
+        editor.UpdateLayout();
+        var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+        Assert.True(draft.IsFocused);
+        Assert.Equal(plant.Name, draft.Text);
+        var label = ControlAutomationPeer.CreatePeerForElement(draft)!.GetName();
+        Assert.Contains($"#{plant.Id}", label);
+        Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.IsEffectivelyVisible && t.Text == label);
+    }, "Vanda", "Vanda", "Cattleya");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CancellingRenameReturnsToTheUnchangedPlant(bool useEscape) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var saved = new OrchidStore(path).List();
+            var editor = OpenRename(window, saved[1]);
+            var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(1));
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            draft.Text = "Vanda Blue";
+            Assert.Equal(saved, list.Items.Cast<Orchid>());
+            if (!useEscape)
+            {
+                var cancel = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), b => b.Content is "Cancel");
+                Assert.True(cancel.IsEffectivelyVisible);
+                cancel.Focus(NavigationMethod.Tab);
+            }
+            var key = useEscape ? PhysicalKey.Escape : PhysicalKey.Enter;
+            editor.KeyPressQwerty(key, RawInputModifiers.None);
+            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            await Task.Yield();
+
+            Assert.Empty(window.OwnedWindows);
+            Assert.True(row.IsFocused && row.IsSelected);
+            Assert.Equal(saved, list.Items.Cast<Orchid>());
+            Assert.Equal(saved, new OrchidStore(path).List());
+        }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task SavingRenameUpdatesOnlyTheSelectedPlantAndKeepsItFocused() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var saved = new OrchidStore(path).List();
+            var editor = OpenRename(window, saved[1]);
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            draft.Text = "  Vanda Blue  ";
+            var save = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), b => b.Content is "Save changes");
+            Assert.True(save.IsEffectivelyEnabled && save.IsEffectivelyVisible);
+            await SubmitRename(editor);
+
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var renamed = saved[1] with { Name = "Vanda Blue" };
+            Assert.Equal([saved[0], renamed], list.Items.Cast<Orchid>());
+            Assert.Equal(renamed, list.SelectedItem);
+            Assert.True(list.ContainerFromItem(renamed)!.IsFocused);
+            Assert.Equal([saved[0], renamed], new OrchidStore(path).List());
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData(false, "  ", "Enter an orchid name")]
+    [InlineData(true, "Vanda Blue", "try again")]
+    public Task RejectedRenameKeepsDraftAndSavedRowUntilRetry(bool offline, string name, string nextStep) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var saved = new OrchidStore(path).List();
+            var editor = OpenRename(window, saved[1]);
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            draft.Text = name;
+            if (offline)
+            {
+                File.Move(path, path + ".offline");
+                Directory.CreateDirectory(path);
+            }
+
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            draft.GotFocus += (_, _) => ready.TrySetResult();
+            editor.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            editor.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Assert.True(draft.IsFocused && draft.IsEffectivelyEnabled);
+            Assert.Equal(name, draft.Text);
+            var feedback = ControlAutomationPeer.CreatePeerForElement(draft)!.GetHelpText();
+            Assert.Contains(nextStep, feedback, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == feedback);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Assert.Equal(saved, list.Items.Cast<Orchid>());
+            if (offline)
+            {
+                Directory.Delete(path);
+                File.Move(path + ".offline", path);
+            }
+            Assert.Equal(saved, new OrchidStore(path).List());
+
+            if (!offline)
+                draft.Text = "Vanda Blue";
+            await SubmitRename(editor);
+            var renamed = saved[1] with { Name = "Vanda Blue" };
+            Assert.Equal([saved[0], renamed], list.Items.Cast<Orchid>());
+            Assert.Equal([saved[0], renamed], new OrchidStore(path).List());
+        }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task PendingRenameCannotBeDismissedBeforeTheWriteCompletes() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var plant = Assert.Single(new OrchidStore(path).List());
+            var editor = OpenRename(window, plant);
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            draft.Text = "Vanda Blue";
+            var list = window.FindControl<ListBox>("OrchidList")!;
+
+            // Hold the writer lock so the window cannot finish saving during these checks.
+            var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+            using var connection = new SqliteConnection(settings.ToString());
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            var saving = SubmitRename(editor);
+            Assert.False(draft.IsEffectivelyEnabled);
+            Assert.Equal(plant, list.SelectedItem);
+            editor.Close();
+            Assert.Same(editor, Assert.Single(window.OwnedWindows));
+            transaction.Rollback();
+            await saving;
+
+            Assert.Equal(plant with { Name = "Vanda Blue" }, list.SelectedItem);
+            Assert.Equal(list.SelectedItem, Assert.Single(new OrchidStore(path).List()));
+        }, "Vanda");
+
+    private static Window OpenRename(MainWindow window, Orchid plant)
+    {
+        window.UpdateLayout();
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        list.SelectedItem = plant;
+        list.ContainerFromItem(plant)!.Focus(NavigationMethod.Tab);
+        window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        var editor = Assert.Single(window.OwnedWindows);
+        editor.UpdateLayout();
+        return editor;
+    }
+
+    private static async Task SubmitRename(Window editor)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        editor.Closed += (_, _) => closed.TrySetResult();
+        editor.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Yield();
+    }
 
     [Theory]
     [InlineData(false, "restart")]
