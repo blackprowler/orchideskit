@@ -35,6 +35,12 @@ For behavior-preserving refactors, start with passing coverage, adding character
 - Never use personal data for testing. Set `ORCHIDESKIT_DATA_DIR` to a new absolute temporary directory before running the UI.
 - Report what ran and what could not be verified. Cross-publishing is not a runtime test.
 
+## Local security checks
+
+- After a change set and before committing, run `python3 scripts/security.py` (`python` on Windows). It selects checks from staged, unstaged and untracked paths. Don't run history or network scans on each TDD iteration. Keep the staged Gitleaks hook enabled.
+- Before pushing already committed changes, compare to the branch point with `--base <commit>`. Run `--full` before releases, after security policy changes or when the base is uncertain. For scanner changes also run `python3 -B -m unittest discover -s scripts`. See [README.md](README.md#local-security-checks).
+- A missing tool, incomplete scan or finding is not a pass. Diagnose, fix and rerun. Don't bypass hooks, suppress results, relax thresholds or add exclusions without explicit human approval. Report the checks run and any gaps; redact secrets.
+
 ## Shared skills
 
 Codex, Google Antigravity and Pi use `.agents/skills/<name>/SKILL.md`. Keep a single copy with matching `name` and a task-specific `description` in YAML frontmatter.

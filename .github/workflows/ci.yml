@@ -6,7 +6,9 @@ permissions:
 
 jobs:
   verify:
+    name: verify (${{ matrix.rid }})
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -17,7 +19,23 @@ jobs:
             setup: ./setup.ps1
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: ${{ matrix.setup }}
-      - run: ./.dotnet/dotnet test -c Release --no-restore
-      - run: ./.dotnet/dotnet publish src/Orchideskit -c Release -r ${{ matrix.rid }} --no-restore -o artifacts/${{ matrix.rid }}
+      - run: ./.dotnet/dotnet format --verify-no-changes --no-restore
+      - run: ./.dotnet/dotnet build -c Release --no-restore -warnaserror
+      - run: >-
+          ./.dotnet/dotnet test -c Release --no-build --settings .github/ci.runsettings
+          --logger trx --results-directory artifacts/results
+      - name: Check test discovery, skips and coverage
+        shell: bash
+        run: |
+          python .github/check_results.py artifacts/results/*.trx artifacts/results/*/*.cobertura.xml | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: test-results-${{ matrix.rid }}
+          path: artifacts/results/
+          if-no-files-found: error
+      - run: ./.dotnet/dotnet publish src/Orchideskit -c Release -r ${{ matrix.rid }} --no-restore -warnaserror -o artifacts/${{ matrix.rid }}

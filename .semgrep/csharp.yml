@@ -1,0 +1,22 @@
+rules:
+  - id: parameterize-command-text
+    languages: [csharp]
+    severity: ERROR
+    message: Keep SQL constant and bind values through parameters.
+    pattern-either:
+      - pattern: $CMD.CommandText = $LEFT + $RIGHT;
+      - pattern: $CMD.CommandText = $"...";
+      - pattern: $CMD.CommandText = string.Format(...);
+      - pattern: $CMD.CommandText += $VALUE;
+  - id: reject-unverified-tls
+    languages: [csharp]
+    severity: ERROR
+    message: Do not bypass server certificate validation.
+    pattern-either:
+      - pattern: HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+      - pattern: $HANDLER.ServerCertificateCustomValidationCallback = ($A, $B, $C, $D) => true;
+  - id: no-binary-formatter
+    languages: [csharp]
+    severity: ERROR
+    message: Use an explicit data format rather than BinaryFormatter.
+    pattern: new BinaryFormatter(...)

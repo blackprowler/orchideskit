@@ -48,6 +48,42 @@ Install the [Native AOT build prerequisites](https://learn.microsoft.com/dotnet/
 
 Keep the executable and native libraries together. No .NET installation is needed on the destination machine.
 
+## Local security checks
+
+After SDK setup, use Python 3 (`python` on Windows) from the root. No GitHub service or account is required to run the checks.
+
+```sh
+python3 scripts/security.py                  # changes relative to HEAD, including untracked files
+python3 scripts/security.py --base origin/main  # include committed differences from this revision
+python3 scripts/security.py --full           # before release and periodically, even on a clean tree
+```
+
+| When | Checks |
+| --- | --- |
+| Each build / restore | SDK Roslyn analyzers / NuGet Audit (direct and transitive; high and critical block restore) |
+| Any changed files | Gitleaks on staged content and non-ignored changed working files |
+| C# or Avalonia changes | Build with warnings as errors and Semgrep on application and test code |
+| Dependency, project or SDK changes | Code checks, forced locked restore with audit and OSV-Scanner on NuGet lock files |
+| Workflow changes | Offline zizmor analysis |
+| Scanner scripts, hooks, Semgrep rules or `--full` | All checks plus Gitleaks on local Git history |
+
+Install [Gitleaks 8](https://github.com/gitleaks/gitleaks/releases) on `PATH`. After reviewing `.githooks/pre-commit`, enable the fast staged-only check once per clone with `git config --local core.hooksPath .githooks` (check for existing hooks first). This hook does not run network scans or replace the commands above.
+
+For the remaining checks, install [OSV-Scanner 2.7.1](https://github.com/google/osv-scanner/releases/tag/v2.7.1), [zizmor 1.33.1](https://github.com/zizmorcore/zizmor/releases/tag/v1.33.1) and [Semgrep CE 1.189.0](https://pypi.org/project/semgrep/1.189.0/) on `PATH`. Verify release checksums before installation. Alternatively put verified executables in ignored `artifacts/security-tools/` and install Semgrep in an isolated environment there:
+
+```sh
+uv venv --python 3.12 artifacts/security-tools/venv
+uv pip install --python artifacts/security-tools/venv semgrep==1.189.0
+```
+
+Semgrep uses three local rules for dynamic SQL, TLS validation bypass and BinaryFormatter, not a remote ruleset. NuGet and OSV need advisory data from external services; OSV queries include package names and versions. Missing tools and failed checks stop the run. Resolve findings and rerun before committing. Test check selection with `python3 -B -m unittest discover -s scripts`.
+
+## Pull request checks
+
+The Desktop workflow checks formatting, treats build and publish warnings as errors, runs the full Release suite and publishes Native AOT on Linux and Windows. CI rejects skips, fewer than the six original test cases, and missing or empty coverage. Line coverage is reported, not a percentage target. Download the TRX and Cobertura reports from the workflow run. A test count cannot detect every removed test; review changes to tests and CI explicitly.
+
+To enforce this on `main`, a repository administrator must require pull requests and the `verify (linux-x64)` and `verify (win-x64)` status checks in a GitHub branch ruleset after their first run. Require independent approval and dismiss stale approvals if another reviewer is available.
+
 ## Coding agents
 
 Start Codex, Google Antigravity or Pi at the repository root. See [AGENTS.md](AGENTS.md) for project rules and [.agents/skills](.agents/skills) for shared workflows. Pi discovers project skills in trusted workspaces; run `/reload` after edits.

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Scan the index only. Do not send commit contents over the network.
+exec gitleaks git --pre-commit --staged --redact
