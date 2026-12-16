@@ -36,6 +36,26 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SearchChanged(object? sender, TextChangingEventArgs e) => RefreshResults();
+
+    private void RefreshResults(Orchid? openProfile = null)
+    {
+        var fragment = SearchInput.Text;
+        // The profile is bound to the selected row. Keep it until Back even if its new name no longer matches.
+        OrchidList.ItemsSource = string.IsNullOrEmpty(fragment)
+            ? _orchids
+            : _orchids.Where(plant => plant.Id == openProfile?.Id || plant.MatchesName(fragment)).ToArray();
+        SearchMessage.Text = _orchids.Count > 0 && OrchidList.ItemCount == 0
+            ? "No matches. Try another name or clear the search."
+            : null;
+    }
+
+    private void ClearSearch(object? sender, RoutedEventArgs e)
+    {
+        SearchInput.Clear();
+        SearchInput.Focus();
+    }
+
     private void OnListKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
@@ -59,12 +79,22 @@ public partial class MainWindow : Window
     private void BackToCollection(object? sender, RoutedEventArgs e)
     {
         Profile.IsVisible = false;
-        if (OrchidList.SelectedItem is Orchid plant)
+        if (OrchidList.SelectedItem is Orchid plant && !plant.MatchesName(SearchInput.Text ?? ""))
+            RefreshResults();
+        FocusResult();
+    }
+
+    private void FocusResult()
+    {
+        if (OrchidList.SelectedItem is not Orchid plant)
         {
-            OrchidList.ScrollIntoView(plant);
-            OrchidList.UpdateLayout();
-            OrchidList.ContainerFromItem(plant)?.Focus();
+            SearchInput.Focus();
+            return;
         }
+
+        OrchidList.ScrollIntoView(plant);
+        OrchidList.UpdateLayout();
+        OrchidList.ContainerFromItem(plant)?.Focus();
     }
 
     private async void StartRename(object? sender, RoutedEventArgs e)
@@ -77,10 +107,11 @@ public partial class MainWindow : Window
         if (renamed is not null)
         {
             _orchids[_orchids.IndexOf(plant)] = renamed;
+            RefreshResults(Profile.IsVisible ? renamed : null);
             OrchidList.SelectedItem = renamed;
         }
         if (!Profile.IsVisible)
-            OrchidList.ContainerFromItem(renamed ?? plant)?.Focus();
+            FocusResult();
     }
 
     private async void AddOrchid(object? sender, RoutedEventArgs e)
@@ -94,6 +125,10 @@ public partial class MainWindow : Window
         {
             var orchid = await Task.Run(() => _store.Add(name));
             _orchids.Insert(0, orchid);
+            if (orchid.MatchesName(SearchInput.Text ?? ""))
+                RefreshResults();
+            else
+                SearchInput.Clear();
             OrchidList.ScrollIntoView(orchid);
             NameInput.Clear();
             Message.Text = null;

@@ -20,7 +20,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | --- | --- | --- |
 | [M1-01 Rename a plant](#m1-01-rename-a-plant) | Done | — |
 | [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Done | M1-01 |
-| [M1-07 Search by name](#m1-07-search-by-name) | Backlog | — |
+| [M1-07 Search by name](#m1-07-search-by-name) | Done | — |
 | [M1-03 Keep notes](#m1-03-keep-notes) | Backlog | M1-02 |
 | [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Backlog | M1-02 |
 | [M1-15 Record purchase price](#m1-15-record-purchase-price) | Backlog | M1-02 |
@@ -146,8 +146,9 @@ As a collector, I want to take a plant out of my active collection without losin
 
 As a collector, I want to find plants by part of a name without scrolling through the collection.
 
-- [ ] A case-insensitive name fragment returns every matching ID in the current list, including duplicate names, in the original order.
-- [ ] A miss shows a no-results message, not an empty-collection prompt. Clearing the search restores the list without changing stored data.
+- [x] As the collector types, a case-insensitive name fragment returns every matching ID in the current list, including duplicate names, in the original order.
+- [x] A miss shows a no-results message, not an empty-collection prompt. Clearing the search restores the list without changing stored data.
+- [x] Back from a profile preserves the search and returns to the selected result if it still matches.
 
 **Collector workflow (D01, D05):** Search for part of the name on the nursery or handwritten label. No separate tag code or relabelling is needed. When names match, use profile details such as seller or distinguishing notes to identify the plant.
 
@@ -218,6 +219,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D11 | M1-16 | Offer `Unspecified` (default), `Species` and `Hybrid`. An optional classification is useful without requiring taxonomy or assuming that an unmarked plant is a species. |
 | D12 | M1-05, M1-08 | Defer both location entry and filtering. Name search meets the current need; revisit location later if useful. |
 | D13 | M1-02 | Open a dedicated profile in the collection window with Back and Rename. Keep the existing list and rename editor so returning preserves context and both views use the same saved record. |
+| D14 | M1-07 | Filter the loaded plants as the collector types, without querying SQLite or changing order. Keep the search through Profile and Rename; return focus to Search if the renamed plant no longer matches. After a successful Add, clear only a search that would hide the new plant so the collector can see what was saved. |
 
 ## Session log
 
@@ -239,6 +241,17 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-01 / Open and cancel Rename | A modal keeps the draft separate from Add and the saved row. [Editor checks](#rename-editor-verification) passed. Build clean; 28 passed, 0 skipped (baseline 24). Format and local security checks passed. | Next: implement Save changes for the selected ID, persistence after reopen and recoverable validation/save errors. Windows 11, separate text scaling and spoken screen reader output unverified. |
 | M1-01 / Save and retry | [Save checks](#rename-save-verification) passed. Debug and Release builds clean; 32 passed, 0 skipped in each (baseline 28). Format, local security and Linux Native AOT publish and smoke passed. No schema change (D03). | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-02 profile outcomes with the collector before moving it from Backlog to Ready. |
 | M1-02 / Plant profile | [Profile checks](#profile-verification) passed. Debug and Release builds clean; 42 passed, 0 skipped in each (baseline 32). Format and local security checks passed. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-07 search outcomes before moving it from Backlog to Ready. |
+| M1-07 / Search by name | [Search checks](#search-verification) passed. Debug and Release builds clean; 52 passed, 0 skipped in each (baseline 42). Format and local security passed using Semgrep 1.189.0 from a temporary environment after the local installation failed to launch. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-03 notes with the collector before moving it to Ready. |
+
+### Search verification
+
+- `TypingANameFragmentKeepsMatchingIdsInCollectionOrder`: missing search field → typing `lÉ` then `a` narrowed results to both matching IDs in order. `ProfileActionLeavesRoomForTheCollectionTitleAtMinimumSize` caught a regression (29 DIPs left); tighter margins and spacing restored room for a row.
+- `ClearingAMissRestoresTheListWithoutChangingStoredPlants`: missing feedback → accessible no-match hint, disabled Profile, Clear restored all rows and search focus; reopened store unchanged.
+- `EnterInSearchDoesNotSubmitTheAddDraft`: Enter cleared the draft → only the name field defaults to Add. `BackFromProfileKeepsSearchAndTheSameDuplicateFocused` passed on first run: Profile already hides rather than replaces the collection.
+- `AddRevealsTheNewPlantAndKeepsSearchWhenItMatches` (2 cases): stale results → both matching and nonmatching additions appeared first, with focus back at name entry.
+- `RenameRechecksTheSearchWhenReturningToResults` (4 cases): stale rows or missing profile name → list and profile renames kept the matching row focused or removed the nonmatch on return. Clearing showed the saved name at its original position.
+
+- Linux Debug/Xvfb, disposable data, 100% and 150%, light/dark, default and minimum sizes: compared before/after, checked blank Add, duplicates, scrolling, keyboard and pointer search, no matches, Clear, Profile/Back, AT-SPI labels and restart. `aNdA` returned IDs 13, 12, 9, 3; `LÉA` returned 14, 2, 1. All 14 records survived unchanged. At minimum height a three-line row’s bottom focus edge can fall outside the viewport; text, ID and other focus edges remained visible.
 
 ### Profile verification
 

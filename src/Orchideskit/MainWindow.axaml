@@ -4,7 +4,7 @@
         x:Class="Orchideskit.MainWindow"
         Title="Orchideskit" Width="620" Height="500" MinWidth="380" MinHeight="300"
         Opened="LoadCollection">
-  <Grid Margin="24" RowDefinitions="Auto,*" RowSpacing="12">
+  <Grid Margin="16,12" RowDefinitions="Auto,*" RowSpacing="8">
     <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="4" AlignItems="Center">
       <FlexPanel.Styles>
         <!-- Restoring focus after a dialog doesn't always restore the keyboard adorner. -->
@@ -56,14 +56,14 @@
       </Grid>
     </ScrollViewer>
 
-    <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" IsVisible="{Binding !#Profile.IsVisible}">
+    <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding !#Profile.IsVisible}">
       <StackPanel x:Name="Entry" Spacing="4" IsEnabled="False">
         <TextBlock x:Name="NameLabel" Text="Orchid name" FontWeight="SemiBold" />
         <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
           <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
                    AutomationProperties.HelpText="{Binding #Message.Text}"
                    Flex.Basis="196" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
-          <Button Classes="accent" Content="Add orchid" IsDefault="True" Click="AddOrchid"
+          <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
                   VerticalAlignment="Stretch" Padding="16,6" FontWeight="SemiBold" />
         </FlexPanel>
       </StackPanel>
@@ -72,7 +72,19 @@
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                  Text="Opening collection…" />
 
-      <ListBox Grid.Row="2" x:Name="OrchidList" Margin="0,16,0,0" Background="Transparent"
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,8,0,0"
+            IsEnabled="{Binding #Entry.IsEnabled}">
+        <TextBlock x:Name="SearchLabel" Text="Search by name" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" x:Name="SearchInput" AutomationProperties.LabeledBy="{Binding #SearchLabel}"
+                 AutomationProperties.HelpText="{Binding #SearchMessage.Text}" TextChanging="SearchChanged" />
+        <Button Grid.Column="2" Content="Clear" AutomationProperties.Name="Clear search" Click="ClearSearch"
+                IsEnabled="{Binding #SearchInput.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </Grid>
+
+      <TextBlock Grid.Row="3" x:Name="SearchMessage" Margin="0,8,0,0" TextWrapping="Wrap"
+                 Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ListBox Grid.Row="3" x:Name="OrchidList" Margin="0,8,0,0" Background="Transparent"
                BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="0,4,0,0"
                AutomationProperties.Name="Collection">
         <ListBox.Styles>
