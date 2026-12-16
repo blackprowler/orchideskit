@@ -10,6 +10,12 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 - `App.axaml.cs` selects the data directory. `MainWindow.axaml` and its code-behind own presentation and input, not business rules or SQL. Keep blocking I/O off the UI thread.
 - Keep paths and APIs portable. Use compiled bindings and check native publishing when changing dependencies.
 
+## Milestone work
+
+- Use [Milestone 1 — Collection management](docs/milestones/01-collection-management.md) as the shared backlog, decision log and session handoff. A planning request is not permission to implement.
+- Before coding, read the requested story, its dependencies, relevant decisions and latest handoff. If asked to continue without a story ID, resume work in progress or choose the first Ready story. Clarify unresolved product choices with the user rather than guessing.
+- Work only on the agreed scope. Update the story state, verified checkboxes and session log in the same change set. Record decisions with reasons, blockers and the next concrete step so a new session can resume without chat history. Follow the plan's Done criteria and the checks below.
+
 ## Required TDD loop
 
 Work on one behavior at a time. Run the full suite before changing code to establish a baseline. Investigate unexpected failures before proceeding.

@@ -1,5 +1,6 @@
 ## Behavior and acceptance criteria
 
+<!-- For milestone work, link the story and update its progress and handoff in the plan. -->
 <!-- What should the user observe? What should stay unchanged? -->
 
 ## Verification
