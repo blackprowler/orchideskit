@@ -908,6 +908,556 @@ public sealed class CollectionWindowTests
             Assert.Equal(Classification.Species, Assert.Single(store.List()).Classification);
         }, "Vanda");
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task SearchArchiveAndInspectSoldPlantAfterRestart(bool allArchived) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SavePurchasePrice(plants[2].Id, 1250);
+            store.SaveNotes(plants[2].Id, "Blue pot");
+            store.Archive(plants[2].Id, "Sold", "2024-02", "Léa's nursery");
+            store.Archive(plants[1].Id, "Died", null, "");
+            if (allArchived)
+                store.Archive(plants[0].Id, "Other", null, "");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            Assert.Equal(allArchived ? 0 : 1, list.ItemCount);
+            Click(window, VisibleButton(window, "Archive"));
+            Assert.True(search.IsFocused);
+            Assert.False(window.FindControl<TextBox>("NameInput")!.IsEffectivelyVisible);
+            Assert.Equal(allArchived ? 3 : 2, list.ItemCount);
+            window.KeyTextInput("aNd");
+            window.UpdateLayout();
+            Assert.Equal(allArchived ? 2 : 1, list.ItemCount);
+            Click(window, list.ContainerFromIndex(list.ItemCount - 1)!);
+            Press(window, PhysicalKey.Enter);
+            AssertProfile(window, plants[2]);
+            string[] details = ["Sold", "2024-02", "Léa's nursery", "Blue pot", "€12.50"];
+            foreach (var value in details)
+                Assert.Contains(value, ProfileText(window));
+            Click(window, VisibleButton(window, "Back"));
+            Assert.Equal("aNd", search.Text);
+            Assert.Equal(plants[2].Id, Assert.IsType<Orchid>(list.SelectedItem).Id);
+            Click(window, VisibleButton(window, "Active"));
+            Assert.Equal(store.List(), list.Items.Cast<Orchid>());
+        }, "Vanda", "Miltonia", "Vanda");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task CancelArchiveLeavesActiveProfileUnchanged(bool escape) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var plant = Assert.Single(new OrchidStore(path).List());
+            var editor = await OpenProfileEditor(window, "Archive orchid");
+            var reason = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>());
+            Assert.True(reason.IsKeyboardFocusWithin);
+            Assert.Null(reason.SelectedItem);
+            Assert.Equal("Reason", ControlAutomationPeer.CreatePeerForElement(reason)!.GetName());
+            Assert.Equal(["Died", "Sold", "Given away", "Other"], reason.Items.Cast<string>());
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == plant.Name);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#{plant.Id}");
+            reason.SelectedItem = "Died";
+            var note = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), t => t.AcceptsReturn);
+            note.Focus();
+            window.UpdateLayout();
+            editor.KeyTextInput("Root rot");
+            Press(editor, PhysicalKey.Enter);
+            Assert.Contains('\n', note.Text!);
+            if (escape)
+            {
+                editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            }
+            else
+                Click(editor, VisibleButton(editor, "Cancel"));
+            await Task.Yield();
+            Assert.Empty(window.OwnedWindows);
+            Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
+            AssertProfile(window, plant);
+            Assert.Equal(plant, Assert.Single(new OrchidStore(path).List()));
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ArchiveReasonPromptIsReadableOnFocus(bool dark) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            var editor = await OpenProfileEditor(window, "Archive orchid");
+            editor.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            editor.UpdateLayout();
+            var reason = editor.FindControl<ComboBox>("Reason")!;
+            Assert.True(reason.IsKeyboardFocusWithin);
+            var prompt = Assert.Single(reason.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == "Choose a reason");
+            var surface = ColorOf(editor.Background);
+            foreach (var border in prompt.GetVisualAncestors().OfType<Border>().Reverse())
+                if (border.Background is ISolidColorBrush brush)
+                    surface = Composite(brush, surface, border.Opacity);
+            AssertReadable(Composite(prompt.Foreground, surface, prompt.Opacity), surface);
+            Click(editor, VisibleButton(editor, "Cancel"));
+        }, "Vanda");
+
+    [Fact]
+    public Task ArchiveMovesOnlySelectedDuplicateAfterCommit() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var plants = new OrchidStore(path).List();
+            var editor = await OpenProfileEditor(window, "Archive orchid");
+            var reason = editor.FindControl<ComboBox>("Reason")!;
+            reason.SelectedItem = "Sold";
+            var save = VisibleButton(editor, "Archive orchid");
+            Assert.False(save.IsDefault);
+            var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+            using var connection = new SqliteConnection(settings.ToString());
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            save.Focus();
+            var saving = SubmitEditor(editor);
+            Assert.False(save.IsEffectivelyEnabled);
+            Assert.False(reason.IsEffectivelyEnabled);
+            AssertProfile(window, plants[0]);
+            editor.Close();
+            Assert.Same(editor, Assert.Single(window.OwnedWindows));
+            transaction.Rollback();
+            await saving;
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Assert.True(list.IsEffectivelyVisible);
+            Assert.Equal(plants[1], Assert.Single(list.Items));
+            Assert.True(window.FindControl<TextBox>("SearchInput")!.IsFocused);
+            Click(window, VisibleButton(window, "Archive"));
+            var sold = plants[0] with { Archive = new("Sold", null, "") };
+            Assert.Equal(sold, Assert.Single(list.Items));
+            Assert.Equal([sold, plants[1]], new OrchidStore(path).ListAll());
+        }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task InvalidArchiveRetainsDraftUntilCorrected() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var editor = await OpenProfileEditor(window, "Archive orchid");
+            var save = VisibleButton(editor, "Archive orchid");
+            var reason = editor.FindControl<ComboBox>("Reason")!;
+            var date = editor.FindControl<TextBox>("DateInput")!;
+            var note = editor.FindControl<TextBox>("NoteInput")!;
+            note.Text = "Root rot\nLéa";
+            Click(editor, save);
+            Assert.True(reason.IsKeyboardFocusWithin);
+            Assert.Contains("reason", ControlAutomationPeer.CreatePeerForElement(reason)!.GetHelpText());
+            reason.SelectedItem = "Died";
+            date.Text = "2023-02-29";
+            Click(editor, save);
+            Assert.True(date.IsFocused);
+            Assert.Contains("date", ControlAutomationPeer.CreatePeerForElement(date)!.GetHelpText());
+            Assert.Equal("2023-02-29", date.Text);
+            Assert.Single(new OrchidStore(path).List());
+            date.Text = "2024-02-29";
+            save.Focus();
+            await SubmitEditor(editor);
+            Assert.Equal(new ArchiveEntry("Died", "2024-02-29", "Root rot\nLéa"),
+                Assert.Single(new OrchidStore(path).ListAll()).Archive);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(true, "try again")]
+    [InlineData(false, "reopen")]
+    public Task FailedArchiveKeepsProfileAndDraftUntilRetry(bool offline, string nextStep) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var editor = await OpenProfileEditor(window, "Archive orchid");
+            var reason = editor.FindControl<ComboBox>("Reason")!;
+            reason.SelectedItem = "Given away";
+            await FailProfileSave(editor, reason, path, offline, nextStep, "Archive orchid");
+            AssertProfile(window, Assert.Single(new OrchidStore(path).List()));
+            Assert.Equal("Given away", reason.SelectedItem);
+            VisibleButton(editor, "Archive orchid").Focus();
+            await SubmitEditor(editor);
+            Assert.Empty(new OrchidStore(path).List());
+        }, "Vanda");
+
+    [Fact]
+    public Task KeyboardCanScrollArchivedProfileAtMinimumSize() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.Archive(plant.Id, "Other", null, string.Join('\n', Enumerable.Repeat("Long note", 20)));
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, VisibleButton(window, "Archive"));
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            Assert.True(profile.Extent.Height > profile.Viewport.Height);
+            VisibleButton(window, "Restore orchid").Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(profile.IsKeyboardFocusWithin);
+            Press(window, PhysicalKey.PageDown);
+            Assert.True(profile.Offset.Y > 0);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Back").IsFocused);
+        }, "Vanda");
+
+    [Fact]
+    public Task RestoreReturnsArchivedPlantOnceAfterCancelAndRetry() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.Archive(plant.Id, "Other", "2022", "Misplaced");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Assert.Empty(list.Items);
+            Click(window, VisibleButton(window, "Archive"));
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            Click(window, VisibleButton(window, "Restore orchid"));
+            var editor = Assert.Single(window.OwnedWindows);
+            editor.UpdateLayout();
+            Click(editor, VisibleButton(editor, "Cancel"));
+            await Task.Yield();
+            Assert.Empty(store.List());
+            Assert.True(VisibleButton(window, "Restore orchid").IsFocused);
+            Press(window, PhysicalKey.Enter);
+            editor = Assert.Single(window.OwnedWindows);
+            editor.UpdateLayout();
+            var restore = VisibleButton(editor, "Restore orchid");
+            await FailProfileSave(editor, restore, path, true, "try again", "Restore orchid");
+            Assert.Contains("Misplaced", ProfileText(window));
+            Assert.True(restore.IsFocused);
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+            Assert.Empty(list.Items);
+            Click(window, VisibleButton(window, "Active"));
+            Assert.Equal(plant, Assert.Single(list.Items));
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            AssertProfile(window, plant);
+            Assert.DoesNotContain("Misplaced", ProfileText(window));
+            Assert.Equal(plant, Assert.Single(new OrchidStore(path).ListAll()));
+        }, "Vanda");
+
+    [Fact]
+    public Task HistoryShowsOnlySelectedPlantsEventsAndReturnsToProfile() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SaveEvent(plants[0].Id, new(null, "Fertilizing", "2024-02", "Half strength", "Léa's mix"));
+            store.Archive(plants[0].Id, "Other", null, "Missing");
+            store.Restore(plants[0].Id);
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            Assert.Equal(store.History(plants[0].Id), list.Items.Cast<HistoryEntry>());
+            var labels = history.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
+                .Select(t => t.Text).ToArray();
+            Assert.Contains(plants[0].Name, labels);
+            Assert.Contains($"#{plants[0].Id}", labels);
+            Assert.Contains("Restored", labels);
+            Assert.Contains("Fertilizing", labels);
+            Assert.Contains("February 2024", labels);
+            Assert.Contains("Léa's mix", labels);
+            Assert.Contains("Half strength", labels);
+            Assert.Contains("Archived: Other", labels);
+            Assert.Contains("Date unknown", labels);
+            Assert.Contains("Missing", labels);
+            Assert.True(list.IsKeyboardFocusWithin);
+            Assert.False(VisibleButton(history, "Edit event").IsEffectivelyEnabled);
+            Press(history, PhysicalKey.ArrowDown);
+            Assert.True(VisibleButton(history, "Edit event").IsEffectivelyEnabled);
+            Assert.Contains("Léa's mix", ControlAutomationPeer.CreatePeerForElement(list.ContainerFromIndex(1)!)!.GetName());
+            Press(history, PhysicalKey.ArrowDown);
+            Assert.False(VisibleButton(history, "Edit event").IsEffectivelyEnabled);
+            Click(history, VisibleButton(history, "Close"));
+            await Task.Yield();
+            Assert.True(VisibleButton(window, "History").IsFocused);
+            AssertProfile(window, plants[0]);
+            Click(window, VisibleButton(window, "Back"));
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(1)!);
+            Press(window, PhysicalKey.Enter);
+            Click(window, VisibleButton(window, "History"));
+            history = Assert.Single(window.OwnedWindows);
+            Assert.Empty((await LoadedHistory(history)).Items);
+            Assert.Contains(history.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == "No events yet.");
+            Assert.True(VisibleButton(history, "Add event").IsFocused);
+        }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task FailedHistoryLoadOffersRecoveryInsteadOfEmptyHistory() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            File.Move(path, path + ".original");
+            Directory.CreateDirectory(path);
+            Click(window, VisibleButton(window, "History"));
+            var history = Assert.Single(window.OwnedWindows);
+            var message = history.FindControl<TextBlock>("Message")!;
+            if (message.Text == "Opening history…")
+            {
+                var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                message.PropertyChanged += (_, change) =>
+                {
+                    if (change.Property == TextBlock.TextProperty)
+                        updated.TrySetResult();
+                };
+                await updated.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            Assert.Contains("reopen", message.Text);
+            Assert.False(VisibleButton(history, "Add event").IsEffectivelyEnabled);
+            Assert.True(VisibleButton(history, "Close").IsFocused);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task CancelEventPreservesHistoryAndFocus(bool editing) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveEvent(plant.Id, new(null, "Fertilizing", "2022", "Weekly", "Feed"));
+            var saved = store.History(plant.Id);
+            var history = await OpenProfileEditor(window, "History");
+            await LoadedHistory(history);
+            var action = VisibleButton(history, editing ? "Edit event" : "Add event");
+            var editor = OpenEvent(history, action);
+            var kind = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>());
+            Assert.True(kind.IsKeyboardFocusWithin);
+            Assert.Equal("Event type", ControlAutomationPeer.CreatePeerForElement(kind)!.GetName());
+            Assert.Equal(["Bloom", "Repotting", "Division", "General note", "Fertilizing"], kind.Items.Cast<string>());
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == plant.Name);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#{plant.Id}");
+            var product = editor.FindControl<TextBox>("FertilizerInput")!;
+            var note = editor.FindControl<TextBox>("NoteInput")!;
+            Assert.Equal(editing, product.IsEffectivelyVisible);
+            if (editing)
+            {
+                Assert.Equal("Fertilizing", kind.SelectedItem);
+                Assert.Equal("Feed", product.Text);
+                Assert.Equal("2022", editor.FindControl<TextBox>("DateInput")!.Text);
+                Assert.Equal("Weekly", note.Text);
+                kind.SelectedItem = "Repotting";
+                Assert.False(product.IsEffectivelyVisible);
+            }
+            kind.SelectedItem = "Fertilizing";
+            Assert.True(product.IsEffectivelyVisible);
+            Assert.Contains("Fertilizer used", ControlAutomationPeer.CreatePeerForElement(product)!.GetName());
+            note.Focus();
+            editor.KeyTextInput("Half strength");
+            Press(editor, PhysicalKey.Enter);
+            Assert.Contains('\n', note.Text!);
+            if (editing)
+                Click(editor, VisibleButton(editor, "Cancel"));
+            else
+            {
+                editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                history.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            }
+            await Task.Yield();
+            Assert.Empty(history.OwnedWindows);
+            Assert.True(action.IsFocused);
+            Assert.Equal(saved, store.History(plant.Id));
+        }, "Vanda");
+
+    [Fact]
+    public Task SavingEventSelectsTheCommittedEntryAfterAddAndCorrection() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            var bloom = store.SaveEvent(plants[0].Id, new(null, "Bloom", "2024", ""));
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var editor = OpenEvent(history, VisibleButton(history, "Add event"));
+            editor.FindControl<ComboBox>("Kind")!.SelectedItem = "Fertilizing";
+            editor.FindControl<TextBox>("DateInput")!.Text = " 2023-02 ";
+            editor.FindControl<TextBox>("FertilizerInput")!.Text = "Léa's mix";
+            editor.FindControl<TextBox>("NoteInput")!.Text = "One scoop\nPer litre";
+            var save = VisibleButton(editor, "Save changes");
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            save.Focus();
+            var saving = SubmitEditor(editor);
+            Assert.False(save.IsEffectivelyEnabled);
+            Assert.Single(list.Items);
+            editor.Close();
+            Assert.Same(editor, Assert.Single(history.OwnedWindows));
+            transaction.Rollback();
+            await saving;
+            await LoadedHistory(history);
+            Assert.Equal(1, list.SelectedIndex);
+            Assert.True(list.IsKeyboardFocusWithin);
+            var feeding = Assert.IsType<HistoryEntry>(list.SelectedItem);
+            Assert.NotNull(feeding.EventId);
+            Assert.Equal(new HistoryEntry(feeding.EventId, "Fertilizing", "2023-02", "One scoop\nPer litre", "Léa's mix"), feeding);
+            Assert.Equal(store.History(plants[0].Id), list.Items.Cast<HistoryEntry>());
+
+            editor = OpenEvent(history, VisibleButton(history, "Edit event"));
+            editor.FindControl<TextBox>("DateInput")!.Text = "2024-02-29";
+            editor.FindControl<TextBox>("NoteInput")!.Clear();
+            editor.FindControl<TextBox>("FertilizerInput")!.Text = "10-10-10";
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            Assert.Equal(0, list.SelectedIndex);
+            var corrected = feeding with { Date = "2024-02-29", Fertilizer = "10-10-10", Note = "" };
+            Assert.Equal(corrected, list.SelectedItem);
+            var reopened = new OrchidStore(path);
+            Assert.Equal([corrected, new(bloom, "Bloom", "2024", "")], reopened.History(plants[0].Id));
+            Assert.Empty(reopened.History(plants[1].Id));
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData(null, "9999")]
+    [InlineData("Bloom", "2023-02-29")]
+    public Task InvalidEventKeepsDraftUntilCorrected(string? initialKind, string invalidDate) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var editor = OpenEvent(history, VisibleButton(history, "Add event"));
+            var kind = editor.FindControl<ComboBox>("Kind")!;
+            var date = editor.FindControl<TextBox>("DateInput")!;
+            var note = editor.FindControl<TextBox>("NoteInput")!;
+            var save = VisibleButton(editor, "Save changes");
+            kind.SelectedItem = initialKind;
+            note.Text = "First flower";
+            date.Text = invalidDate;
+            if (initialKind is null)
+            {
+                Click(editor, save);
+                Assert.True(kind.IsKeyboardFocusWithin);
+                Assert.Contains("event type", ControlAutomationPeer.CreatePeerForElement(kind)!.GetHelpText());
+                kind.SelectedItem = "Bloom";
+            }
+            Click(editor, save);
+            Assert.True(date.IsFocused);
+            Assert.Contains("date", ControlAutomationPeer.CreatePeerForElement(date)!.GetHelpText());
+            Assert.Equal(invalidDate, date.Text);
+            Assert.Empty(list.Items);
+            date.Clear();
+            save.Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            var store = new OrchidStore(path);
+            var saved = Assert.Single(store.History(Assert.Single(store.List()).Id));
+            Assert.Equal(new HistoryEntry(saved.EventId, "Bloom", null, "First flower"), saved);
+            Assert.Equal(saved, Assert.Single(list.Items));
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(true, "try again")]
+    [InlineData(false, "reopen")]
+    public Task FailedEventSaveKeepsDraftAndOriginalUntilRetry(bool offline, string nextStep) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveEvent(plant.Id, new(null, "Fertilizing", "2022", "Weekly", "Feed"));
+            var saved = Assert.Single(store.History(plant.Id));
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var editor = OpenEvent(history, VisibleButton(history, "Edit event"));
+            var kind = editor.FindControl<ComboBox>("Kind")!;
+            kind.SelectedItem = "Repotting";
+            await FailProfileSave(editor, kind, path, offline, nextStep);
+            Assert.Equal(saved, Assert.Single(list.Items));
+            Assert.Equal("Repotting", kind.SelectedItem);
+            Assert.True(kind.IsKeyboardFocusWithin);
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            var corrected = saved with { Kind = "Repotting", Fertilizer = "" };
+            Assert.Equal(corrected, Assert.Single(list.Items));
+            Assert.Equal(corrected, Assert.Single(store.History(plant.Id)));
+        }, "Vanda");
+
+    [Fact]
+    public Task BackdatedEventKeepsAccessibleRowsInDisplayOrder() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveEvent(plant.Id, new(null, "Bloom", "2024", ""));
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var editor = OpenEvent(history, VisibleButton(history, "Add event"));
+            editor.FindControl<ComboBox>("Kind")!.SelectedItem = "Repotting";
+            editor.FindControl<TextBox>("DateInput")!.Text = "2023";
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            var rows = list.GetVisualDescendants().OfType<ListBoxItem>().Where(row => row.IsEffectivelyVisible);
+            Assert.Equal(["Bloom, 2024", "Repotting, 2023"],
+                rows.Select(row => ControlAutomationPeer.CreatePeerForElement(row)!.GetName()));
+            Assert.Equal(1, list.SelectedIndex);
+        }, "Vanda");
+
+    [Fact]
+    public Task BackdatedEventIsVisibleAndFocusedBeyondFirstPage() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            for (var i = 1; i <= 20; i++)
+                store.SaveEvent(plant.Id, new(null, "Bloom", "2024", $"Flower {i}"));
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var editor = OpenEvent(history, VisibleButton(history, "Add event"));
+            editor.FindControl<ComboBox>("Kind")!.SelectedItem = "Repotting";
+            editor.FindControl<TextBox>("DateInput")!.Text = "2022";
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            Assert.Equal(20, list.SelectedIndex);
+            var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(20));
+            Assert.True(row.IsFocused);
+            var top = row.TranslatePoint(default, list)!.Value.Y;
+            Assert.InRange(top, 0, list.Bounds.Height - row.Bounds.Height);
+            Press(history, PhysicalKey.ArrowUp);
+            Assert.Equal(19, list.SelectedIndex);
+        }, "Vanda");
+
+    private static Window OpenEvent(Window history, Button action)
+    {
+        Click(history, action);
+        var editor = Assert.Single(history.OwnedWindows);
+        editor.UpdateLayout();
+        return editor;
+    }
+
+    private static async Task<ListBox> LoadedHistory(Window history)
+    {
+        var list = Assert.Single(history.GetVisualDescendants().OfType<ListBox>());
+        if (list.ItemsSource is null)
+        {
+            var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            list.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == ItemsControl.ItemsSourceProperty && list.ItemsSource is not null)
+                    loaded.TrySetResult();
+            };
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        history.UpdateLayout();
+        return list;
+    }
+
     private static Task<Window> OpenDate(MainWindow window) => OpenProfileEditor(window, "Edit date");
 
     private static Task<Window> OpenPrice(MainWindow window) => OpenProfileEditor(window, "Edit price");
@@ -1222,7 +1772,8 @@ public sealed class CollectionWindowTests
             Assert.Equal(expected, read(Assert.Single(store.List())));
         }, "Vanda");
 
-    private static async Task FailProfileSave(Window editor, Control draft, string path, bool offline, string nextStep)
+    private static async Task FailProfileSave(Window editor, Control draft, string path, bool offline, string nextStep,
+        string action = "Save changes")
     {
         File.Move(path, path + ".original");
         if (offline)
@@ -1236,7 +1787,7 @@ public sealed class CollectionWindowTests
             if (change.Property == Control.IsEffectivelyEnabledProperty && draft.IsEffectivelyEnabled)
                 ready.TrySetResult();
         };
-        Click(editor, VisibleButton(editor, "Save changes"));
+        Click(editor, VisibleButton(editor, action));
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
         editor.UpdateLayout();
         var feedback = ControlAutomationPeer.CreatePeerForElement(draft)!.GetHelpText();

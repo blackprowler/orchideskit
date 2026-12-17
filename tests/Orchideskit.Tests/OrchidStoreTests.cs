@@ -9,7 +9,94 @@ public sealed class OrchidStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
 
-    private const long CurrentVersion = 5;
+    private const long CurrentVersion = 7;
+
+    [Fact]
+    public void AddingHistoryPreservesVersionSixPlantsAndArchiveCycles()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (
+                id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+                seller TEXT NOT NULL DEFAULT '', purchase_price_cents INTEGER, acquisition_date TEXT,
+                classification INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE archives (
+                id INTEGER PRIMARY KEY, orchid_id INTEGER NOT NULL REFERENCES orchids(id),
+                reason TEXT NOT NULL, event_date TEXT, note TEXT NOT NULL, recorded_on TEXT NOT NULL, restored_on TEXT
+            );
+            CREATE UNIQUE INDEX current_archive ON archives(orchid_id) WHERE restored_on IS NULL;
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Blue pot', 'Maria', 1250, '2022-03', 1),
+                                       (17, 'Vanda', '', 'Léa', 0, '2024-02-29', 2);
+            INSERT INTO archives VALUES (1, 5, 'Other', NULL, 'Missing', '2023-02-03', '2023-02-05'),
+                                        (2, 5, 'Sold', '2024', 'Fair', '2024-06-11', NULL);
+            PRAGMA user_version = 6;
+            """);
+
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Vanda");
+        Assert.Equal([added, new(17, "Vanda", "", "Léa", 0, "2024-02-29", Classification.Hybrid),
+            new(5, "Vanda", "Blue pot", "Maria", 1250, "2022-03", Classification.Species, new("Sold", "2024", "Fair"))],
+            new OrchidStore(DatabasePath).ListAll());
+        Assert.Equal("2023-02-05", ExecuteSql("SELECT restored_on FROM archives WHERE id = 1;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM events;"));
+    }
+
+    [Fact]
+    public void FailedHistoryUpgradeRollsBackArchiveAndVersion()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT, notes TEXT, seller TEXT,
+                                  purchase_price_cents INTEGER, acquisition_date TEXT, classification INTEGER);
+            INSERT INTO orchids VALUES (5, 'Vanda', '', '', 1250, '2022', 2);
+            CREATE TABLE events (original TEXT);
+            PRAGMA user_version = 5;
+            """);
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(5L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM sqlite_schema WHERE name = 'archives';"));
+        Assert.Equal(1250L, ExecuteSql("SELECT purchase_price_cents FROM orchids WHERE id = 5;"));
+    }
+
+    [Fact]
+    public void AddingArchiveKeepsVersionFivePlantsActive()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (
+                id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+                seller TEXT NOT NULL DEFAULT '', purchase_price_cents INTEGER, acquisition_date TEXT,
+                classification INTEGER NOT NULL DEFAULT 0 CHECK (classification IN (0, 1, 2))
+            );
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Blue pot', 'Maria', 1250, '2022-03', 1),
+                                       (17, 'Vanda', '', 'Léa', 0, '2024-02-29', 2);
+            PRAGMA user_version = 5;
+            """);
+
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Vanda");
+        Assert.Equal([added, new(17, "Vanda", "", "Léa", 0, "2024-02-29", Classification.Hybrid),
+            new(5, "Vanda", "Blue pot", "Maria", 1250, "2022-03", Classification.Species)],
+            new OrchidStore(DatabasePath).List());
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM archives;"));
+    }
+
+    [Fact]
+    public void FailedArchiveUpgradeRollsBackClassificationAndVersion()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT, notes TEXT, seller TEXT,
+                                  purchase_price_cents INTEGER, acquisition_date TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda', '', '', 1250, '2022');
+            CREATE TABLE archives (original TEXT);
+            PRAGMA user_version = 4;
+            """);
+
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM pragma_table_info('orchids') WHERE name = 'classification';"));
+        Assert.Equal("2022", ExecuteSql("SELECT acquisition_date FROM orchids WHERE id = 5;"));
+    }
 
     [Fact]
     public void NewCollectionIsEmpty() => Assert.Empty(new OrchidStore(DatabasePath).List());
@@ -226,6 +313,158 @@ public sealed class OrchidStoreTests : IDisposable
 
         Assert.Equal("Phalaenopsis 'Léa'", first.Name);
         Assert.Equal([second, first], new OrchidStore(DatabasePath).List());
+    }
+
+    [Theory]
+    [InlineData("Sold", null, "")]
+    [InlineData("Died", "2024-02-29", "Root rot\nLéa's greenhouse")]
+    [InlineData("Given away", "2023-02", "Maria")]
+    [InlineData("Other", "2023", "Missing")]
+    public void ArchivingMovesOnlyOneDuplicateAcrossReopens(string reason, string? date, string note)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+        store.SavePurchasePrice(older.Id, 1250);
+        Assert.True(store.Archive(older.Id, reason, date, note));
+        Assert.False(store.Archive(older.Id, "Other", null, "Duplicate"));
+        Assert.False(store.Archive(-1, reason, date, note));
+
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal([newer], reopened.List());
+        Assert.Equal([newer, older with { PurchasePriceCents = 1250, Archive = new(reason, date, note) }],
+            reopened.ListAll());
+    }
+
+    [Theory]
+    [InlineData("Sold", "2023-02-29")]
+    [InlineData("Died", "9999")]
+    [InlineData("", null)]
+    public void InvalidArchiveKeepsPlantActive(string reason, string? date)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        Assert.Throws<ArgumentException>(() => store.Archive(plant.Id, reason, date, ""));
+        Assert.Equal([plant], new OrchidStore(DatabasePath).ListAll());
+    }
+
+    [Fact]
+    public void RestoringOncePreservesPlantAndEarlierArchive()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        store.Add("Vanda");
+        store.SaveNotes(plant.Id, "Blue pot");
+        store.SaveClassification(plant.Id, Classification.Hybrid);
+        store.SaveSeller(plant.Id, "Léa");
+        store.SavePurchasePrice(plant.Id, 1250);
+        store.SaveAcquisitionDate(plant.Id, "2021");
+        var original = store.List();
+        Assert.True(store.Archive(plant.Id, "Sold", null, "Returned"));
+        Assert.True(store.Restore(plant.Id));
+        Assert.False(store.Restore(plant.Id));
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal(original, reopened.List());
+        Assert.Equal(original, reopened.ListAll());
+        Assert.True(reopened.Archive(plant.Id, "Other", "2024", ""));
+        Assert.Equal("Returned", ExecuteSql("SELECT note FROM archives WHERE restored_on IS NOT NULL;"));
+        Assert.Equal("Other", new OrchidStore(DatabasePath).ListAll()[1].Archive?.Reason);
+    }
+
+    [Fact]
+    public void ReopeningShowsBloomOnlyOnSelectedDuplicate()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        var other = store.Add("Vanda");
+        const string note = "Léa's first bloom\nTwo flowers";
+        var bloom = new HistoryEntry(null, "Bloom", "2024-02-29", note);
+        var id = store.SaveEvent(plant.Id, bloom);
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.NotNull(id);
+        Assert.Equal(bloom with { EventId = id }, Assert.Single(reopened.History(plant.Id)));
+        Assert.Empty(reopened.History(other.Id));
+    }
+
+    [Fact]
+    public void CorrectingFertilizingReordersHistoryWithoutChangingOtherEntries()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        var other = store.Add("Vanda");
+        HistoryEntry Record(HistoryEntry draft) => draft with { EventId = store.SaveEvent(plant.Id, draft) };
+        var bloom = Record(new(null, "Bloom", "2024-02-29", ""));
+        var feeding = Record(new(null, "Fertilizing", "2023-10", "Half strength", "Léa's 20-20-20"));
+        var note = Record(new(null, "General note", null, "New root"));
+        var repot = Record(new(null, "Repotting", "2024", ""));
+        var division = Record(new(null, "Division", "2024-02", ""));
+        Assert.Equal([bloom, division, repot, feeding, note], new OrchidStore(DatabasePath).History(plant.Id));
+
+        var corrected = feeding with { Date = "2024-03", Fertilizer = "10-10-10", Note = "" };
+        Assert.Null(store.SaveEvent(other.Id, corrected));
+        Assert.Null(store.SaveEvent(plant.Id, corrected with { EventId = -1 }));
+        Assert.Null(store.SaveEvent(-1, note with { EventId = null }));
+        Assert.Equal(feeding.EventId, store.SaveEvent(plant.Id, corrected));
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal([corrected, bloom, division, repot, note], reopened.History(plant.Id));
+        Assert.Empty(reopened.History(other.Id));
+    }
+
+    [Theory]
+    [InlineData("Bloom", "2023-02-29", "")]
+    [InlineData("Division", "9999", "")]
+    [InlineData("Repotting", "9999-12", "")]
+    [InlineData("Fertilizing", "9999-12-31", "Feed")]
+    [InlineData("Restored", null, "")]
+    [InlineData("General note", null, "Feed")]
+    public void InvalidEventCannotAddOrReplaceHistory(string kind, string? date, string fertilizer)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        var id = store.SaveEvent(plant.Id, new(null, "Bloom", null, "First"));
+        var draft = new HistoryEntry(null, kind, date, "New", fertilizer);
+        Assert.Throws<ArgumentException>(() => store.SaveEvent(plant.Id, draft));
+        Assert.Throws<ArgumentException>(() => store.SaveEvent(plant.Id, draft with { EventId = id }));
+        Assert.Equal(new HistoryEntry(id, "Bloom", null, "First"), Assert.Single(store.History(plant.Id)));
+    }
+
+    [Fact]
+    public void HistoryIncludesEachArchiveAndRestorationOnceAcrossSqliteBackupAndRecovery()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        var other = store.Add("Vanda");
+        var bloom = new HistoryEntry(null, "Bloom", "2022", "Léa");
+        var id = store.SaveEvent(plant.Id, bloom);
+        store.Archive(plant.Id, "Sold", null, "Returned");
+        var archive = new HistoryEntry(null, "Archived: Sold", null, "Returned");
+        Assert.Equal([bloom with { EventId = id }, archive], store.History(plant.Id));
+        var today = DateOnly.FromDateTime(DateTime.Today).ToString("O", CultureInfo.InvariantCulture);
+        store.Restore(plant.Id);
+        store.Archive(plant.Id, "Other", "2024-01", "Missing");
+        store.Restore(plant.Id);
+        var restored = new HistoryEntry(null, "Restored", today, "");
+        HistoryEntry[] expected = [restored, restored, new(null, "Archived: Other", "2024-01", "Missing"),
+            bloom with { EventId = id }, archive];
+        Assert.Equal(expected, new OrchidStore(DatabasePath).History(plant.Id));
+
+        var backup = Path.Combine(_directory.FullName, "backup.db");
+        var recovered = Path.Combine(_directory.FullName, "recovered.db");
+        CopyDatabase(DatabasePath, backup);
+        store.SaveEvent(plant.Id, new(null, "Repotting", null, "After backup"));
+        CopyDatabase(backup, recovered);
+        var reopened = new OrchidStore(recovered);
+        Assert.Equal([other, plant], reopened.List());
+        Assert.Equal(expected, reopened.History(plant.Id));
+        Assert.Empty(reopened.History(other.Id));
+
+        static void CopyDatabase(string from, string to)
+        {
+            using var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = from, Pooling = false }.ToString());
+            using var destination = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = to, Pooling = false }.ToString());
+            source.Open();
+            source.BackupDatabase(destination);
+        }
     }
 
     [Fact]

@@ -21,7 +21,7 @@ public sealed class OrchidStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
-        if (version is < 0 or > 5)
+        if (version is < 0 or > 7)
             throw new IOException($"Unsupported collection version: {version}.");
 
         if (version == 0)
@@ -69,6 +69,39 @@ public sealed class OrchidStore
                 ALTER TABLE orchids ADD COLUMN classification INTEGER NOT NULL DEFAULT 0
                     CHECK (classification IN (0, 1, 2));
                 PRAGMA user_version = 5;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 6)
+        {
+            command.CommandText = """
+                CREATE TABLE archives (
+                    id INTEGER PRIMARY KEY,
+                    orchid_id INTEGER NOT NULL REFERENCES orchids(id),
+                    reason TEXT NOT NULL CHECK (reason IN ('Died', 'Sold', 'Given away', 'Other')),
+                    event_date TEXT,
+                    note TEXT NOT NULL,
+                    recorded_on TEXT NOT NULL,
+                    restored_on TEXT
+                );
+                CREATE UNIQUE INDEX current_archive ON archives(orchid_id) WHERE restored_on IS NULL;
+                PRAGMA user_version = 6;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 7)
+        {
+            command.CommandText = """
+                CREATE TABLE events (
+                    id INTEGER PRIMARY KEY,
+                    orchid_id INTEGER NOT NULL REFERENCES orchids(id),
+                    kind TEXT NOT NULL CHECK (kind IN ('Bloom', 'Repotting', 'Division', 'General note', 'Fertilizing')),
+                    event_date TEXT,
+                    note TEXT NOT NULL,
+                    fertilizer TEXT NOT NULL CHECK (kind = 'Fertilizing' OR fertilizer = '')
+                );
+                CREATE INDEX plant_events ON events(orchid_id, event_date);
+                PRAGMA user_version = 7;
                 """;
             command.ExecuteNonQuery();
         }
@@ -156,21 +189,115 @@ public sealed class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
-    public IReadOnlyList<Orchid> List()
+    public long? SaveEvent(long orchidId, HistoryEntry entry)
+    {
+        if (!entry.IsValid(DateOnly.FromDateTime(DateTime.Today)))
+            throw new ArgumentException("Invalid event details or date.", nameof(entry));
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = entry.EventId is null ? """
+            INSERT INTO events (orchid_id, kind, event_date, note, fertilizer)
+            SELECT id, $kind, $date, $note, $fertilizer FROM orchids WHERE id = $orchid
+            RETURNING id;
+            """ : """
+            UPDATE events SET kind = $kind, event_date = $date, note = $note, fertilizer = $fertilizer
+            WHERE id = $event AND orchid_id = $orchid RETURNING id;
+            """;
+        if (entry.EventId is long eventId)
+            command.Parameters.AddWithValue("$event", eventId);
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        command.Parameters.AddWithValue("$kind", entry.Kind);
+        command.Parameters.AddWithValue("$date", (object?)entry.Date ?? DBNull.Value);
+        command.Parameters.AddWithValue("$note", entry.Note);
+        command.Parameters.AddWithValue("$fertilizer", entry.Fertilizer);
+        return (long?)command.ExecuteScalar();
+    }
+
+    public IReadOnlyList<HistoryEntry> History(long orchidId)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, name, notes, seller, purchase_price_cents, acquisition_date, classification
-            FROM orchids ORDER BY id DESC;
+            SELECT id, kind, event_date, note, fertilizer, id AS sequence, 0 AS restored
+            FROM events WHERE orchid_id = $orchid
+            UNION ALL
+            SELECT NULL, 'Archived: ' || reason, event_date, note, '', id, 0
+            FROM archives WHERE orchid_id = $orchid
+            UNION ALL
+            SELECT NULL, 'Restored', restored_on, '', '', id, 1
+            FROM archives WHERE orchid_id = $orchid AND restored_on IS NOT NULL
+            ORDER BY event_date DESC, sequence DESC, restored DESC;
+            """;
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        using var reader = command.ExecuteReader();
+        var entries = new List<HistoryEntry>();
+        while (reader.Read())
+            entries.Add(new HistoryEntry(reader.IsDBNull(0) ? null : reader.GetInt64(0), reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+        return entries;
+    }
+
+    public bool Archive(long id, string reason, string? date, string note)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (!ArchiveEntry.Reasons.Contains(reason))
+            throw new ArgumentException("Choose an archive reason.", nameof(reason));
+        if (!Orchid.IsValidEventDate(date, today))
+            throw new ArgumentException("Expected a valid archive date no later than today.", nameof(date));
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO archives (orchid_id, reason, event_date, note, recorded_on)
+            SELECT id, $reason, $date, $note, $today FROM orchids WHERE id = $id
+            ON CONFLICT(orchid_id) WHERE restored_on IS NULL DO NOTHING;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$reason", reason);
+        command.Parameters.AddWithValue("$date", (object?)date ?? DBNull.Value);
+        command.Parameters.AddWithValue("$note", note);
+        command.Parameters.AddWithValue("$today", today);
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    public bool Restore(long id)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE archives SET restored_on = $today WHERE orchid_id = $id AND restored_on IS NULL;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$today", DateOnly.FromDateTime(DateTime.Today));
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    public IReadOnlyList<Orchid> List() => ListAll().Where(plant => plant.Archive is null).ToArray();
+
+    public IReadOnlyList<Orchid> ListAll()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT orchids.id, name, notes, seller, purchase_price_cents, acquisition_date, classification,
+                   reason, event_date, note
+            FROM orchids LEFT JOIN archives ON orchids.id = orchid_id AND restored_on IS NULL
+            ORDER BY orchids.id DESC;
             """;
         using var reader = command.ExecuteReader();
         var orchids = new List<Orchid>();
         while (reader.Read())
             orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
                 reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetInt64(4),
-                reader.IsDBNull(5) ? null : reader.GetString(5), (Classification)reader.GetInt32(6)));
+                reader.IsDBNull(5) ? null : reader.GetString(5), (Classification)reader.GetInt32(6),
+                reader.IsDBNull(7) ? null : new ArchiveEntry(reader.GetString(7),
+                    reader.IsDBNull(8) ? null : reader.GetString(8), reader.GetString(9))));
 
         return orchids;
     }

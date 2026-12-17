@@ -1,5 +1,5 @@
-using System.Collections.ObjectModel;
 using System.Data.Common;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -9,12 +9,12 @@ namespace Orchideskit;
 public partial class MainWindow : Window
 {
     private OrchidStore? _store;
-    private readonly ObservableCollection<Orchid> _orchids = [];
+    private readonly List<Orchid> _orchids = [];
+    private bool _showArchive;
 
     public MainWindow()
     {
         InitializeComponent();
-        OrchidList.ItemsSource = _orchids;
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
     }
 
@@ -23,8 +23,8 @@ public partial class MainWindow : Window
         try
         {
             _store = await Task.Run(App.OpenCollection);
-            foreach (var orchid in await Task.Run(_store.List))
-                _orchids.Add(orchid);
+            _orchids.AddRange(await Task.Run(_store.ListAll));
+            RefreshResults();
 
             Message.Text = _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
             Entry.IsEnabled = true;
@@ -36,18 +36,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SwitchCollection(object? sender, RoutedEventArgs e)
+    {
+        _showArchive = !_showArchive;
+        CollectionTitle.Text = _showArchive ? "Archive" : "My orchids";
+        SwitchList.Content = _showArchive ? "Active" : "Archive";
+        AutomationProperties.SetName(SwitchList, _showArchive ? "View active orchids" : "View archive");
+        Entry.IsVisible = !_showArchive;
+        Message.Text = !_showArchive && _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
+        SearchInput.Clear();
+        RefreshResults();
+        SearchInput.Focus();
+    }
+
     private void SearchChanged(object? sender, TextChangingEventArgs e) => RefreshResults();
 
     private void RefreshResults(Orchid? openProfile = null)
     {
-        var fragment = SearchInput.Text;
+        var fragment = SearchInput.Text ?? "";
+        var plants = _orchids.Where(plant => (plant.Archive is not null) == _showArchive);
         // The profile is bound to the selected row. Keep it until Back even if its new name no longer matches.
-        OrchidList.ItemsSource = string.IsNullOrEmpty(fragment)
-            ? _orchids
-            : _orchids.Where(plant => plant.Id == openProfile?.Id || plant.MatchesName(fragment)).ToArray();
-        SearchMessage.Text = _orchids.Count > 0 && OrchidList.ItemCount == 0
-            ? "No matches. Try another name or clear the search."
-            : null;
+        OrchidList.ItemsSource = plants.Where(plant => plant.Id == openProfile?.Id || plant.MatchesName(fragment)).ToArray();
+        SearchMessage.Text = OrchidList.ItemCount > 0 ? null
+            : plants.Any() ? "No matches. Try another name or clear the search."
+            : _showArchive ? "No archived orchids."
+            : _orchids.Count > 0 ? "No active orchids. Choose Archive to find archived plants." : null;
     }
 
     private void ClearSearch(object? sender, RoutedEventArgs e)
@@ -71,6 +84,7 @@ public partial class MainWindow : Window
 
     private void OpenProfile(object? sender, RoutedEventArgs e)
     {
+        ArchiveAction.Content = _showArchive ? "Restore orchid" : "Archive orchid";
         Profile.IsVisible = true;
         Profile.ScrollToHome();
         Back.Focus(NavigationMethod.Tab);
@@ -140,6 +154,35 @@ public partial class MainWindow : Window
         var editor = new ClassificationWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
         (sender as Button)?.Focus(NavigationMethod.Tab);
+    }
+
+    private async void OpenHistory(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var history = new HistoryWindow { DataContext = plant, Store = _store };
+        await history.ShowDialog(this);
+        (sender as Button)?.Focus(NavigationMethod.Tab);
+    }
+
+    private async void ChangeArchive(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var editor = new ArchiveWindow { DataContext = plant, Store = _store };
+        var updated = await editor.ShowDialog<Orchid?>(this);
+        if (updated is null)
+        {
+            ArchiveAction.Focus(NavigationMethod.Tab);
+            return;
+        }
+
+        _orchids[_orchids.IndexOf(plant)] = updated;
+        Profile.IsVisible = false;
+        RefreshResults();
+        SearchInput.Focus();
     }
 
     private async void EditNotes(object? sender, RoutedEventArgs e)

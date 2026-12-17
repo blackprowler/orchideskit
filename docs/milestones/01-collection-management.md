@@ -28,8 +28,8 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-15 Record purchase price](#m1-15-record-purchase-price) | Done | M1-02 |
 | [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Done | M1-02 |
 | [M1-16 Classify a plant](#m1-16-classify-a-plant) | Done | M1-02 |
-| [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Backlog | — |
-| [M1-12 Record plant history](#m1-12-record-plant-history) | Backlog | M1-02 |
+| [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Done | — |
+| [M1-12 Record plant history](#m1-12-record-plant-history) | Done | M1-02 |
 | [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Backlog | M1-12 |
 | [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Backlog | — |
 | [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Backlog | M1-09 |
@@ -83,11 +83,14 @@ As a collector, I want to indicate whether an orchid is a species or a hybrid wh
 
 As a collector, I want to record what happened to an orchid and when, so I can look back at earlier blooms and changes to that plant.
 
-- [ ] Record a bloom for one of two same-name plants with a date and optional note. After restart, only that plant shows the entry.
-- [ ] Add an earlier event later, then correct its date or note. The history shows events by date, newest first, without overwriting later entries.
-- [ ] Archive and bring back the plant without losing its history. Backup and recovery preserve the entries and their association with the plant.
+- [x] Record a bloom for one of two same-name plants with a date and optional note. After restart, only that plant shows the entry.
+- [x] Add an earlier event later, then correct its date or note. The history shows events by date, newest first, without overwriting later entries.
+- [x] Record fertilizing with when and what was applied. Keep the product separate from the optional note.
+- [x] Preserve date precision and list undated events last. Reject invalid and future dates.
+- [x] Archive and bring back the plant without losing its history. Show each archive and restoration once (D22).
+- [x] Backup and recovery preserve the entries and their association with the plant (SQLite round trip; repeat through the app in M1-09/M1-10).
 
-**Refine before starting:** Proposed types: bloom, repotting, division and general note. Decide how to record a death when archiving. A sale is an archive reason (M1-06), not a separate financial event (D09).
+**Scope (D23):** Record events, not care reminders. A division can be recorded here; linking new plants follows in M1-14. A sale is an archive reason (D09).
 
 ### M1-14 Link plants to a division
 
@@ -145,10 +148,11 @@ As a collector, I want to remember when I acquired a plant, even if I entered it
 
 As a collector, I want to take a plant out of my active collection without losing its record.
 
-- [ ] Archive one of two same-name plants. The active list and count exclude only that ID, including after restart.
-- [ ] Archive a plant as sold without entering a sale price. After restart, the archive shows the reason and retains the original purchase price if recorded.
-- [ ] Find it in the archive and inspect its retained details, even when the active collection is empty.
-- [ ] Return it to the active list exactly once with its original ID and details. It no longer appears in the archive after restart.
+- [x] Archive one of two same-name plants. The active list and count exclude only that ID, including after restart.
+- [x] Archive a plant as sold without entering a sale price. After restart, the archive shows the reason and retains the original purchase price if recorded.
+- [x] Search the archive by name and inspect retained details, even when the active collection is empty.
+- [x] Choose Died, Sold, Given away or Other, optionally record a date and multiline note, or cancel without changing the plant.
+- [x] Return it to the active list exactly once with its original ID and details. It no longer appears in the archive after restart.
 
 ### M1-07 Search by name
 
@@ -235,6 +239,8 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D19 | Roadmap, M1-05, M1-08 | After M2 photos, prioritize M3 care management, then M4 distribution, then M5 locations. Name search meets the current need while care planning and independent installation take priority. This supersedes D12’s open timing, not the deferral from M1. |
 | D20 | M1 → M1.5 → M2 | Insert [M1.5 — Desktop experience](01.5-desktop-experience.md) after M1, before photos. Evaluate the complete M1 workflows and replace per-field dialogs with one editing experience before more features add controls. D13 remains the M1 profile design; preserve plant identity and search context in the redesign. |
 | D21 | Desktop views, M1-13 | Choose [B — Workspace](../design/README.md#desktop-direction) for everyday use because it keeps the list, profile and history together. It must work without photos. A is an optional table for comparing records after M1.5 (no target yet); C is the M2 gallery for comparing blooms (D06). |
+| D22 | M1-06, M1-12 | Archive as Died, Sold, Given away or Other. Date and note are optional because a collector may not know when a plant left or why it died. Accept partial dates as for acquisitions (D18). Keep each archive and restoration for later history without double entry; do not infer an unknown event date from the recording date. |
+| D23 | M1-12 | Record Bloom, Repotting, Division, General note and Fertilizing, including what was applied. Keep optional notes and accept full, month, year or unknown dates as for acquisitions (D18). Show only known parts, newest first, unknown dates last. This lets the collector record older events without guessing. |
 
 ## Session log
 
@@ -266,6 +272,28 @@ Append one short entry per working session. Use a PR or test name when available
 | Desktop sketches / Exploration | [Compare three static concepts](../design/sketches/index.html) with the same sample collection: [register](../design/sketches/a-native.webp), [workspace](../design/sketches/b-workspace.webp) and [gallery](../design/sketches/c-gallery.webp). Downloading only the HTML left all three images missing. Embedded them and verified switching, zoom and return offline in Chromium at desktop and phone widths. No app changes or milestone decisions. | Ask which view should open by default and how the collector would distinguish the two Vanda Blue plants. |
 | Desktop experience / Planning | Added M1.5 and recorded the roles of B, A and C (D20–D21). Planning only; no M1 story changes. | Next M1 review: M1-16 (D11). For M1.5, [review photo-free layouts and editing](01.5-desktop-experience.md#first-design-review) before writing implementation stories. |
 | M1-16 / Classify a plant | [Classification checks](#classification-verification) passed. Profile → Classify (D11), transactional schema v5 upgrade (D03). Debug and Release builds clean; 136 passed, 0 skipped in each (baseline 121). Format, Linux Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Next: review M1-06 archive reasons, including how death relates to M1-12, before moving it to Ready. |
+| M1-06 / Archive and restore | [Archive checks](#archive-verification). Profile → Archive orchid; Archive → Profile → Restore orchid. Transactional schema v6 (D03, D22). Debug and Release builds clean; 158 passed, 0 skipped in each (baseline 136). Format, Linux Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-12 event types and date handling before moving it to Ready. |
+| M1-12 / Plant history | [History checks](#history-verification). Profile → History → Add event or Edit event. Schema v7 (D03, D22–D23). Debug and Release builds clean; 180 passed, 0 skipped in each (baseline 158). Format, linux-x64 Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-14, including how to link plants to a division already recorded in history. Repeat history recovery through the app in M1-09/M1-10. |
+
+### History verification
+
+- `AddingHistoryPreservesVersionSixPlantsAndArchiveCycles` and previous migration cases (`OpeningCollectionAddsEmptyNotesWithoutReplacingPlants`, `AddingSellerPreservesVersionOneNotesAndDuplicateIds`, `AddingPricePreservesVersionTwoPlantsAndLeavesPricesUnknown`, `AddingAcquisitionDatePreservesVersionThreePlants`, `AddingClassificationPreservesVersionFourPlants`, `AddingArchiveKeepsVersionFivePlantsActive`): fresh and v0–v6 stopped at 6 → 7, preserving IDs, details and archive records through Add and reopen. Updated the shared version expectation for the events table. `FailedHistoryUpgradeRollsBackArchiveAndVersion`: conflicting table unnoticed → transaction rolled back the archive step and version.
+- `ReopeningShowsBloomOnlyOnSelectedDuplicate`: null instead of the multiline note → saved on the correct ID only (conditional reflection first, then direct calls). `CorrectingFertilizingReordersHistoryWithoutChangingOtherEntries`: undated first → newest first across all five types, edits scoped to plant and event ID. `InvalidEventCannotAddOrReplaceHistory`: bad dates accepted or SQLite constraint errors → invalid drafts rejected before writing.
+- `HistoryIncludesEachArchiveAndRestorationOnceAcrossSqliteBackupAndRecovery`: missing Sold entry → archive and restore rows read directly from the archive log. Two cycles, an unknown date, a bloom and distinct IDs for same-name plants survived SQLite backup, later live edits and recovery to a separate file.
+- `HistoryShowsOnlySelectedPlantsEventsAndReturnsToProfile`: missing History → labelled, selectable entries, read-only archive rows and focus return. `FailedHistoryLoadOffersRecoveryInsteadOfEmptyHistory`: SQLite error 14 → guidance to reopen. `CancelEventPreservesHistoryAndFocus`: missing editor → labelled drafts, multiline input, Cancel and Escape. `SavingEventSelectsTheCommittedEntryAfterAddAndCorrection`: missing Save changes → locked writes blocked dismissal and resubmission; saved product, date and note followed the selected entry across reordering. `BackdatedEventIsVisibleAndFocusedBeyondFirstPage` passed first run with the existing scroll and focus handling.
+- `InvalidEventKeepsDraftUntilCorrected`: unfocused missing type or invalid date exception → accessible feedback and correction. `FailedEventSaveKeepsDraftAndOriginalUntilRetry`: missing guidance or SQLite error 14 → draft retained until retry, no stale fertilizer after changing type.
+- `BackdatedEventKeepsAccessibleRowsInDisplayOrder`: AT-SPI and headless traversal put the newly saved older entry first despite correct visual order → use a non-virtualized panel for the open plant’s history. Rechecked traversal, keyboard scrolling and focus at 150% dark in Debug and Native AOT.
+- Linux Debug under Xvfb with disposable data: compared v6/v7 profiles, light/dark at 100% and 150%, default/minimum sizes. Checked keyboard Bloom, pointer Fertilizing, correction across dates, restart on both duplicates, invalid dates, cancellation, long accented names, AT-SPI labels and sampled contrast. Pre-existing limitation: after Add, a long collection row can expose a generic AT-SPI name; profile and history still show name and ID.
+- Linux Native AOT under Xvfb, disposable collection at 100%: empty, blank Add, duplicate `Phalaenopsis 'Léa'` via Enter/button, restart, bloom on #1, unavailable folder and retry, Sold without a date, archived history, restore and restart at minimum size. AT-SPI exposed error guidance and all three entries. At 150% dark, recorded Fertilizing by keyboard with a partial date, product and multiline note, reopened, then corrected the product at minimum editor size. Windows 11 runtime, native window-manager focus, independent text scaling and spoken feedback unverified.
+
+### Archive verification
+
+- `AddingArchiveKeepsVersionFivePlantsActive` and previous migration cases (`OpeningCollectionAddsEmptyNotesWithoutReplacingPlants`, `AddingSellerPreservesVersionOneNotesAndDuplicateIds`, `AddingPricePreservesVersionTwoPlantsAndLeavesPricesUnknown`, `AddingAcquisitionDatePreservesVersionThreePlants`, `AddingClassificationPreservesVersionFourPlants`): fresh and v0–v5 files stopped at v5 → v6, duplicate names, IDs, order and all details intact after Add and reopen. Updated the shared version expectation for the new archive table. `FailedArchiveUpgradeRollsBackClassificationAndVersion`: conflicting table unnoticed → failed and rolled back classification and version.
+- `ArchivingMovesOnlyOneDuplicateAcrossReopens`: both IDs active → only the selected ID archived with reason, optional date, note and purchase price. `InvalidArchiveKeepsPlantActive`: invalid dates accepted or blank reason raised a SQLite error → rejected before writing. `RestoringOncePreservesPlantAndEarlierArchive`: missing active ID → original records restored once, previous archive retained across another cycle. Archive and restore first passed unchanged using conditional reflection, then with direct calls.
+- `SearchArchiveAndInspectSoldPlantAfterRestart`: missing archive switch → searchable list, correct saved details and return even with zero active plants. `ProfileActionLeavesRoomForTheCollectionTitleAtMinimumSize` and `LongNotesLeaveTheProfileIdClearOfTheScrollbar` caught an extra header row leaving only 12 DIPs and an unreachable profile → shorter Archive/Active labels with descriptive accessible names restored space.
+- `CancelArchiveLeavesActiveProfileUnchanged`: missing profile action → labelled choices, multiline draft, Escape/Cancel and focus return. `ArchiveMovesOnlySelectedDuplicateAfterCommit`, `InvalidArchiveRetainsDraftUntilCorrected`, `FailedArchiveKeepsProfileAndDraftUntilRetry`: missing confirmation → locked writes blocked repeat submission and close, invalid input or unavailable storage kept the draft until retry. `RestoreReturnsArchivedPlantOnceAfterCancelAndRetry`: no restore action → cancellation, failure, retry and reopen passed.
+- `ArchiveReasonPromptIsReadableOnFocus`: light prompt 3.19:1 in headless → above 4.5:1 in both themes. `KeyboardCanScrollArchivedProfileAtMinimumSize`: Tab skipped the profile → visible focus and Page Down to offscreen details. Rechecked both fixes in Linux Debug/Xvfb at 100% light and 150% dark.
+- Disposable Linux/Xvfb collections: compared v5 and v6, checked default and minimum sizes, both themes at 150%, long accented names, keyboard and pointer, scrolling, AT-SPI labels, Sold with retained €12.50, Given away without date and restore across restarts. Debug and linux-x64 Native AOT at 100%: empty, blank Add, duplicate `Phalaenopsis 'Léa'` by Enter/button, Escape, invalid date, missing folder and retry, archive search, restore and restart. Windows 11 runtime, native window-manager focus, independent text scaling and spoken feedback unverified.
 
 ### Classification verification
 

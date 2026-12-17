@@ -10,20 +10,40 @@ public enum Classification
     Hybrid = 2
 }
 
+public sealed record HistoryEntry(long? EventId, string Kind, string? Date, string Note, string Fertilizer = "")
+{
+    public static IReadOnlyList<string> Kinds { get; } = ["Bloom", "Repotting", "Division", "General note", "Fertilizing"];
+
+    public string DateText => Orchid.FormatDate(Date) ?? "Date unknown";
+    public string Description => string.Join(", ", new[] { Kind, DateText, Fertilizer, Note }.Where(s => s.Length > 0));
+
+    public bool IsValid(DateOnly today) => Kinds.Contains(Kind) && (Kind == "Fertilizing" || Fertilizer == "")
+        && Orchid.IsValidEventDate(Date, today);
+}
+
+public sealed record ArchiveEntry(string Reason, string? Date, string Note)
+{
+    public static IReadOnlyList<string> Reasons { get; } = ["Died", "Sold", "Given away", "Other"];
+}
+
 public sealed record Orchid(long Id, string Name, string Notes = "", string Seller = "",
     long? PurchasePriceCents = null, string? AcquisitionDate = null,
-    Classification Classification = Classification.Unspecified)
+    Classification Classification = Classification.Unspecified, ArchiveEntry? Archive = null)
 {
     public string? PurchasePriceText => (PurchasePriceCents / 100m)?.ToString("F2", CultureInfo.InvariantCulture);
 
-    public string? AcquisitionDateText => AcquisitionDate is { Length: > 4 } date && TryReadAcquisitionDate(date, out var firstDay)
+    public string? AcquisitionDateText => FormatDate(AcquisitionDate);
+
+    public static string? FormatDate(string? date) => date is { Length: > 4 } && TryReadDate(date, out var firstDay)
         ? firstDay.ToString(date.Length == 7 ? "MMMM yyyy" : "d MMMM yyyy", CultureInfo.InvariantCulture)
-        : AcquisitionDate;
+        : date;
 
-    public static bool IsValidAcquisitionDate(string? date, DateOnly today) =>
-        date is null || (TryReadAcquisitionDate(date, out var firstDay) && firstDay <= today);
+    public static bool IsValidAcquisitionDate(string? date, DateOnly today) => IsValidEventDate(date, today);
 
-    private static bool TryReadAcquisitionDate(string date, out DateOnly firstDay)
+    public static bool IsValidEventDate(string? date, DateOnly today) =>
+        date is null || (TryReadDate(date, out var firstDay) && firstDay <= today);
+
+    private static bool TryReadDate(string date, out DateOnly firstDay)
     {
         // Compare partial dates by the start of the period, but never store a guessed day.
         var fullDate = date.Length switch

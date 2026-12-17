@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.EventWindow" x:DataType="local:Orchid"
+        Title="Add event" Width="440" Height="520" MinWidth="360" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="StartDraft">
+  <Grid x:Name="Entry" Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"
+                 MaxLines="2" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" />
+    </Grid>
+    <ScrollViewer Grid.Row="1" AllowAutoHide="False">
+      <StackPanel Spacing="4" Margin="4">
+        <TextBlock x:Name="TypeLabel" Text="Event type" FontWeight="SemiBold" />
+        <ComboBox x:Name="Kind" HorizontalAlignment="Stretch" PlaceholderText="Choose an event type"
+                  PlaceholderForeground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  AutomationProperties.LabeledBy="{Binding #TypeLabel}" AutomationProperties.HelpText="{Binding #Message.Text}"
+                  SelectionChanged="KindChanged">
+          <ComboBox.Resources>
+            <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+          </ComboBox.Resources>
+        </ComboBox>
+        <TextBlock x:Name="DateLabel" Text="Event date (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBlock Text="Use YYYY, YYYY-MM or YYYY-MM-DD." TextWrapping="Wrap"
+                   Foreground="{DynamicResource SecondaryTextBrush}" />
+        <TextBox x:Name="DateInput" AutomationProperties.LabeledBy="{Binding #DateLabel}"
+                 AutomationProperties.HelpText="{Binding #Message.Text}" />
+        <StackPanel x:Name="FertilizerFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
+          <TextBlock x:Name="FertilizerLabel" Text="Fertilizer used (optional)" FontWeight="SemiBold" />
+          <TextBox x:Name="FertilizerInput" AutomationProperties.LabeledBy="{Binding #FertilizerLabel}" />
+        </StackPanel>
+        <TextBlock x:Name="NoteLabel" Text="Note (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBox x:Name="NoteInput" AutomationProperties.LabeledBy="{Binding #NoteLabel}"
+                 AcceptsReturn="True" TextWrapping="Wrap" Height="84" />
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock Grid.Row="2" x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <WrapPanel Grid.Row="3" ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+      <Button Classes="accent" Content="Save changes" Click="Save" AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+    </WrapPanel>
+  </Grid>
+</Window>
