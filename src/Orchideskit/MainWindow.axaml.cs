@@ -97,6 +97,21 @@ public partial class MainWindow : Window
         OrchidList.ContainerFromItem(plant)?.Focus();
     }
 
+    private async void EditSeller(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var editor = new SellerWindow
+        {
+            DataContext = plant,
+            Store = _store,
+            Sellers = Orchid.SellerNames(_orchids)
+        };
+        await ShowEditor(editor, plant);
+        (sender as Button)?.Focus(NavigationMethod.Tab);
+    }
+
     private async void EditNotes(object? sender, RoutedEventArgs e)
     {
         if (_store is null || OrchidList.SelectedItem is not Orchid plant)

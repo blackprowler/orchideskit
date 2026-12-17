@@ -21,7 +21,7 @@ public sealed class OrchidStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
-        if (version is not (0 or 1))
+        if (version is < 0 or > 2)
             throw new IOException($"Unsupported collection version: {version}.");
 
         if (version == 0)
@@ -34,6 +34,14 @@ public sealed class OrchidStore
                 );
                 ALTER TABLE orchids ADD COLUMN notes TEXT NOT NULL DEFAULT '';
                 PRAGMA user_version = 1;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 2)
+        {
+            command.CommandText = """
+                ALTER TABLE orchids ADD COLUMN seller TEXT NOT NULL DEFAULT '';
+                PRAGMA user_version = 2;
                 """;
             command.ExecuteNonQuery();
         }
@@ -74,16 +82,27 @@ public sealed class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
+    public string? SaveSeller(long id, string? seller)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE orchids SET seller = $seller WHERE id = $id RETURNING seller;";
+        command.Parameters.AddWithValue("$seller", seller?.Trim() ?? "");
+        command.Parameters.AddWithValue("$id", id);
+        return (string?)command.ExecuteScalar();
+    }
+
     public IReadOnlyList<Orchid> List()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name, notes FROM orchids ORDER BY id DESC;";
+        command.CommandText = "SELECT id, name, notes, seller FROM orchids ORDER BY id DESC;";
         using var reader = command.ExecuteReader();
         var orchids = new List<Orchid>();
         while (reader.Read())
-            orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+            orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
 
         return orchids;
     }

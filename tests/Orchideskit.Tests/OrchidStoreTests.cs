@@ -26,11 +26,47 @@ public sealed class OrchidStoreTests : IDisposable
                 """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(1L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(2L, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Léa");
         Orchid[] expected = upgrade ? [added, new(17, "Vanda"), new(5, "Vanda")] : [added];
         Assert.Equal(expected, new OrchidStore(DatabasePath).List());
         Assert.Equal((long)expected.Length, ExecuteSql("SELECT count(*) FROM orchids WHERE notes = '';"));
+        Assert.Equal((long)expected.Length, ExecuteSql("SELECT count(*) FROM orchids WHERE seller = '';"));
+    }
+
+    [Fact]
+    public void AddingSellerPreservesVersionOneNotesAndDuplicateIds()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                notes TEXT NOT NULL DEFAULT ''
+            );
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Blue pot'), (17, 'Vanda', 'Léa');
+            PRAGMA user_version = 1;
+            """);
+
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(2L, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Cattleya");
+        Assert.Equal([added, new(17, "Vanda", "Léa"), new(5, "Vanda", "Blue pot")],
+            new OrchidStore(DatabasePath).List());
+        Assert.Equal(3L, ExecuteSql("SELECT count(*) FROM orchids WHERE seller = '';"));
+    }
+
+    [Fact]
+    public void FailedSellerUpgradeRollsBackNotesAndVersion()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT, seller TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Original');
+            """);
+
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(0L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM pragma_table_info('orchids') WHERE name = 'notes';"));
+        Assert.Equal("Original", ExecuteSql("SELECT seller FROM orchids WHERE id = 5;"));
     }
 
     [Fact]
@@ -89,6 +125,40 @@ public sealed class OrchidStoreTests : IDisposable
 
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(2, store.List().Count);
+    }
+
+    [Fact]
+    public void ReopeningPreservesDifferentSellersForSameNamedPlants()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+        store.SaveNotes(older.Id, "Blue pot");
+
+        Assert.Equal("Léa's Nursery", store.SaveSeller(older.Id, "  Léa's Nursery  "));
+        Assert.Equal("Maria Silva", store.SaveSeller(newer.Id, "Maria Silva"));
+
+        Assert.Equal([newer with { Seller = "Maria Silva" }, older with { Seller = "Léa's Nursery", Notes = "Blue pot" }],
+            new OrchidStore(DatabasePath).List());
+    }
+
+    [Theory]
+    [InlineData("New nursery", "New nursery")]
+    [InlineData("  ", "")]
+    [InlineData(null, "")]
+    public void ChangingAReusedSellerOnlyUpdatesOnePlant(string? draft, string expected)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var first = store.Add("Vanda");
+        var second = store.Add("Vanda");
+        store.SaveSeller(first.Id, "Orchid Garden");
+        store.SaveSeller(second.Id, "Orchid Garden");
+        store.SaveNotes(first.Id, "Blue pot");
+
+        Assert.Equal(expected, store.SaveSeller(first.Id, draft));
+        Assert.Null(store.SaveSeller(-1, draft));
+        Assert.Equal([second with { Seller = "Orchid Garden" }, first with { Notes = "Blue pot", Seller = expected }],
+            new OrchidStore(DatabasePath).List());
     }
 
     [Fact]

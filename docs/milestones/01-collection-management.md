@@ -22,7 +22,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Done | M1-01 |
 | [M1-07 Search by name](#m1-07-search-by-name) | Done | — |
 | [M1-03 Keep notes](#m1-03-keep-notes) | Done | M1-02 |
-| [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Backlog | M1-02 |
+| [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Done | M1-02 |
 | [M1-15 Record purchase price](#m1-15-record-purchase-price) | Backlog | M1-02 |
 | [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Backlog | M1-02 |
 | [M1-16 Classify a plant](#m1-16-classify-a-plant) | Backlog | M1-02 |
@@ -110,9 +110,10 @@ As a collector, I want to note distinguishing features such as “chip in the bl
 
 As a collector, I want to remember which person or nursery sold me each orchid, even when I have several with the same name.
 
-- [ ] Leave “Bought from” blank when adding a plant. Existing plants need no seller information.
-- [ ] Save different seller names for two same-name plants and reopen the collection. Each profile shows the correct seller.
-- [ ] Correct or clear one seller without changing the other plant or any other details.
+- [x] Leave “Bought from” blank when adding a plant. Existing plants need no seller information.
+- [x] Save different seller names for two same-name plants and reopen the collection. Each profile shows the correct seller.
+- [x] Correct or clear one seller without changing the other plant or any other details.
+- [x] Typing part of a seller name suggests matching sellers from the collection once each. Pick one or type a new name (D16).
 
 ### M1-15 Record purchase price
 
@@ -221,6 +222,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D13 | M1-02 | Open a dedicated profile in the collection window with Back and Rename. Keep the existing list and rename editor so returning preserves context and both views use the same saved record. |
 | D14 | M1-07 | Filter the loaded plants as the collector types, without querying SQLite or changing order. Keep the search through Profile and Rename; return focus to Search if the renamed plant no longer matches. After a successful Add, clear only a search that would hide the new plant so the collector can see what was saved. |
 | D15 | M1-03, M1-12 | Keep one editable profile note for distinguishing features. A collector can identify a plant without reading through its dated history. |
+| D16 | M1-11 | Suggest distinct seller names from current plant records, ignoring case. Store text on each plant, not a shared seller record, so reuse needs no registration and corrections affect only that plant. |
 
 ## Session log
 
@@ -245,6 +247,16 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-07 / Search by name | [Search checks](#search-verification) passed. Debug and Release builds clean; 52 passed, 0 skipped in each (baseline 42). Format and local security passed using Semgrep 1.189.0 from a temporary environment after the local installation failed to launch. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-03 notes with the collector before moving it to Ready. |
 
 | M1-03 / Keep notes | [Notes checks](#notes-verification) passed. Added an optional profile note (D15) and transactional schema v1 upgrade (D03). Debug and Release builds clean; 69 passed, 0 skipped in each (baseline 52). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-11 “Bought from” outcomes before moving it to Ready. |
+
+| M1-11 / Bought from | [Seller checks](#seller-verification) passed. Optional seller text with suggestions (D16), transactional schema v2 upgrade (D03). Debug and Release builds clean; 85 passed, 0 skipped in each (baseline 69). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-15 purchase price outcomes before moving it to Ready. |
+
+### Seller verification
+
+- `AddingSellerPreservesVersionOneNotesAndDuplicateIds` and `OpeningCollectionAddsEmptyNotesWithoutReplacingPlants`: fresh, unversioned and v1 files stayed at v1 → upgraded to v2 with blank sellers, IDs and notes preserved across add and reopen. Updated the older version assertion because the seller column requires v2. `FailedSellerUpgradeRollsBackNotesAndVersion`: a conflicting seller column went undetected → the migration failed and rolled back the earlier notes step and version change.
+- `ReopeningPreservesDifferentSellersForSameNamedPlants`: null instead of Maria Silva before the API existed (conditional reflection) → both sellers and notes preserved, first unchanged then with direct calls. `ChangingAReusedSellerOnlyUpdatesOnePlant` passed on first run: the ID-based update already handles replacements and clears.
+- `ProfileShowsTheSelectedPlantsSellerAfterReopening`, `CancellingSellerEditKeepsTheOriginalAndRestoresFocus` and `SavingSellerUpdatesOnlyTheSelectedProfile`: missing field, Edit seller and Save changes respectively → correct seller per ID, Cancel/Escape preserved the original, save/edit/clear persisted with notes and selection intact.
+- `SellerSuggestionsReuseDistinctMatchesFromOutsideTheSearch`: no matches → two distinct case-insensitive matches from the whole collection. Arrow and Enter selected a suggestion without saving until confirmed. `PendingSellerSaveCannotBeDismissedOrResubmitted`: Save remained enabled under lock → blocked repeat submission and close. `FailedSellerSaveKeepsDraftAndSavedProfileUntilRetry`: unhandled SQLite error or empty guidance → accessible recovery steps, retained draft and successful retry.
+- Linux/Xvfb Debug, disposable collections at 100% and 150%, light/dark, default and minimum sizes: compared a v1 profile before/after upgrade, verified blank Add and duplicate `Phalaenopsis 'Léa'` by Enter/button, typed a new seller, picked suggestions by keyboard and pointer, cancelled, edited, cleared and reopened. Checked offline save/retry, long accented names, scrolling, focus and AT-SPI labels.
 
 ### Notes verification
 

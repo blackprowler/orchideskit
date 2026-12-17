@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.SellerWindow" x:DataType="local:Orchid"
+        Title="Edit seller" Width="380" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusSeller">
+  <StackPanel x:Name="Entry" Margin="24" Spacing="4">
+    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <TextBlock x:Name="SellerLabel" Text="{Binding Id, StringFormat='Bought from (orchid #{0})'}" FontWeight="SemiBold" />
+    <AutoCompleteBox x:Name="SellerInput" Text="{Binding Seller, Mode=OneTime}"
+                     FilterMode="ContainsOrdinal" IsTextCompletionEnabled="False" MaxDropDownHeight="180"
+                     AutomationProperties.LabeledBy="{Binding #SellerLabel}">
+      <AutoCompleteBox.Styles>
+        <Style Selector="AutoCompleteBox /template/ TextBox">
+          <Setter Property="AutomationProperties.LabeledBy" Value="{Binding #SellerLabel}" />
+          <Setter Property="AutomationProperties.HelpText" Value="{Binding #Message.Text}" />
+        </Style>
+      </AutoCompleteBox.Styles>
+    </AutoCompleteBox>
+    <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0" HorizontalAlignment="Right">
+      <Button Classes="accent" Content="Save changes" Click="SaveSeller" />
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+    </WrapPanel>
+  </StackPanel>
+</Window>

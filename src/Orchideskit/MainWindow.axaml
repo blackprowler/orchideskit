@@ -46,6 +46,7 @@
         <Button Content="Profile" Click="OpenProfile" IsVisible="{Binding !#Profile.IsVisible}" />
       </StackPanel>
       <Button Content="Edit notes" Click="EditNotes" IsVisible="{Binding #Profile.IsVisible}" />
+      <Button Content="Edit seller" Click="EditSeller" IsVisible="{Binding #Profile.IsVisible}" />
     </FlexPanel>
 
     <ScrollViewer Grid.Row="1" x:Name="Profile" IsVisible="False" AllowAutoHide="False"
@@ -56,7 +57,12 @@
           <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Margin="0,8,0,0"
                      Foreground="{DynamicResource SecondaryTextBrush}" />
         </Grid>
-        <TextBlock Text="Notes" FontWeight="SemiBold" />
+        <TextBlock Text="Bought from" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Seller}" TextWrapping="Wrap"
+                   IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="Not recorded" Foreground="{DynamicResource SecondaryTextBrush}"
+                   IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+        <TextBlock Text="Notes" FontWeight="SemiBold" Margin="0,8,0,0" />
         <TextBlock Text="{Binding Notes}" TextWrapping="Wrap"
                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Text="No notes yet." Foreground="{DynamicResource SecondaryTextBrush}"
