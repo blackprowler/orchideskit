@@ -11,6 +11,71 @@ public sealed class OrchidStoreTests : IDisposable
 
     private const long CurrentVersion = 8;
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("-journal")]
+    [InlineData("-wal")]
+    [InlineData("-shm")]
+    public void BackupNeverPublishesOverLiveFilesEvenWithConfirmation(string suffix)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        Assert.Throws<IOException>(() => store.Backup(DatabasePath + suffix, overwrite: true));
+        Assert.Equal(plant, Assert.Single(store.List()));
+        Assert.Single(_directory.GetFiles());
+    }
+
+    [Fact]
+    public void BackupOnlyReplacesOnConfirmationAndPreservesPreviousCopyOnFailure()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var path = Path.Combine(_directory.FullName, "backup.db");
+        store.Backup(path);
+        var plant = store.Add("Vanda");
+        Assert.Throws<IOException>(() => store.Backup(path));
+        Assert.Empty(new OrchidStore(path).List());
+        store.Backup(path, overwrite: true);
+        Assert.Equal(plant, Assert.Single(new OrchidStore(path).List()));
+        var bytes = File.ReadAllBytes(path);
+        File.Move(DatabasePath, DatabasePath + ".offline");
+        Assert.Throws<SqliteException>(() => store.Backup(path, overwrite: true));
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+        Assert.Equal(2, _directory.GetFiles().Length);
+    }
+
+    [Fact]
+    public void BackupIsAnIndependentVersionedSnapshotIncludingCommittedWalChanges()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var path = Path.Combine(_directory.FullName, "backup.db");
+        using var writer = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = DatabasePath, Pooling = false }.ToString());
+        writer.Open();
+        using var command = writer.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode=WAL;";
+        Assert.Equal("wal", command.ExecuteScalar());
+        var id = store.Add("Vanda").Id;
+        store.SaveNotes(id, "Léa");
+        store.SaveSeller(id, "Nursery");
+        store.SavePurchasePrice(id, 1500);
+        store.SaveAcquisitionDate(id, "2023-02-01");
+        store.SaveClassification(id, Classification.Hybrid);
+        store.SaveEvent(id, new(null, "Division", "2024", "Split"), "Vanda", "Vanda");
+        store.Archive(id, "Sold", "2025", "Market");
+        var plants = store.ListAll();
+        var history = store.History(id);
+
+        store.Backup(path);
+        store.Rename(id, "Later");
+        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        copy.Open();
+        using var version = copy.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        Assert.Equal(CurrentVersion, version.ExecuteScalar());
+        var backup = new OrchidStore(path);
+        Assert.Equal(plants, backup.ListAll());
+        Assert.Equal(history, backup.History(id));
+    }
+
     [Fact]
     public void DivisionUpgradeKeepsVersionSevenPlantsAndEvents()
     {

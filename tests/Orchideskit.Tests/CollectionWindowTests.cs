@@ -16,6 +16,84 @@ namespace Orchideskit.Tests;
 
 public sealed class CollectionWindowTests
 {
+    [Fact]
+    public Task BackUpCollectionUsesDatedPickerAndReportsCancelFailureAndSuccess() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            window.UpdateLayout();
+            var button = VisibleButton(window, "Back up");
+            Assert.Equal("Back up collection", ControlAutomationPeer.CreatePeerForElement(button)!.GetName());
+            var message = window.FindControl<TextBlock>("Message")!;
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            list.SelectedIndex = 0;
+            var plant = list.SelectedItem;
+            string? destination = null;
+            window.PickBackupPath = options =>
+            {
+                Assert.Equal($"Orchideskit-{DateTime.Today:yyyy-MM-dd}.db", options.SuggestedFileName);
+                return Task.FromResult(destination);
+            };
+            button.Focus();
+            Press(window, PhysicalKey.Space);
+            Assert.Equal("Backup cancelled.", message.Text);
+            destination = Path.Combine(path, "missing.db");
+            Click(window, button);
+            await WaitForBackup(button);
+            Assert.StartsWith("Couldn’t back up", message.Text);
+            Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(button)!.GetHelpText());
+            destination = path + ".copy.db";
+            Click(window, button);
+            await WaitForBackup(button);
+            Assert.Equal("Backup saved.", message.Text);
+            Assert.Same(plant, list.SelectedItem);
+            Assert.Equal(new OrchidStore(path).List(), new OrchidStore(destination).List());
+        }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task BackUpConfirmsTheFinalFileWithCancelFocused() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var destination = path + ".previous.db";
+            var previous = new OrchidStore(destination);
+            var plant = previous.Add("Previous");
+            window.PickBackupPath = _ => Task.FromResult<string?>(destination);
+            var button = VisibleButton(window, "Back up");
+            async Task<Window> Confirm()
+            {
+                Click(window, button);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (!button.IsEnabled && !window.OwnedWindows.Any())
+                    await Task.Delay(10, timeout.Token);
+                var dialog = Assert.Single(window.OwnedWindows);
+                dialog.UpdateLayout();
+                Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
+                Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == destination);
+                return dialog;
+            }
+            (await Confirm()).KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            await WaitForBackup(button);
+            Assert.Equal(plant, Assert.Single(previous.List()));
+            Assert.True(button.IsFocused);
+            var dialog = await Confirm();
+            Click(dialog, VisibleButton(dialog, "Replace"));
+            await WaitForBackup(button);
+            Assert.Equal("Backup saved.", window.FindControl<TextBlock>("Message")!.Text);
+            Assert.Equal("Vanda", Assert.Single(previous.List()).Name);
+        }, "Vanda");
+
+    private static async Task WaitForBackup(Button button)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!button.IsEnabled)
+            await Task.Delay(10, timeout.Token);
+    }
+
     [Theory]
     [InlineData(false, "#F7FAFC", "#1A202C", "#6B46C1")]
     [InlineData(true, "#1A202C", "#F7FAFC", "#C084FC")]

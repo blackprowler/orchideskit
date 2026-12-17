@@ -31,7 +31,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Done | — |
 | [M1-12 Record plant history](#m1-12-record-plant-history) | Done | M1-02 |
 | [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Done | M1-12 |
-| [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Backlog | — |
+| [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Done | — |
 | [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Backlog | M1-09 |
 
 **[Deferred stories](#deferred-stories)** retain their IDs and do not count toward M1 completion. Photos are planned for Milestone 2 (D06), and recording and filtering by location for Milestone 5 (D19).
@@ -167,8 +167,8 @@ As a collector, I want to find plants by part of a name without scrolling throug
 
 As a collector, I want an independent local copy before I move computers or make substantial edits.
 
-- [ ] Choose a destination and create a consistent backup. Open the copy in isolation and verify IDs, duplicate names, all profile fields and archived plants.
-- [ ] Later edits do not change the backup. Cancelling or failing to write leaves the live collection and any existing backup intact. Failure is reported, not shown as success.
+- [x] Choose a destination with a dated default name, confirm replacement and create a consistent SQLite backup retaining the collection schema version. Open the copy in isolation and verify IDs, duplicate names, all profile fields, archived plants, history and division links.
+- [x] Later edits do not change the backup. Cancelling or failing to write leaves the live collection and any existing backup intact. Failure is reported, not shown as success.
 
 ### M1-10 Recover from a backup
 
@@ -241,6 +241,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D22 | M1-06, M1-12 | Archive as Died, Sold, Given away or Other. Date and note are optional because a collector may not know when a plant left or why it died. Accept partial dates as for acquisitions (D18). Keep each archive and restoration for later history without double entry; do not infer an unknown event date from the recording date. |
 | D23 | M1-12 | Record Bloom, Repotting, Division, General note and Fertilizing, including what was applied. Keep optional notes and accept full, month, year or unknown dates as for acquisitions (D18). Show only known parts, newest first, unknown dates last. This lets the collector record older events without guessing. |
 | D24 | M1-14 | A division records vegetative propagation, not breeding. Link each new child to one division, deriving its mother and date from that event. Allow zero or multiple children and later additions. Default to the mother's name. Show links both ways across generations; defer a graphical tree. |
+| D25 | M1-09 | Use SQLite’s online backup API and retain `PRAGMA user_version` (currently 8). Schema compatibility, not the app release, determines which migrations recovery needs. No new schema or sidecar metadata. Stage beside the destination and confirm the final path in the app because native pickers differ on replacement and extension handling. |
 
 ## Session log
 
@@ -275,6 +276,15 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-06 / Archive and restore | [Archive checks](#archive-verification). Profile → Archive orchid; Archive → Profile → Restore orchid. Transactional schema v6 (D03, D22). Debug and Release builds clean; 158 passed, 0 skipped in each (baseline 136). Format, Linux Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-12 event types and date handling before moving it to Ready. |
 | M1-12 / Plant history | [History checks](#history-verification). Profile → History → Add event or Edit event. Schema v7 (D03, D22–D23). Debug and Release builds clean; 180 passed, 0 skipped in each (baseline 158). Format, linux-x64 Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-14, including how to link plants to a division already recorded in history. Repeat history recovery through the app in M1-09/M1-10. |
 | M1-14 / Mother and child plants | [Division checks](#division-verification). Profile → History → Add or edit a Division → Add child. Transactional schema v8 (D03, D24). Debug and Release builds clean; 186 passed, 0 skipped in each (baseline 180). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-09 local backup outcomes. Repeat division recovery through the app in M1-09/M1-10. |
+| M1-09 / Back up collection | [Backup checks](#backup-verification). Collection or Archive → Back up (D25). Clean Debug and Release builds; 194 passed, 0 skipped in each (baseline 186). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-10 recovery into an empty collection versus confirmed replacement with a safety copy. Check `user_version` before migration and repeat division recovery through the app. |
+
+### Backup verification
+
+- `BackupIsAnIndependentVersionedSnapshotIncludingCommittedWalChanges`: no copy (SQLite error 14) → green. Read version 8 before opening in isolation; committed WAL data, distinct IDs for duplicate names, profile fields, history, archive and division links survived a later live rename.
+- `BackupNeverPublishesOverLiveFilesEvenWithConfirmation`: no exception on the database or its three journal paths → all four rejected. `BackupOnlyReplacesOnConfirmationAndPreservesPreviousCopyOnFailure` passed on first run against staged publication, including unavailable source and byte-for-byte preservation.
+- `BackUpCollectionUsesDatedPickerAndReportsCancelFailureAndSuccess`: no action → green with keyboard cancellation, pointer retry, accessible feedback and selection retained. Minimum-size regressions (14 DIPs of list and unreachable first row) fixed by allowing a narrower name field. Shortened the visible action to “Back up” while testing the full accessible name.
+- `BackUpConfirmsTheFinalFileWithCancelFocused`: no dialog → green with Escape, focus return and explicit replacement. Send key release to the owner because Escape closes the dialog on key down.
+- Linux Xvfb, disposable data: blank entry, duplicate `Phalaenopsis 'Léa'` by Enter/button, restart and IDs, native Save As by keyboard/pointer, cancellation and confirmed replacement (2 → 3 rows). GTK portal also prompted before app confirmation. At minimum size with long names and scrolling, opened the app-created copy separately: integrity OK, v8, archived mother, two children of one division and one child’s bloom. Light/dark, default/minimum sizes, 100% and 150% display scaling across runs; native Linux build saved both same-name plants with distinct IDs. Windows 11, window-manager focus, independent text scaling and spoken feedback unverified.
 
 ### Division verification
 

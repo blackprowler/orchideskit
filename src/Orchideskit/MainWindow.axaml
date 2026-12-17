@@ -52,6 +52,9 @@
                 IsEnabled="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <Button x:Name="SwitchList" Content="Archive" AutomationProperties.Name="View archive" Click="SwitchCollection"
                 IsEnabled="{Binding #Entry.IsEnabled}" IsVisible="{Binding !#Profile.IsVisible}" />
+        <Button x:Name="BackupAction" Content="Back up" AutomationProperties.Name="Back up collection"
+                ToolTip.Tip="Back up collection" Click="BackUpCollection" IsEnabled="False"
+                AutomationProperties.HelpText="{Binding #Message.Text}" IsVisible="{Binding !#Profile.IsVisible}" />
       </WrapPanel>
       <Button Content="Edit notes" Click="EditNotes" IsVisible="{Binding #Profile.IsVisible}" />
       <Button Content="Edit seller" Click="EditSeller" IsVisible="{Binding #Profile.IsVisible}" />
@@ -111,7 +114,7 @@
         <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
           <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
                    AutomationProperties.HelpText="{Binding #Message.Text}"
-                   Flex.Basis="196" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
+                   Flex.Basis="160" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
           <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
                   VerticalAlignment="Stretch" Padding="16,6" FontWeight="SemiBold" />
         </FlexPanel>

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 
 namespace Orchideskit;
 
@@ -12,6 +13,7 @@ public partial class MainWindow : Window
     private OrchidStore? _store;
     private readonly List<Orchid> _orchids = [];
     private bool _showArchive;
+    public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
 
     public MainWindow()
     {
@@ -26,6 +28,7 @@ public partial class MainWindow : Window
             _store = await Task.Run(App.OpenCollection);
             _orchids.AddRange(await Task.Run(_store.ListAll));
             RefreshResults();
+            BackupAction.IsEnabled = true;
 
             Message.Text = _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
             Entry.IsEnabled = true;
@@ -34,6 +37,50 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
             Message.Text = "Couldn’t open your collection. Check access to the data folder, then restart Orchideskit.";
+        }
+    }
+
+    private async Task<string?> SaveAs(FilePickerSaveOptions options)
+    {
+        using var file = await StorageProvider.SaveFilePickerAsync(options);
+        return file is null ? null : file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
+    }
+
+    private async void BackUpCollection(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || !BackupAction.IsEnabled)
+            return;
+
+        BackupAction.IsEnabled = false;
+        try
+        {
+            var path = await (PickBackupPath ?? SaveAs)(new FilePickerSaveOptions
+            {
+                Title = "Back up collection",
+                SuggestedFileName = $"Orchideskit-{DateTime.Today:yyyy-MM-dd}.db",
+                DefaultExtension = "db",
+                // Confirm the final path ourselves: some pickers append the extension afterwards.
+                ShowOverwritePrompt = false
+            });
+            var exists = path is not null && await Task.Run(() => File.Exists(path));
+            if (path is null || (exists && !await new ReplaceBackupWindow().Confirm(this, path)))
+            {
+                Message.Text = "Backup cancelled.";
+                return;
+            }
+
+            Message.Text = "Backing up collection…";
+            await Task.Run(() => _store.Backup(path, overwrite: exists));
+            Message.Text = "Backup saved.";
+        }
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            Message.Text = "Couldn’t back up the collection. Choose another file or check folder access.";
+        }
+        finally
+        {
+            BackupAction.IsEnabled = true;
+            BackupAction.Focus();
         }
     }
 

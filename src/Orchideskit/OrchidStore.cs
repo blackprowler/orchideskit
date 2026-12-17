@@ -117,6 +117,45 @@ public sealed class OrchidStore
         transaction.Commit();
     }
 
+    public void Backup(string path, bool overwrite = false)
+    {
+        path = Path.GetFullPath(path);
+        var sourceOptions = new SqliteConnectionStringBuilder(_connectionString) { Mode = SqliteOpenMode.ReadOnly };
+        using var source = new SqliteConnection(sourceOptions.ToString());
+        source.Open();
+
+        // Publish only a closed, complete snapshot, on the same filesystem as the destination.
+        var temporary = Path.Combine(Path.GetDirectoryName(path)!, Path.GetRandomFileName());
+        using (File.Open(temporary, FileMode.CreateNew)) { }
+        try
+        {
+            // Looking up the unique staging file also catches aliases of the live directory.
+            var live = Path.GetFullPath(sourceOptions.DataSource);
+            var resolved = File.ResolveLinkTarget(live, returnFinalTarget: true)?.FullName ?? live;
+            if (IsLiveFile(live) || IsLiveFile(resolved) || File.Exists(path + "-wal") ||
+                File.Exists(path + "-shm") || File.Exists(path + "-journal"))
+                throw new IOException("Choose a destination separate from an active collection.");
+
+            bool IsLiveFile(string database)
+            {
+                var name = Path.GetFileName(database);
+                var target = Path.GetFileName(path);
+                return (target.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+                        target.StartsWith(name + "-", StringComparison.OrdinalIgnoreCase)) &&
+                    File.Exists(Path.Combine(Path.GetDirectoryName(database)!, Path.GetFileName(temporary)));
+            }
+
+            var options = new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false };
+            using (var copy = new SqliteConnection(options.ToString()))
+                source.BackupDatabase(copy);
+            File.Move(temporary, path, overwrite);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
+
     public Orchid Add(string? name)
     {
         var normalized = Orchid.NormalizeName(name);
