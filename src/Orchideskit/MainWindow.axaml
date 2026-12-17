@@ -48,6 +48,8 @@
       <Button Content="Edit notes" Click="EditNotes" IsVisible="{Binding #Profile.IsVisible}" />
       <Button Content="Edit seller" Click="EditSeller" IsVisible="{Binding #Profile.IsVisible}" />
       <Button Content="Edit price" Click="EditPrice" IsVisible="{Binding #Profile.IsVisible}" />
+      <Button Content="Edit date" Click="EditDate" IsVisible="{Binding #Profile.IsVisible}"
+              AutomationProperties.Name="Edit acquisition date" />
     </FlexPanel>
 
     <ScrollViewer Grid.Row="1" x:Name="Profile" IsVisible="False" AllowAutoHide="False"
@@ -68,6 +70,8 @@
                    IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBlock Text="No price recorded" Foreground="{DynamicResource SecondaryTextBrush}"
                    IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNull}}" />
+        <TextBlock Text="Acquisition date" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBlock Text="{Binding AcquisitionDateText, TargetNullValue='No date recorded'}" TextWrapping="Wrap" />
         <TextBlock Text="Notes" FontWeight="SemiBold" Margin="0,8,0,0" />
         <TextBlock Text="{Binding Notes}" TextWrapping="Wrap"
                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

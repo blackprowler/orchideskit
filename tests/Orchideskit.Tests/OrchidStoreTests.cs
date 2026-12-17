@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -26,7 +27,7 @@ public sealed class OrchidStoreTests : IDisposable
                 """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(3L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Léa");
         Orchid[] expected = upgrade ? [added, new(17, "Vanda"), new(5, "Vanda")] : [added];
         Assert.Equal(expected, new OrchidStore(DatabasePath).List());
@@ -48,7 +49,7 @@ public sealed class OrchidStoreTests : IDisposable
             """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(3L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Cattleya");
         Assert.Equal([added, new(17, "Vanda", "Léa"), new(5, "Vanda", "Blue pot")],
             new OrchidStore(DatabasePath).List());
@@ -70,11 +71,46 @@ public sealed class OrchidStoreTests : IDisposable
             """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(3L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Vanda");
         Assert.Equal([added, new(17, "Vanda", "", "Léa"), new(5, "Vanda", "Blue pot", "Maria")],
             new OrchidStore(DatabasePath).List());
         Assert.Equal(3L, ExecuteSql("SELECT count(*) FROM orchids WHERE purchase_price_cents IS NULL;"));
+    }
+
+    [Fact]
+    public void AddingAcquisitionDatePreservesVersionThreePlants()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (
+                id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+                seller TEXT NOT NULL DEFAULT '', purchase_price_cents INTEGER
+            );
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Blue pot', 'Maria', 1250), (17, 'Vanda', '', 'Léa', 0);
+            PRAGMA user_version = 3;
+            """);
+
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Vanda");
+        Assert.Equal([added, new(17, "Vanda", "", "Léa", 0), new(5, "Vanda", "Blue pot", "Maria", 1250)],
+            new OrchidStore(DatabasePath).List());
+        Assert.Equal(3L, ExecuteSql("SELECT count(*) FROM orchids WHERE acquisition_date IS NULL;"));
+    }
+
+    [Fact]
+    public void FailedDateUpgradeRollsBackPriceAndVersion()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT, notes TEXT, seller TEXT, acquisition_date TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda', '', '', 'Original');
+            PRAGMA user_version = 2;
+            """);
+
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(2L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM pragma_table_info('orchids') WHERE name = 'purchase_price_cents';"));
+        Assert.Equal("Original", ExecuteSql("SELECT acquisition_date FROM orchids WHERE id = 5;"));
     }
 
     [Fact]
@@ -162,6 +198,59 @@ public sealed class OrchidStoreTests : IDisposable
 
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(2, store.List().Count);
+    }
+
+    [Fact]
+    public void AcquisitionDatePermitsCurrentButNotNextPeriod()
+    {
+        var today = new DateOnly(2024, 2, 28);
+        Assert.True(Orchid.IsValidAcquisitionDate("2024", today));
+        Assert.True(Orchid.IsValidAcquisitionDate("2024-02", today));
+        Assert.False(Orchid.IsValidAcquisitionDate("2024-02-29", today));
+        Assert.False(Orchid.IsValidAcquisitionDate("2024-03", today));
+        Assert.False(Orchid.IsValidAcquisitionDate("2025", today));
+    }
+
+    [Fact]
+    public void AcquisitionDateRejectsInvalidAndFutureValuesWithoutReplacingToday()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var plant = store.Add("Vanda");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        foreach (var format in new[] { "yyyy", "yyyy-MM", "yyyy-MM-dd" })
+        {
+            var current = today.ToString(format, CultureInfo.InvariantCulture);
+            Assert.True(store.SaveAcquisitionDate(plant.Id, current));
+            Assert.Equal(current, Assert.Single(store.List()).AcquisitionDate);
+        }
+
+        var original = Assert.Single(store.List());
+        foreach (var invalid in new[] { "0000", "2022-00", "2022-13", "2023-02-29", "2022-04-31", "2022-3",
+            "03/04/2022", "yesterday", "9999", "9999-12", today.AddDays(1).ToString("O", CultureInfo.InvariantCulture) })
+        {
+            Assert.Throws<ArgumentException>(() => store.SaveAcquisitionDate(plant.Id, invalid));
+            Assert.Equal(original, Assert.Single(new OrchidStore(DatabasePath).List()));
+        }
+    }
+
+    [Fact]
+    public void AcquisitionDatesPreservePrecisionAndOtherDetailsAcrossReopens()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+        store.SaveNotes(older.Id, "Blue pot");
+        store.SaveSeller(older.Id, "Léa");
+        store.SavePurchasePrice(older.Id, 1250);
+        var original = store.List();
+        Assert.All(original, plant => Assert.Null(plant.AcquisitionDate));
+        Assert.True(store.SaveAcquisitionDate(newer.Id, "2022"));
+        foreach (var date in new string?[] { "2024-02-29", "2022-03", "2021", null })
+        {
+            Assert.True(store.SaveAcquisitionDate(older.Id, date));
+            Assert.Equal([newer with { AcquisitionDate = "2022" }, original[1] with { AcquisitionDate = date }],
+                new OrchidStore(DatabasePath).List());
+        }
     }
 
     [Fact]

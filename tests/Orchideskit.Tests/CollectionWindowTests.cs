@@ -678,6 +678,97 @@ public sealed class CollectionWindowTests
             Assert.Contains("€12.50", ProfileText(window));
         }, "Vanda");
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task CancellingDateEditKeepsPrecisionAndRestoresFocus(bool escape) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveAcquisitionDate(plant.Id, "2022-03");
+            var editor = await OpenDate(window);
+            var input = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            Assert.True(input.IsFocused);
+            Assert.Equal("2022-03", input.Text);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == plant.Name);
+            var peer = ControlAutomationPeer.CreatePeerForElement(input)!;
+            Assert.Contains("Acquisition date", peer.GetName());
+            Assert.Contains($"#{plant.Id}", peer.GetName());
+            Assert.Contains("2022-03-15", peer.GetHelpText());
+            input.Text = "2021";
+            if (escape)
+            {
+                editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            }
+            else
+                Click(editor, VisibleButton(editor, "Cancel"));
+            await Task.Yield();
+
+            Assert.Empty(window.OwnedWindows);
+            Assert.True(VisibleButton(window, "Edit date").IsFocused);
+            Assert.Contains("March 2022", ProfileText(window));
+            Assert.Equal("2022-03", Assert.Single(new OrchidStore(path).List()).AcquisitionDate);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(null, " 2022 ", "2022", "2022")]
+    [InlineData("2022", "2022-03", "2022-03", "March 2022")]
+    [InlineData("2022-03", "2024-02-29", "2024-02-29", "29 February 2024")]
+    [InlineData("2024-02-29", "  ", null, "No date recorded")]
+    public Task SavingAcquisitionDateUpdatesOnlyTheSelectedPlant(string? initial, string draft, string? saved, string display) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SaveAcquisitionDate(plants[0].Id, initial);
+            store.SaveAcquisitionDate(plants[1].Id, "2019");
+            var editor = await OpenDate(window);
+            var input = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            Assert.Equal(initial ?? "", input.Text ?? "");
+            input.Text = draft;
+            Assert.True(VisibleButton(editor, "Save changes").IsDefault);
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+
+            Assert.Contains(display, ProfileText(window));
+            Assert.True(VisibleButton(window, "Edit date").IsFocused);
+            Click(window, VisibleButton(window, "Back"));
+            var updated = plants[0] with { AcquisitionDate = saved };
+            Assert.Equal(updated, window.FindControl<ListBox>("OrchidList")!.SelectedItem);
+            Assert.Equal([updated, plants[1] with { AcquisitionDate = "2019" }], new OrchidStore(path).List());
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData("2023-02-29")]
+    [InlineData("9999-12")]
+    public Task InvalidAcquisitionDateRetainsDraftUntilCorrected(string draft) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            store.SaveAcquisitionDate(Assert.Single(store.List()).Id, "2020");
+            var editor = await OpenDate(window);
+            var input = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            input.Text = draft;
+            Click(editor, VisibleButton(editor, "Save changes"));
+            var feedback = ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText();
+            Assert.Contains("today", feedback);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == feedback);
+            Assert.True(input.IsFocused);
+            Assert.Equal(draft, input.Text);
+            Assert.Contains("2020", ProfileText(window));
+            Assert.Equal("2020", Assert.Single(store.List()).AcquisitionDate);
+            input.Text = "2024-02-29";
+            await SubmitEditor(editor);
+            Assert.Contains("29 February 2024", ProfileText(window));
+            Assert.Equal("2024-02-29", Assert.Single(store.List()).AcquisitionDate);
+        }, "Vanda");
+
+    private static Task<Window> OpenDate(MainWindow window) => OpenProfileEditor(window, "Edit date");
+
     private static Task<Window> OpenPrice(MainWindow window) => OpenProfileEditor(window, "Edit price");
 
     private static Task<Window> OpenSeller(MainWindow window) => OpenProfileEditor(window, "Edit seller");
@@ -695,6 +786,30 @@ public sealed class CollectionWindowTests
         editor.UpdateLayout();
         return editor;
     }
+
+    [Fact]
+    public Task ProfileShowsOnlyKnownAcquisitionDatePartsAfterReopening() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SaveAcquisitionDate(plants[0].Id, "2024-02-29");
+            store.SaveAcquisitionDate(plants[1].Id, "2022-03");
+            store.SaveAcquisitionDate(plants[2].Id, "2021");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            string[] dates = ["29 February 2024", "March 2022", "2021", "No date recorded"];
+            for (var index = 0; index < dates.Length; index++)
+            {
+                Click(window, list.ContainerFromIndex(index)!);
+                Press(window, PhysicalKey.Enter);
+                AssertProfile(window, plants[index]);
+                Assert.Contains("Acquisition date", ProfileText(window));
+                Assert.Equal([dates[index]], ProfileText(window).Where(t => dates.Contains(t)));
+                Click(window, VisibleButton(window, "Back"));
+            }
+        }, "Vanda", "Vanda", "Vanda", "Vanda");
 
     [Fact]
     public Task ProfileShowsEuroPriceOrUnknownForEachDuplicateAfterReopening() =>
@@ -913,6 +1028,13 @@ public sealed class CollectionWindowTests
     public Task FailedPriceSaveKeepsDraftAndSavedProfileUntilRetry(bool offline, string nextStep) =>
         CheckProfileRetry(offline, nextStep, OpenPrice, (store, id) => store.SavePurchasePrice(id, 500),
             plant => $"€{plant.PurchasePriceText}", "€5.00", "12,50", "€12.50");
+
+    [Theory]
+    [InlineData(true, "try again")]
+    [InlineData(false, "reopen")]
+    public Task FailedDateSaveKeepsDraftAndSavedProfileUntilRetry(bool offline, string nextStep) =>
+        CheckProfileRetry(offline, nextStep, OpenDate, (store, id) => store.SaveAcquisitionDate(id, "2022"),
+            plant => plant.AcquisitionDateText!, "2022", "2023-03", "March 2023");
 
     private static Task CheckProfileRetry(bool offline, string nextStep, Func<MainWindow, Task<Window>> open,
         Action<OrchidStore, long> seed, Func<Orchid, string> read,

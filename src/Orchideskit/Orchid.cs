@@ -2,9 +2,30 @@ using System.Globalization;
 
 namespace Orchideskit;
 
-public sealed record Orchid(long Id, string Name, string Notes = "", string Seller = "", long? PurchasePriceCents = null)
+public sealed record Orchid(long Id, string Name, string Notes = "", string Seller = "",
+    long? PurchasePriceCents = null, string? AcquisitionDate = null)
 {
     public string? PurchasePriceText => (PurchasePriceCents / 100m)?.ToString("F2", CultureInfo.InvariantCulture);
+
+    public string? AcquisitionDateText => AcquisitionDate is { Length: > 4 } date && TryReadAcquisitionDate(date, out var firstDay)
+        ? firstDay.ToString(date.Length == 7 ? "MMMM yyyy" : "d MMMM yyyy", CultureInfo.InvariantCulture)
+        : AcquisitionDate;
+
+    public static bool IsValidAcquisitionDate(string? date, DateOnly today) =>
+        date is null || (TryReadAcquisitionDate(date, out var firstDay) && firstDay <= today);
+
+    private static bool TryReadAcquisitionDate(string date, out DateOnly firstDay)
+    {
+        // Compare partial dates by the start of the period, but never store a guessed day.
+        var fullDate = date.Length switch
+        {
+            4 => date + "-01-01",
+            7 => date + "-01",
+            10 => date,
+            _ => null
+        };
+        return DateOnly.TryParseExact(fullDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out firstDay);
+    }
 
     public static bool TryParsePurchasePrice(string? draft, out long? cents)
     {

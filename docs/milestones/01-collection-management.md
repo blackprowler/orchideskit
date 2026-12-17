@@ -24,7 +24,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-03 Keep notes](#m1-03-keep-notes) | Done | M1-02 |
 | [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Done | M1-02 |
 | [M1-15 Record purchase price](#m1-15-record-purchase-price) | Done | M1-02 |
-| [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Backlog | M1-02 |
+| [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Done | M1-02 |
 | [M1-16 Classify a plant](#m1-16-classify-a-plant) | Backlog | M1-02 |
 | [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Backlog | — |
 | [M1-12 Record plant history](#m1-12-record-plant-history) | Backlog | M1-02 |
@@ -133,10 +133,9 @@ As a collector, I want to remember what I paid for an orchid in euros without ha
 
 As a collector, I want to remember when I acquired a plant, even if I entered it much later.
 
-- [ ] An unknown date stays unset, including for existing plants. Saving a date preserves the same calendar day after restart.
-- [ ] Correct or clear the date without changing other details. Invalid dates cannot replace a saved date.
-
-**Refine before starting:** Should future dates be allowed? Is a partial date useful when only the year is known?
+- [x] An unknown date stays unset, including for existing plants. Saving a date preserves the same calendar day after restart.
+- [x] Correct or clear the date without changing other details. Invalid dates cannot replace a saved date.
+- [x] Keep a year alone, a month and year, or a full date at the precision entered. Reject future years, months and days (D18).
 
 ### M1-06 Archive and bring back a plant
 
@@ -228,6 +227,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D15 | M1-03, M1-12 | Keep one editable profile note for distinguishing features. A collector can identify a plant without reading through its dated history. |
 | D16 | M1-11 | Suggest distinct seller names from current plant records, ignoring case. Store text on each plant, not a shared seller record, so reuse needs no registration and corrections affect only that plant. |
 | D17 | M1-15 | Store optional whole cents to avoid rounding and distinguish unknown from zero. Accept a comma or point as the decimal separator; reject negative prices and more than two fractional digits rather than rounding. |
+| D18 | M1-04 | Allow a year, month and year, or full date because the collector may remember only part of an older acquisition. Reject future dates at the supplied precision: this records something that already happened. |
 
 ## Session log
 
@@ -256,6 +256,18 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-11 / Bought from | [Seller checks](#seller-verification) passed. Optional seller text with suggestions (D16), transactional schema v2 upgrade (D03). Debug and Release builds clean; 85 passed, 0 skipped in each (baseline 69). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-15 purchase price outcomes before moving it to Ready. |
 
 | M1-15 / Purchase price | [Price checks](#price-verification) passed. Optional EUR cents (D17), transactional schema v3 upgrade (D03). Debug and Release builds clean; 105 passed, 0 skipped in each (baseline 85). Format and local security passed with Semgrep 1.189.0 in a temporary environment. | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Split the division-specific check into M1-14: Add starts without a price, but divisions do not exist yet. Next: review M1-04, including future and partial dates. |
+
+| M1-04 / Acquisition date | [Date checks](#acquisition-date-verification) passed. Optional calendar date (D18), transactional schema v4 upgrade (D03). Debug and Release builds clean; 121 passed, 0 skipped in each (baseline 105). Format, Linux Native AOT publish and local security passed (temporary Semgrep 1.189.0 environment). | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Next: review M1-16 classification outcomes (D11) before moving it to Ready. |
+
+### Acquisition date verification
+
+- `AddingAcquisitionDatePreservesVersionThreePlants`, `OpeningCollectionAddsEmptyNotesWithoutReplacingPlants`, `AddingSellerPreservesVersionOneNotesAndDuplicateIds` and `AddingPricePreservesVersionTwoPlantsAndLeavesPricesUnknown`: fresh and v0–v3 files stopped at v3 → v4, duplicate IDs and details intact after Add and reopen. Updated the three prior schema expectations. `FailedDateUpgradeRollsBackPriceAndVersion`: conflicting column ignored → migration failed and rolled back price and version.
+- `AcquisitionDatesPreservePrecisionAndOtherDetailsAcrossReopens`: null instead of `2024-02-29` before the API existed (conditional reflection) → full, month, year and unset values persisted by ID; passed unchanged, then with direct calls. Store nullable `yyyy`, `yyyy-MM` or `yyyy-MM-dd` text, never an inferred day or timestamp.
+- `AcquisitionDateRejectsInvalidAndFutureValuesWithoutReplacingToday`: invalid input did not throw → malformed, impossible and future dates rejected without replacing the saved value. `AcquisitionDatePermitsCurrentButNotNextPeriod` also passed at a fixed leap-year boundary.
+- `ProfileShowsOnlyKnownAcquisitionDatePartsAfterReopening`: absent field → only known parts shown for each duplicate. `CancellingDateEditKeepsPrecisionAndRestoresFocus`: missing Edit date → labelled, prefilled draft; Escape and Cancel restored focus without saving.
+- `SavingAcquisitionDateUpdatesOnlyTheSelectedPlant`, `InvalidAcquisitionDateRetainsDraftUntilCorrected` and `FailedDateSaveKeepsDraftAndSavedProfileUntilRetry`: missing Save changes → save, correct and clear by ID; invalid dates, missing plants and inaccessible storage kept the draft and previous profile until successful retry.
+
+- Linux Debug under Xvfb: compared v3 and v4 with disposable data, light/dark at 100% and 150%, default and minimum sizes. Verified blank Add, duplicate order, long names, scrolling, keyboard and pointer editing, focus, AT-SPI labels, validation, cancellation, offline retry, clearing and restart at all three precisions. Also passed 15 focused date cases with `TZ=Pacific/Kiritimati LANG=pt_PT.UTF-8`.
 
 ### Price verification
 

@@ -21,7 +21,7 @@ public sealed class OrchidStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
-        if (version is < 0 or > 3)
+        if (version is < 0 or > 4)
             throw new IOException($"Unsupported collection version: {version}.");
 
         if (version == 0)
@@ -52,6 +52,14 @@ public sealed class OrchidStore
                     CHECK (purchase_price_cents IS NULL OR
                            (typeof(purchase_price_cents) = 'integer' AND purchase_price_cents >= 0));
                 PRAGMA user_version = 3;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 4)
+        {
+            command.CommandText = """
+                ALTER TABLE orchids ADD COLUMN acquisition_date TEXT;
+                PRAGMA user_version = 4;
                 """;
             command.ExecuteNonQuery();
         }
@@ -114,17 +122,32 @@ public sealed class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
+    public bool SaveAcquisitionDate(long id, string? date)
+    {
+        if (!Orchid.IsValidAcquisitionDate(date, DateOnly.FromDateTime(DateTime.Today)))
+            throw new ArgumentException("Expected a valid acquisition date no later than today.", nameof(date));
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE orchids SET acquisition_date = $date WHERE id = $id;";
+        command.Parameters.AddWithValue("$date", (object?)date ?? DBNull.Value);
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteNonQuery() == 1;
+    }
+
     public IReadOnlyList<Orchid> List()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name, notes, seller, purchase_price_cents FROM orchids ORDER BY id DESC;";
+        command.CommandText = "SELECT id, name, notes, seller, purchase_price_cents, acquisition_date FROM orchids ORDER BY id DESC;";
         using var reader = command.ExecuteReader();
         var orchids = new List<Orchid>();
         while (reader.Read())
             orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
-                reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetInt64(4)));
+                reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetInt64(4),
+                reader.IsDBNull(5) ? null : reader.GetString(5)));
 
         return orchids;
     }

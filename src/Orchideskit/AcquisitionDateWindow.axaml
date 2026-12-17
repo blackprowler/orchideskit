@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.AcquisitionDateWindow" x:DataType="local:Orchid"
+        Title="Edit acquisition date" Width="380" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusDate">
+  <StackPanel x:Name="Entry" Margin="24" Spacing="4">
+    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <TextBlock x:Name="DateLabel" Text="{Binding Id, StringFormat='Acquisition date for #{0}'}"
+               FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBox x:Name="DateInput" Text="{Binding AcquisitionDate, Mode=OneTime}"
+             AutomationProperties.LabeledBy="{Binding #DateLabel}"
+             AutomationProperties.HelpText="{Binding #Message.Text}" />
+    <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               Text="Use 2022, 2022-03 or 2022-03-15. Leave blank if unknown." />
+    <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0" HorizontalAlignment="Right">
+      <Button Classes="accent" Content="Save changes" IsDefault="True" Click="SaveDate" />
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+    </WrapPanel>
+  </StackPanel>
+</Window>
