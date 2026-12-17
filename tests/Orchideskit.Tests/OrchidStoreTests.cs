@@ -11,6 +11,144 @@ public sealed class OrchidStoreTests : IDisposable
 
     private const long CurrentVersion = 8;
 
+    [Fact]
+    public void RecoveryRestoresAnIndependentCollectionWithHistoryAndDivisionLinks()
+    {
+        var source = new OrchidStore(Path.Combine(_directory.FullName, "source.db"));
+        var id = source.Add("Vanda").Id;
+        source.SaveNotes(id, "Léa");
+        source.SaveSeller(id, "Nursery");
+        source.SavePurchasePrice(id, 1500);
+        source.SaveAcquisitionDate(id, "2023-02");
+        source.SaveClassification(id, Classification.Hybrid);
+        source.SaveEvent(id, new(null, "Division", "2024", "Split"), "Vanda", "Vanda");
+        source.SaveEvent(source.List()[0].Id, new(null, "Bloom", "2025", "Blue"));
+        source.Archive(id, "Sold", "2025", "Market");
+        var path = Path.Combine(_directory.FullName, "backup.db");
+        source.Backup(path);
+        var bytes = File.ReadAllBytes(path);
+
+        var result = new OrchidStore(DatabasePath).Recover(path);
+        Assert.Null(result.SafetyPath);
+        Assert.Equal(source.ListAll(), result.Plants);
+        var recovered = new OrchidStore(DatabasePath);
+        Assert.Equal(source.ListAll(), recovered.ListAll());
+        foreach (var plant in source.ListAll())
+            Assert.Equal(source.History(plant.Id), recovered.History(plant.Id));
+        Assert.True(recovered.Restore(id));
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void RecoveryRequiresConfirmationAndKeepsARecoverableCopyEvenForArchiveOnly()
+    {
+        var path = Path.Combine(_directory.FullName, "other.db");
+        var other = new OrchidStore(path).Add("Vanda");
+        var store = new OrchidStore(DatabasePath);
+        var id = store.Add("Léa").Id;
+        store.Archive(id, "Died", null, "Frost");
+        var original = store.ListAll();
+        var history = store.History(id);
+        Assert.Throws<IOException>(() => store.Recover(path));
+        Assert.Equal(original, store.ListAll());
+
+        var safety = store.Recover(path, replace: true).SafetyPath;
+        Assert.True(File.Exists(safety));
+        Assert.Equal([other], new OrchidStore(DatabasePath).ListAll());
+        var next = store.Recover(safety, replace: true).SafetyPath;
+        Assert.NotEqual(safety, next);
+        Assert.Equal(original, new OrchidStore(DatabasePath).ListAll());
+        Assert.Equal(history, store.History(id));
+        Assert.Equal([other], new OrchidStore(next!).ListAll());
+    }
+
+    [Fact]
+    public void RecoveryStopsIfSafetyCopyFailsAndRollsBackInterruptedReplacement()
+    {
+        var path = Path.Combine(_directory.FullName, "other.db");
+        new OrchidStore(path).Add("Vanda");
+        var store = new OrchidStore(DatabasePath);
+        var original = store.Add("Léa");
+        var folder = Path.Combine(_directory.FullName, "Recovery backups");
+        File.WriteAllText(folder, "Not a directory");
+        Assert.Throws<IOException>(() => store.Recover(path, replace: true));
+        Assert.Equal([original], store.ListAll());
+        File.Delete(folder);
+        // A trigger would now fail safety-copy validation before the transaction reaches INSERT.
+        new OrchidStore(path).Add("Vanda");
+        ExecuteSql("CREATE UNIQUE INDEX interrupt_second_insert ON orchids(name);");
+        Assert.Throws<SqliteException>(() => store.Recover(path, replace: true));
+        Assert.Equal([original], new OrchidStore(DatabasePath).ListAll());
+        Assert.True(store.Rename(original.Id, "Still usable"));
+    }
+
+    [Fact]
+    public void RecoveryRejectsTheLiveFileAndTruncatedBackupsWithoutChangingAnyPlants()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var original = store.Add("Original");
+        var path = DatabasePath + ".truncated";
+        store.Backup(path);
+        using (var file = File.OpenWrite(path))
+            file.SetLength(file.Length / 2);
+        var bytes = File.ReadAllBytes(path);
+        Assert.Throws<IOException>(() => store.Recover(path, replace: true));
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+        Assert.Throws<IOException>(() => store.Recover(DatabasePath, replace: true));
+        Assert.Empty(_directory.GetDirectories());
+        Assert.Equal([original], new OrchidStore(DatabasePath).List());
+        Assert.True(store.Rename(original.Id, "Still usable"));
+    }
+
+    [Fact]
+    public void RecoveryStopsIfTheSafetyBackupWouldNotBeRecoverable()
+    {
+        var path = Path.Combine(_directory.FullName, "other.db");
+        new OrchidStore(path).Add("Vanda");
+        var store = new OrchidStore(DatabasePath);
+        var original = store.Add("Original");
+        ExecuteSql("CREATE VIEW extra AS SELECT name FROM orchids;");
+        Assert.Throws<IOException>(() => store.Recover(path, replace: true));
+        Assert.Equal([original], store.ListAll());
+    }
+
+    [Fact]
+    public void RecoveryUpgradesOnlyTheCopyOfAnOriginalNameOnlyCollection()
+    {
+        ExecuteSql("CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT INTO orchids VALUES (5, 'Vanda'), (8, 'Vanda');");
+        var path = DatabasePath + ".original";
+        File.Move(DatabasePath, path);
+        var bytes = File.ReadAllBytes(path);
+        new OrchidStore(DatabasePath).Recover(path);
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal([new Orchid(8, "Vanda"), new Orchid(5, "Vanda")], reopened.List());
+        Assert.Equal(9, reopened.Add("New").Id);
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [InlineData("PRAGMA user_version = 99;")]
+    [InlineData("DROP TABLE events;")]
+    [InlineData("DROP TABLE orchids; DROP TABLE events; DROP TABLE archives; PRAGMA user_version = 0;")]
+    [InlineData("PRAGMA foreign_keys = OFF; UPDATE orchids SET division_id = 42;")]
+    [InlineData("UPDATE orchids SET acquisition_date = 'not a date';")]
+    [InlineData("UPDATE orchids SET acquisition_date = '9999';")]
+    [InlineData("DROP TABLE orchids; DROP TABLE events; DROP TABLE archives; PRAGMA user_version = 0; CREATE TABLE orchids(id INTEGER UNIQUE, name TEXT); INSERT INTO orchids VALUES(NULL, 'Missing ID');")]
+    [InlineData("ALTER TABLE orchids ADD COLUMN unrelated TEXT;")]
+    [InlineData("CREATE TRIGGER unexpected AFTER INSERT ON orchids BEGIN DELETE FROM orchids; END;")]
+    public void RecoveryRejectsInvalidCollectionsBeforeImport(string damage)
+    {
+        new OrchidStore(DatabasePath).Add("Vanda");
+        ExecuteSql(damage);
+        var path = DatabasePath + ".invalid";
+        File.Move(DatabasePath, path);
+        var bytes = File.ReadAllBytes(path);
+        var store = new OrchidStore(DatabasePath);
+        Assert.Throws<IOException>(() => store.Recover(path));
+        Assert.Empty(store.ListAll());
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("-journal")]

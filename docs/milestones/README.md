@@ -2,7 +2,7 @@
 
 Orchideskit helps a collector identify each orchid and remember what happened to it over time. The collection stays on the collector’s computer, on Windows 11 or Linux.
 
-## M1 — A usable orchid collection · In progress
+## M1 — A usable orchid collection · Done
 
 The collector can start with just the name on a tag, tell two plants with the same name apart and find either one again.
 

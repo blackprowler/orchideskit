@@ -32,7 +32,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-12 Record plant history](#m1-12-record-plant-history) | Done | M1-02 |
 | [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Done | M1-12 |
 | [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Done | — |
-| [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Backlog | M1-09 |
+| [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Done | M1-09 |
 
 **[Deferred stories](#deferred-stories)** retain their IDs and do not count toward M1 completion. Photos are planned for Milestone 2 (D06), and recording and filtering by location for Milestone 5 (D19).
 
@@ -174,11 +174,11 @@ As a collector, I want an independent local copy before I move computers or make
 
 As a collector, I want to recover my saved collection without accidentally destroying my current one.
 
-- [ ] Recover a valid backup into an empty collection and verify all IDs, details and archive states after restart. The backup remains unchanged.
-- [ ] Reject invalid, corrupt or unsupported newer files. Cancellation or failure leaves the current collection usable and unchanged.
-- [ ] A nonempty collection cannot be silently replaced. Verify the agreed recovery policy with two distinct disposable collections.
+- [x] Recover a valid backup into an empty collection and verify all IDs, details and archive states after restart. The backup remains unchanged.
+- [x] Reject invalid, corrupt or unsupported newer files. Cancellation or failure leaves the current collection usable and unchanged.
+- [x] A nonempty collection cannot be silently replaced. Verify the agreed recovery policy with two distinct disposable collections.
 
-**Refine before starting:** Allow recovery only into an empty collection, or offer confirmed replacement with a recoverable copy of the previous collection? Merging is outside this milestone.
+**Scope (D26):** Confirm replacement and automatically save a recoverable copy of the previous collection. Merging is outside this milestone.
 
 ## Deferred stories
 
@@ -242,6 +242,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D23 | M1-12 | Record Bloom, Repotting, Division, General note and Fertilizing, including what was applied. Keep optional notes and accept full, month, year or unknown dates as for acquisitions (D18). Show only known parts, newest first, unknown dates last. This lets the collector record older events without guessing. |
 | D24 | M1-14 | A division records vegetative propagation, not breeding. Link each new child to one division, deriving its mother and date from that event. Allow zero or multiple children and later additions. Default to the mother's name. Show links both ways across generations; defer a graphical tree. |
 | D25 | M1-09 | Use SQLite’s online backup API and retain `PRAGMA user_version` (currently 8). Schema compatibility, not the app release, determines which migrations recovery needs. No new schema or sidecar metadata. Stage beside the destination and confirm the final path in the app because native pickers differ on replacement and extension handling. |
+| D26 | M1-10 | Allow explicit replacement, not just recovery into an empty collection, so collectors can undo unwanted edits. Save a separate local safety backup before replacing any plants (including archived ones); if the copy fails, stop. Show where to find it. |
 
 ## Session log
 
@@ -277,6 +278,16 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-12 / Plant history | [History checks](#history-verification). Profile → History → Add event or Edit event. Schema v7 (D03, D22–D23). Debug and Release builds clean; 180 passed, 0 skipped in each (baseline 158). Format, linux-x64 Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-14, including how to link plants to a division already recorded in history. Repeat history recovery through the app in M1-09/M1-10. |
 | M1-14 / Mother and child plants | [Division checks](#division-verification). Profile → History → Add or edit a Division → Add child. Transactional schema v8 (D03, D24). Debug and Release builds clean; 186 passed, 0 skipped in each (baseline 180). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-09 local backup outcomes. Repeat division recovery through the app in M1-09/M1-10. |
 | M1-09 / Back up collection | [Backup checks](#backup-verification). Collection or Archive → Back up (D25). Clean Debug and Release builds; 194 passed, 0 skipped in each (baseline 186). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-10 recovery into an empty collection versus confirmed replacement with a safety copy. Check `user_version` before migration and repeat division recovery through the app. |
+| M1-10 / Recovery and milestone review | [Recovery checks](#recovery-verification) passed. Collection or Archive → Recover (D26). Debug and Release builds clean, 214 passed, 0 skipped in each (baseline 194). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep environment). | M1 complete. Next: [M1.5 first design review](01.5-desktop-experience.md#first-design-review), not implementation. |
+
+### Recovery verification
+
+- `RecoveryRestoresAnIndependentCollectionWithHistoryAndDivisionLinks`: empty instead of three plants → restored all profiles, IDs, archive, division and bloom after reopen; original bytes unchanged. Read the resulting rows before commit to avoid leaving stale IDs on screen if refresh fails.
+- `RecoveryUpgradesOnlyTheCopyOfAnOriginalNameOnlyCollection`: missing notes column → migrated the private snapshot, preserving distinct IDs for duplicate names and allowing a new write. `RecoveryRejectsInvalidCollectionsBeforeImport`: newer, malformed or unexpected schema, bad links and invalid dates were accepted or surfaced SQLite errors → rejected before import. `RecoveryRejectsTheLiveFileAndTruncatedBackupsWithoutChangingAnyPlants`: truncation rejected from the start, live file accepted → both rejected.
+- `RecoveryRequiresConfirmationAndKeepsARecoverableCopyEvenForArchiveOnly` and `RecoveryStopsIfSafetyCopyFailsAndRollsBackInterruptedReplacement`: confirmed replacement refused → recovery and undo across two collections; blocked safety folder and failed second insert left the original usable. `RecoveryStopsIfTheSafetyBackupWouldNotBeRecoverable`: copied an unsupported view and replaced anyway → reopen and validate safety before deleting rows. Used a unique index instead of a trigger to exercise rollback because triggers now fail validation earlier.
+- `RecoverCollectionConfirmsReplacementAndShowsTheSafetyPath` and `RecoverCollectionHandlesPickerCancellationCorruptFilesAndAnEmptyDestination`: missing Recover action → keyboard/pointer, Cancel focus, Escape (release on owner after dismissal), invalid file, empty recovery, replacement, copyable safety location and refreshed rows passed. `PendingRecoveryPreventsClosingOrEditingTheCollection`: owner closed while busy → close and edits blocked.
+- `RecoveryErrorLeavesAWholeRowReachableAtMinimumSize`: zero-height list → reserve one row, allow entry controls to scroll if needed. Linux/Xvfb before/after, light and dark at 100% and 150%, default and minimum: distinct IDs for two Léas, restart, native GTK picker, cancellation, failed recovery, focus outlines, successful replacement and keyboard undo verified. Native AOT smoke repeated duplicates, restart, replacement and undo; integrity, foreign keys, table contents and source/safety hashes checked. Isolated GTK accessibility and session-bus shutdown warnings; Windows 11, real window-manager focus, independent text scaling and spoken output unverified.
+- **Milestone review:** `MilestoneOneCollectionRoundTrip` passed on first run. Seeded two Vandas, one Hybrid and one Unspecified. In Avalonia, searched, inspected both profiles, renamed the hybrid, created two children in one division and recorded one bloom. Archived the other original, backed up, made a later edit, recovered from Archive and restored the plant. Reopening the store verified exactly four IDs, classifications, both links to the same event and only one child’s bloom. Desktop restart checks separately verified the archived mother and both children.
 
 ### Backup verification
 

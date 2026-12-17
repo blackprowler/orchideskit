@@ -4,13 +4,15 @@
         Title="Replace file?" Width="400" SizeToContent="Height" MaxHeight="320"
         WindowStartupLocation="CenterOwner" CanResize="False">
   <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="12">
-    <TextBlock Text="Replace this file with a backup? Its current contents will be lost." TextWrapping="Wrap" />
+    <TextBlock x:Name="Prompt" Text="Replace this file with a backup? Its current contents will be lost." TextWrapping="Wrap" />
     <ScrollViewer Grid.Row="1" AllowAutoHide="False">
       <TextBlock x:Name="Destination" TextWrapping="Wrap" />
     </ScrollViewer>
+    <TextBox Grid.Row="1" x:Name="SafetyPath" IsReadOnly="True" TextWrapping="Wrap" IsVisible="False"
+             AutomationProperties.Name="Safety backup location" />
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button x:Name="Cancel" Content="Cancel" IsCancel="True" />
-      <Button Content="Replace" Click="Replace" />
+      <Button x:Name="ConfirmAction" Content="Replace" Click="Replace" />
     </StackPanel>
   </Grid>
 </Window>

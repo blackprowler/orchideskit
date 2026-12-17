@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private readonly List<Orchid> _orchids = [];
     private bool _showArchive;
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
+    public Func<Task<string?>>? PickRecoveryPath { get; set; }
 
     public MainWindow()
     {
@@ -81,6 +82,62 @@ public partial class MainWindow : Window
         {
             BackupAction.IsEnabled = true;
             BackupAction.Focus();
+        }
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!Workspace.IsEnabled)
+            e.Cancel = true;
+    }
+
+    private async Task<string?> OpenBackup()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Recover collection from backup",
+            AllowMultiple = false
+        });
+        using var file = files.SingleOrDefault();
+        return file is null ? null : file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
+    }
+
+    private async void RecoverCollection(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || !RecoverAction.IsEffectivelyEnabled)
+            return;
+
+        Workspace.IsEnabled = false;
+        try
+        {
+            var path = await (PickRecoveryPath ?? OpenBackup)();
+            var replace = _orchids.Count != 0;
+            if (path is null || (replace && !await new ReplaceBackupWindow().ConfirmRecovery(this, path)))
+            {
+                Message.Text = "Recovery cancelled.";
+                return;
+            }
+
+            Message.Text = "Recovering collection…";
+            var (plants, safety) = await Task.Run(() => _store.Recover(path, replace));
+            OrchidList.SelectedItem = null;
+            _orchids.Clear();
+            _orchids.AddRange(plants);
+            SearchInput.Clear();
+            RefreshResults();
+            Message.Text = "Collection recovered.";
+            if (safety is not null)
+                await new ReplaceBackupWindow().ShowSafetyCopy(this, safety);
+        }
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            Message.Text = "Couldn’t recover. Check the file and folder access.";
+        }
+        finally
+        {
+            Workspace.IsEnabled = true;
+            RecoverAction.Focus(NavigationMethod.Tab);
         }
     }
 

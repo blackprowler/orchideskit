@@ -16,6 +16,11 @@ public sealed class OrchidStore
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        Migrate(connection);
+    }
+
+    private static void Migrate(SqliteConnection connection)
+    {
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -115,6 +120,126 @@ public sealed class OrchidStore
             command.ExecuteNonQuery();
         }
         transaction.Commit();
+    }
+
+    private static void LoadBackup(string path, SqliteConnection snapshot, string liveFile)
+    {
+        var options = new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.GetFullPath(path),
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        };
+        using var source = new SqliteConnection(options.ToString());
+        source.Open();
+        if (source.DataSource.Equals(liveFile, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            throw new IOException("Choose a backup, not the current collection.");
+        source.BackupDatabase(snapshot);
+        using var command = snapshot.CreateCommand();
+        command.CommandText = "PRAGMA trusted_schema = OFF;";
+        command.ExecuteNonQuery();
+        command.CommandText = """
+            SELECT count(*) FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'orchids'
+              AND NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE type IN ('trigger', 'view')
+                  OR (type = 'table' AND name NOT IN ('orchids', 'archives', 'events') AND name NOT GLOB 'sqlite_*'));
+            """;
+        if ((long)command.ExecuteScalar()! != 1)
+            throw new IOException("Not an Orchideskit collection.");
+
+        // Only migrate the private snapshot. Version zero must not turn a blank file into a backup.
+        Migrate(snapshot);
+        command.CommandText = """
+            SELECT count(*) FROM pragma_table_list AS t
+            WHERE t.schema = 'main' AND t.type = 'table'
+              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 6))
+              AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) AS c
+                          WHERE c.name = 'id' AND c.type = 'INTEGER' AND c.pk = 1);
+            """;
+        if ((long)command.ExecuteScalar()! != 3)
+            throw new IOException("Unrecognized collection tables.");
+        command.CommandText = "PRAGMA integrity_check;";
+        if (command.ExecuteScalar() as string != "ok")
+            throw new IOException("Damaged collection.");
+        command.CommandText = "PRAGMA foreign_key_check;";
+        if (command.ExecuteScalar() is not null)
+            throw new IOException("Broken plant references.");
+        command.CommandText = """
+            SELECT 1 FROM orchids LEFT JOIN events ON events.id = orchids.division_id
+            WHERE orchids.division_id IS NOT NULL AND (events.kind IS NOT 'Division' OR events.orchid_id >= orchids.id)
+            LIMIT 1;
+            """;
+        if (command.ExecuteScalar() is not null)
+            throw new IOException("Invalid division link.");
+        command.CommandText = """
+            SELECT acquisition_date FROM orchids UNION ALL SELECT event_date FROM events
+            UNION ALL SELECT event_date FROM archives UNION ALL SELECT recorded_on FROM archives
+            UNION ALL SELECT restored_on FROM archives;
+            """;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        using var dates = command.ExecuteReader();
+        while (dates.Read())
+            if (!dates.IsDBNull(0) && !Orchid.IsValidEventDate(dates.GetString(0), today))
+                throw new IOException("Invalid collection date.");
+    }
+
+    public (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path, bool replace = false)
+    {
+        var options = new SqliteConnectionStringBuilder(_connectionString) { Mode = SqliteOpenMode.ReadWrite };
+        using var connection = new SqliteConnection(options.ToString());
+        connection.Open();
+        using var snapshot = new SqliteConnection("Data Source=:memory:;Pooling=False");
+        snapshot.Open();
+        try
+        {
+            LoadBackup(path, snapshot, connection.DataSource);
+        }
+        catch (SqliteException error)
+        {
+            throw new IOException("Cannot read this collection backup.", error);
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = "ATTACH DATABASE ':memory:' AS saved;";
+        command.ExecuteNonQuery();
+        snapshot.BackupDatabase(connection, "saved", "main");
+
+        using var transaction = connection.BeginTransaction();
+        command.Transaction = transaction;
+        // Reserve the writer before checking or backing up so no edit can fall between them.
+        string? safety = null;
+        command.CommandText = "SELECT EXISTS (SELECT 1 FROM main.orchids);";
+        if ((long)command.ExecuteScalar()! != 0)
+        {
+            if (!replace)
+                throw new IOException("The collection is not empty.");
+
+            var directory = Path.GetDirectoryName(Path.GetFullPath(options.DataSource))!;
+            var folder = Directory.CreateDirectory(Path.Combine(directory, "Recovery backups"));
+            safety = Path.Combine(folder.FullName, $"Orchideskit-{DateTime.Now:yyyy-MM-dd-HHmmss}-{Guid.NewGuid():N}.db");
+            Backup(safety);
+            using var verification = new SqliteConnection("Data Source=:memory:;Pooling=False");
+            verification.Open();
+            LoadBackup(safety, verification, connection.DataSource);
+        }
+
+        // Copy data, not schema objects. Divisions reference events which reference plants.
+        command.CommandText = """
+            PRAGMA defer_foreign_keys = ON;
+            DELETE FROM main.archives;
+            DELETE FROM main.events;
+            DELETE FROM main.orchids;
+            INSERT INTO main.orchids (id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id)
+                SELECT id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id FROM saved.orchids;
+            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer)
+                SELECT id, orchid_id, kind, event_date, note, fertilizer FROM saved.events;
+            INSERT INTO main.archives (id, orchid_id, reason, event_date, note, recorded_on, restored_on)
+                SELECT id, orchid_id, reason, event_date, note, recorded_on, restored_on FROM saved.archives;
+            """;
+        command.ExecuteNonQuery();
+        // Read the new rows before committing: a failed refresh must not leave the UI on old IDs.
+        var plants = ListAll(connection, transaction);
+        transaction.Commit();
+        return (plants, safety);
     }
 
     public void Backup(string path, bool overwrite = false)
@@ -352,7 +477,13 @@ public sealed class OrchidStore
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        return ListAll(connection, null);
+    }
+
+    private static List<Orchid> ListAll(SqliteConnection connection, SqliteTransaction? transaction)
+    {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             SELECT orchids.id, name, notes, seller, purchase_price_cents, acquisition_date, classification,
                    archives.reason, archives.event_date, archives.note,

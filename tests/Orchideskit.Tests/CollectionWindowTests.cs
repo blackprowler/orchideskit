@@ -17,6 +17,254 @@ namespace Orchideskit.Tests;
 public sealed class CollectionWindowTests
 {
     [Fact]
+    public Task MilestoneOneCollectionRoundTrip() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var first = store.Add("Vanda");
+            var hybrid = store.Add("Vanda") with { Classification = Classification.Hybrid };
+            store.SaveClassification(hybrid.Id, hybrid.Classification);
+            await WaitForFeedback(window, window.Show);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            window.FindControl<TextBox>("SearchInput")!.Text = "and";
+            window.UpdateLayout();
+            Assert.Equal([hybrid, first], list.Items.Cast<Orchid>());
+            foreach (var plant in new[] { first, hybrid })
+            {
+                Click(window, list.ContainerFromItem(plant)!);
+                Press(window, PhysicalKey.Enter);
+                AssertProfile(window, plant);
+                Assert.Contains(plant.Classification.ToString(), ProfileText(window));
+                if (plant == first)
+                    Click(window, VisibleButton(window, "Back"));
+            }
+            var editor = OpenDialog("Rename");
+            Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Vanda Blue";
+            await SubmitEditor(editor);
+            hybrid = hybrid with { Name = "Vanda Blue" };
+            window.UpdateLayout();
+            AssertProfile(window, hybrid);
+            await AddEvent("Division");
+            Click(window, VisibleButton(window, "Back"));
+            var children = store.List().Take(2).ToArray();
+            Click(window, list.ContainerFromItem(children[0])!);
+            Press(window, PhysicalKey.Enter);
+            await AddEvent("Bloom");
+            Click(window, VisibleButton(window, "Back"));
+            Click(window, list.ContainerFromItem(first)!);
+            Press(window, PhysicalKey.Enter);
+            editor = OpenDialog("Archive orchid");
+            editor.FindControl<ComboBox>("Reason")!.SelectedItem = "Other";
+            VisibleButton(editor, "Archive orchid").Focus();
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+            Click(window, VisibleButton(window, "Archive"));
+            var backup = path + ".backup.db";
+            window.PickBackupPath = _ => Task.FromResult<string?>(backup);
+            var backupButton = VisibleButton(window, "Back up");
+            Click(window, backupButton);
+            await WaitForBackup(backupButton);
+            Assert.True(File.Exists(backup));
+            store.Add("Not in the backup");
+            window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
+            var confirm = OpenDialog("Recover");
+            VisibleButton(confirm, "Replace collection").Focus();
+            await SubmitEditor(confirm);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!window.OwnedWindows.Any())
+                await Task.Delay(10, timeout.Token);
+            var receipt = Assert.Single(window.OwnedWindows);
+            receipt.UpdateLayout();
+            Click(receipt, VisibleButton(receipt, "Close"));
+            window.UpdateLayout();
+            Assert.Equal(first.Id, Assert.IsType<Orchid>(Assert.Single(list.Items)).Id);
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            editor = OpenDialog("Restore orchid");
+            VisibleButton(editor, "Restore orchid").Focus();
+            await SubmitEditor(editor);
+            window.Close();
+
+            var reopened = new OrchidStore(path);
+            Assert.Equal([children[0], children[1], hybrid, first], reopened.ListAll());
+            var division = Assert.Single(reopened.History(hybrid.Id));
+            Assert.Equal("Division", division.Kind);
+            Assert.All(children, child => Assert.Equal(new DivisionOrigin(division.EventId!.Value, hybrid.Id, "2024"), child.Origin));
+            Assert.Equal("Bloom", Assert.Single(reopened.History(children[0].Id)).Kind);
+            Assert.Empty(reopened.History(children[1].Id));
+
+            Window OpenDialog(string label)
+            {
+                Click(window, VisibleButton(window, label));
+                var dialog = Assert.Single(window.OwnedWindows);
+                dialog.UpdateLayout();
+                return dialog;
+            }
+
+            async Task AddEvent(string kind)
+            {
+                var history = OpenDialog("History");
+                await LoadedHistory(history);
+                var draft = OpenEvent(history, VisibleButton(history, "Add event"));
+                draft.FindControl<ComboBox>("Kind")!.SelectedItem = kind;
+                draft.FindControl<TextBox>("DateInput")!.Text = "2024";
+                draft.UpdateLayout();
+                if (kind == "Division")
+                {
+                    Click(draft, VisibleButton(draft, "Add child"));
+                    Click(draft, VisibleButton(draft, "Add child"));
+                }
+                VisibleButton(draft, "Save changes").Focus();
+                await SubmitEditor(draft);
+                await LoadedHistory(history);
+                Click(history, VisibleButton(history, "Close"));
+                await Task.Yield();
+                window.UpdateLayout();
+            }
+        });
+
+    [Fact]
+    public Task RecoveryErrorLeavesAWholeRowReachableAtMinimumSize() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            // Exercise the toolbar's wrap threshold with wider text metrics like Linux at 150%.
+            foreach (var button in window.GetVisualDescendants().OfType<WrapPanel>().Single().Children.OfType<Button>())
+                button.FontSize = 15;
+            window.UpdateLayout();
+            window.PickRecoveryPath = () => Task.FromResult<string?>(path + ".missing");
+            var dialogOwner = VisibleButton(window, "Recover");
+            dialogOwner.Focus();
+            Press(window, PhysicalKey.Space);
+            var confirmation = Assert.Single(window.OwnedWindows);
+            confirmation.UpdateLayout();
+            Click(confirmation, VisibleButton(confirmation, "Replace collection"));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!dialogOwner.IsEffectivelyEnabled)
+                await Task.Delay(10, timeout.Token);
+            window.UpdateLayout();
+            Assert.StartsWith("Couldn’t recover", window.FindControl<TextBlock>("Message")!.Text);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var row = list.ContainerFromIndex(0)!;
+            Assert.True(row.Focus(NavigationMethod.Tab));
+            window.UpdateLayout();
+            var top = row.TranslatePoint(default, list)!.Value.Y;
+            Assert.True(top >= 0 && top + row.Bounds.Height <= list.Bounds.Height,
+                $"Row at {top} height {row.Bounds.Height}, list {list.Bounds}, feedback {window.FindControl<TextBlock>("Message")!.Bounds}, " +
+                string.Join(", ", window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => $"{b.Content}: {b.Bounds}")));
+        }, "Léa");
+
+    [Fact]
+    public Task PendingRecoveryPreventsClosingOrEditingTheCollection() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var picker = new TaskCompletionSource<string?>();
+            window.PickRecoveryPath = () => picker.Task;
+            var recover = VisibleButton(window, "Recover");
+            Click(window, recover);
+            Assert.False(recover.IsEffectivelyEnabled);
+            Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
+            Assert.False(VisibleButton(window, "Back up").IsEffectivelyEnabled);
+            window.Close();
+            var stayedOpen = window.IsVisible;
+            picker.SetResult(null);
+            await Task.Yield();
+            Assert.True(stayedOpen);
+            Assert.True(recover.IsEffectivelyEnabled);
+            Assert.True(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
+        });
+
+    [Fact]
+    public Task RecoverCollectionConfirmsReplacementAndShowsTheSafetyPath() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var backup = path + ".copy.db";
+            var recovered = new OrchidStore(backup).Add("Vanda");
+            await WaitForFeedback(window, window.Show);
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            search.Text = "Léa";
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            list.SelectedIndex = 0;
+            var original = Assert.IsType<Orchid>(list.SelectedItem);
+            var button = VisibleButton(window, "Recover");
+            Assert.Equal("Recover collection from backup", ControlAutomationPeer.CreatePeerForElement(button)!.GetName());
+            window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
+            button.Focus();
+            Press(window, PhysicalKey.Space);
+            var dialog = Assert.Single(window.OwnedWindows);
+            dialog.UpdateLayout();
+            Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
+            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == backup);
+            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("safety backup", StringComparison.Ordinal) == true);
+            dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.True(button.IsFocused);
+            Assert.Same(original, list.SelectedItem);
+            Assert.Equal("Léa", search.Text);
+            Assert.Equal([original], new OrchidStore(path).List());
+
+            Click(window, button);
+            dialog = Assert.Single(window.OwnedWindows);
+            dialog.UpdateLayout();
+            Click(dialog, VisibleButton(dialog, "Replace collection"));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!window.OwnedWindows.Any() && !button.IsEffectivelyEnabled)
+                await Task.Delay(10, timeout.Token);
+            var receipt = Assert.Single(window.OwnedWindows);
+            receipt.UpdateLayout();
+            var safety = Assert.Single(receipt.GetVisualDescendants().OfType<TextBox>());
+            Assert.True(safety.IsReadOnly);
+            Assert.True(File.Exists(safety.Text));
+            Assert.Equal([original], new OrchidStore(safety.Text).List());
+            Click(receipt, VisibleButton(receipt, "Close"));
+            Assert.True(button.IsFocused);
+            Assert.True(string.IsNullOrEmpty(search.Text));
+            Assert.Null(list.SelectedItem);
+            Assert.Equal(recovered, Assert.Single(list.Items));
+            Assert.Equal([recovered], new OrchidStore(path).List());
+        }, "Léa");
+
+    [Fact]
+    public Task RecoverCollectionHandlesPickerCancellationCorruptFilesAndAnEmptyDestination() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var button = VisibleButton(window, "Recover");
+            var message = window.FindControl<TextBlock>("Message")!;
+            string? source = null;
+            window.PickRecoveryPath = () => Task.FromResult(source);
+            Click(window, button);
+            Assert.Equal("Recovery cancelled.", message.Text);
+            source = path + ".bad";
+            File.WriteAllText(source, "Not a database");
+            await WaitForRecovery();
+            Assert.StartsWith("Couldn’t recover", message.Text);
+            Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(button)!.GetHelpText());
+            Assert.Empty(new OrchidStore(path).List());
+            source = path + ".valid";
+            var plant = new OrchidStore(source).Add("Vanda");
+            await WaitForRecovery();
+            Assert.Equal("Collection recovered.", message.Text);
+            Assert.Equal(plant, Assert.Single(window.FindControl<ListBox>("OrchidList")!.Items));
+
+            async Task WaitForRecovery()
+            {
+                Click(window, button);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (!button.IsEffectivelyEnabled)
+                    await Task.Delay(10, timeout.Token);
+            }
+        });
+
+    [Fact]
     public Task BackUpCollectionUsesDatedPickerAndReportsCancelFailureAndSuccess() =>
         WithIsolatedCollection(async (window, path) =>
         {
