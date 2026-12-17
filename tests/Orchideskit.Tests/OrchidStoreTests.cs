@@ -83,6 +83,24 @@ public sealed class OrchidStoreTests : IDisposable
     }
 
     [Fact]
+    public void RecoveryRejectsWhitespaceOnlyNamesBeforeReplacingPlants()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var original = store.Add("Vanda");
+        // SQLite trim() only removes spaces, not other whitespace rejected by Add and Rename.
+        ExecuteSql("UPDATE orchids SET name = char(9);");
+        var path = DatabasePath + ".invalid";
+        store.Backup(path);
+        Assert.True(store.Rename(original.Id, original.Name));
+        var bytes = File.ReadAllBytes(path);
+
+        Assert.Throws<IOException>(() => store.Recover(path, replace: true));
+        Assert.Equal([original], new OrchidStore(DatabasePath).List());
+        Assert.Empty(_directory.GetDirectories());
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+    }
+
+    [Fact]
     public void RecoveryRejectsTheLiveFileAndTruncatedBackupsWithoutChangingAnyPlants()
     {
         var store = new OrchidStore(DatabasePath);

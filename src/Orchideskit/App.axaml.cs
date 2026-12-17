@@ -16,7 +16,7 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    internal static OrchidStore OpenCollection()
+    internal static (string Path, FileStream Lease) LockCollection()
     {
         var directory = Environment.GetEnvironmentVariable("ORCHIDESKIT_DATA_DIR")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
@@ -25,6 +25,8 @@ public partial class App : Application
             throw new IOException("The collection directory must be an absolute path.");
 
         Directory.CreateDirectory(directory);
-        return new OrchidStore(Path.Combine(directory, "collection.db"));
+        var path = Path.Combine(directory, "collection.db");
+        // Recovery can reuse IDs. Hold the handle, not a file-exists flag, for the window's lifetime.
+        return (path, File.Open(path + "-lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
     }
 }

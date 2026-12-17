@@ -33,9 +33,13 @@ The app creates `collection.db` in `%LOCALAPPDATA%\Orchideskit` on Windows or `$
 
 ## Back up and recover
 
+Open a collection in only one copy of Orchideskit at a time. If another copy has it open, close that copy and restart. The `collection.db-lock` file can remain in the data folder after closing; do not delete it.
+
 From the collection or archive, choose **Back up** to save an independent `.db` file. Keep a copy somewhere separate from the computer.
 
 Choose **Recover** to open a local backup. Recovery replaces the entire collection, including archived plants and history. It does not merge entries. If you have any plants, Orchideskit asks for confirmation, then saves and checks a safety copy in `Recovery backups` beside `collection.db` before replacing anything. To undo, choose **Recover** again and open the safety copy shown after recovery.
+
+If the app reports a **damaged collection** at startup, choose **Recover** and confirm the replacement. Orchideskit checks the backup first and keeps the original as `Recovery backups/Damaged-….db` for possible repair. This is not a working undo copy. If the file is a symbolic link or has SQLite journal files, recovery stops rather than risk mixing files. Keep the whole data folder intact, including any `-wal`, `-shm` or `-journal` files.
 
 ## SDK and dependencies
 

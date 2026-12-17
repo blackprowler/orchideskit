@@ -4,6 +4,7 @@ namespace Orchideskit;
 
 public sealed class OrchidStore
 {
+    private const long CurrentVersion = 8;
     private readonly string _connectionString;
 
     public OrchidStore(string databasePath)
@@ -26,7 +27,7 @@ public sealed class OrchidStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
-        if (version is < 0 or > 8)
+        if (version is < 0 or > CurrentVersion)
             throw new IOException($"Unsupported collection version: {version}.");
 
         if (version == 0)
@@ -170,6 +171,13 @@ public sealed class OrchidStore
             """;
         if (command.ExecuteScalar() is not null)
             throw new IOException("Invalid division link.");
+        command.CommandText = "SELECT name FROM orchids;";
+        using (var names = command.ExecuteReader())
+        {
+            while (names.Read())
+                if (names.IsDBNull(0) || string.IsNullOrWhiteSpace(names.GetString(0)))
+                    throw new IOException("Missing orchid name.");
+        }
         command.CommandText = """
             SELECT acquisition_date FROM orchids UNION ALL SELECT event_date FROM events
             UNION ALL SELECT event_date FROM archives UNION ALL SELECT recorded_on FROM archives
@@ -181,6 +189,60 @@ public sealed class OrchidStore
             if (!dates.IsDBNull(0) && !Orchid.IsValidEventDate(dates.GetString(0), today))
                 throw new IOException("Invalid collection date.");
     }
+
+    // SQLITE_CORRUPT and SQLITE_NOTADB only. A newer schema, lock or I/O error is not corruption.
+    internal static bool IsCorruption(Exception error) => error is SqliteException { SqliteErrorCode: 11 or 26 };
+
+    private static bool IsDamaged(string path)
+    {
+        if (File.ResolveLinkTarget(path, returnFinalTarget: false) is not null || HasJournal(path))
+            return false;
+
+        var options = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false };
+        using var connection = new SqliteConnection(options.ToString());
+        try
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version;";
+            if ((long)command.ExecuteScalar()! is < 0 or > CurrentVersion)
+                return false;
+            command.CommandText = "PRAGMA integrity_check;";
+            return command.ExecuteScalar() as string != "ok";
+        }
+        catch (SqliteException error) when (IsCorruption(error))
+        {
+            return true;
+        }
+    }
+
+    internal static string RecoverDamaged(string databasePath, string backup)
+    {
+        // Import into a new database first. Never publish over a healthy collection or leave
+        // journals from the damaged one beside the new file.
+        var directory = Path.GetDirectoryName(databasePath)!;
+        var temporary = Path.Combine(directory, Path.GetRandomFileName());
+        using (File.Open(temporary, FileMode.CreateNew)) { }
+        try
+        {
+            new OrchidStore(temporary).Recover(backup);
+            // Even a read-only SQLite connection may create WAL sidecars. Check again after closing it.
+            if (!IsDamaged(databasePath) || HasJournal(databasePath))
+                throw new IOException("Cannot safely replace the current collection.");
+
+            var folder = Directory.CreateDirectory(Path.Combine(directory, "Recovery backups"));
+            var preserved = Path.Combine(folder.FullName, $"Damaged-{Guid.NewGuid():N}.db");
+            File.Replace(temporary, databasePath, preserved);
+            return preserved;
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
+
+    private static bool HasJournal(string path) =>
+        File.Exists(path + "-wal") || File.Exists(path + "-shm") || File.Exists(path + "-journal");
 
     public (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path, bool replace = false)
     {
@@ -257,8 +319,7 @@ public sealed class OrchidStore
             // Looking up the unique staging file also catches aliases of the live directory.
             var live = Path.GetFullPath(sourceOptions.DataSource);
             var resolved = File.ResolveLinkTarget(live, returnFinalTarget: true)?.FullName ?? live;
-            if (IsLiveFile(live) || IsLiveFile(resolved) || File.Exists(path + "-wal") ||
-                File.Exists(path + "-shm") || File.Exists(path + "-journal"))
+            if (IsLiveFile(live) || IsLiveFile(resolved) || HasJournal(path))
                 throw new IOException("Choose a destination separate from an active collection.");
 
             bool IsLiveFile(string database)

@@ -160,6 +160,7 @@ As a collector, I want to find plants by part of a name without scrolling throug
 - [x] As the collector types, a case-insensitive name fragment returns every matching ID in the current list, including duplicate names, in the original order.
 - [x] A miss shows a no-results message, not an empty-collection prompt. Clearing the search restores the list without changing stored data.
 - [x] Back from a profile preserves the search and returns to the selected result if it still matches.
+- [x] Rename a mother so it no longer matches, follow a link to a matching child and go Back. Show only matching plants and keep the child selected.
 
 **Collector workflow (D01, D05):** Search for part of the name on the nursery or handwritten label. No separate tag code or relabelling is needed. When names match, use profile details such as seller or distinguishing notes to identify the plant.
 
@@ -177,6 +178,12 @@ As a collector, I want to recover my saved collection without accidentally destr
 - [x] Recover a valid backup into an empty collection and verify all IDs, details and archive states after restart. The backup remains unchanged.
 - [x] Reject invalid, corrupt or unsupported newer files. Cancellation or failure leaves the current collection usable and unchanged.
 - [x] A nonempty collection cannot be silently replaced. Verify the agreed recovery policy with two distinct disposable collections.
+
+**Stabilization review**
+
+- [x] Prevent a second app instance recovering over a plant being edited in the first, even when both collections use the same IDs.
+- [x] Offer confirmed recovery after a corrupt collection fails to open, preserving the damaged original separately. Never replace a newer schema or bypass an access failure.
+- [x] Reject a backup containing a whitespace-only name without changing the open collection.
 
 **Scope (D26):** Confirm replacement and automatically save a recoverable copy of the previous collection. Merging is outside this milestone.
 
@@ -243,6 +250,8 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D24 | M1-14 | A division records vegetative propagation, not breeding. Link each new child to one division, deriving its mother and date from that event. Allow zero or multiple children and later additions. Default to the mother's name. Show links both ways across generations; defer a graphical tree. |
 | D25 | M1-09 | Use SQLite’s online backup API and retain `PRAGMA user_version` (currently 8). Schema compatibility, not the app release, determines which migrations recovery needs. No new schema or sidecar metadata. Stage beside the destination and confirm the final path in the app because native pickers differ on replacement and extension handling. |
 | D26 | M1-10 | Allow explicit replacement, not just recovery into an empty collection, so collectors can undo unwanted edits. Save a separate local safety backup before replacing any plants (including archived ones); if the copy fails, stop. Show where to find it. |
+| D27 | M1-01, M1-10 | Allow one app instance per data directory. Recovery can reuse IDs for unrelated plants, so a stale editor must not outlive a replacement in another instance. Hold an exclusive file handle, not a flag that survives a crash. |
+| D28 | M1-10 | When SQLite reports corruption at startup, D26’s usable undo copy is impossible. Require confirmation, import into a separate database, recheck damage and keep the original for repair on replacement. Refuse linked files and journals rather than risk mixing databases. D26 still applies to readable collections. |
 
 ## Session log
 
@@ -279,6 +288,15 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-14 / Mother and child plants | [Division checks](#division-verification). Profile → History → Add or edit a Division → Add child. Transactional schema v8 (D03, D24). Debug and Release builds clean; 186 passed, 0 skipped in each (baseline 180). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-09 local backup outcomes. Repeat division recovery through the app in M1-09/M1-10. |
 | M1-09 / Back up collection | [Backup checks](#backup-verification). Collection or Archive → Back up (D25). Clean Debug and Release builds; 194 passed, 0 skipped in each (baseline 186). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-10 recovery into an empty collection versus confirmed replacement with a safety copy. Check `user_version` before migration and repeat division recovery through the app. |
 | M1-10 / Recovery and milestone review | [Recovery checks](#recovery-verification) passed. Collection or Archive → Recover (D26). Debug and Release builds clean, 214 passed, 0 skipped in each (baseline 194). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep environment). | M1 complete. Next: [M1.5 first design review](01.5-desktop-experience.md#first-design-review), not implementation. |
+| M1-07, M1-10 / Stabilization | [Four review findings fixed](#stabilization-verification) (D27–D28). Debug and Release builds clean; 222 passed, 0 skipped in each (baseline 214). Format, Linux Native AOT publish, desktop smoke and local security passed (temporary Semgrep 1.189.0 environment). No schema change. | M1 complete. Next: [M1.5 first design review](01.5-desktop-experience.md#first-design-review) with the collector, not implementation. |
+
+### Stabilization verification
+
+- `OnlyOneWindowCanEditOrRecoverTheSameCollection`: Recover enabled in a second window during Rename → blocked editing and recovery until the first window closed; reopening retained the edit.
+- `RecoveryRejectsWhitespaceOnlyNamesBeforeReplacingPlants`: accepted a tab-only name → rejected before replacement, with the original plant and backup unchanged.
+- `RecoveryAfterCorruptStartupPreservesTheDamagedFile`: Recover disabled on damaged startup → cancellation and invalid input preserved the file, confirmed recovery reopened the backup and retained the damaged bytes separately. `DamagedRecoveryStopsWhenReplacementIsUnsafe`, `NewerCollectionCannotBeReplacedAsDamaged` and the extended `UnavailableCollectionGivesARecoveryStep` passed on first run for a now-healthy file, WAL, blocked preservation folder, newer version and unavailable storage.
+- `BackFromLinkedChildRechecksSearchAfterRenamingMother`: both Blue and Vanda appeared for “and” → only the matching child remained, selected and focused.
+- Linux/Xvfb disposable collections: Debug light 100% and linux-x64 Native AOT dark 150%, default and minimum sizes. Compared damaged startup before/after at 100%. Verified blank Add, duplicate Léas by Enter/button, restart, two processes, GTK picker, Cancel, invalid file, confirmed recovery, byte comparisons, integrity and reopen. Checked search → Rename → Child → Back → Clear with 30 rows, long accented names, keyboard, pointer and AT-SPI focus. Fixed the smoke harness to wait for a distinct second window and removed “and” from filler names that legitimately matched. Isolated GTK accessibility, FUSE and session-bus warnings; Windows 11 runtime, real window-manager focus, independent text scaling and spoken feedback unverified.
 
 ### Recovery verification
 

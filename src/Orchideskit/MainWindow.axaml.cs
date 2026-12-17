@@ -11,6 +11,8 @@ namespace Orchideskit;
 public partial class MainWindow : Window
 {
     private OrchidStore? _store;
+    private FileStream? _collectionLease;
+    private string? _damagedPath;
     private readonly List<Orchid> _orchids = [];
     private bool _showArchive;
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
@@ -19,21 +21,52 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
     }
 
     private async void LoadCollection(object? sender, EventArgs e)
     {
+        Workspace.IsEnabled = false;
         try
         {
-            _store = await Task.Run(App.OpenCollection);
-            _orchids.AddRange(await Task.Run(_store.ListAll));
+            var (path, lease) = await Task.Run(App.LockCollection);
+            _collectionLease = lease;
+            await OpenCollection(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Message.Text = "Is this collection already open? Close other copies of Orchideskit, check folder access and restart.";
+        }
+        finally
+        {
+            Workspace.IsEnabled = true;
+            if (Entry.IsEnabled)
+                NameInput.Focus();
+            else if (_damagedPath is not null)
+                RecoverAction.Focus(NavigationMethod.Tab);
+        }
+    }
+
+    private async Task OpenCollection(string path)
+    {
+        try
+        {
+            var store = await Task.Run(() => new OrchidStore(path));
+            _orchids.AddRange(await Task.Run(store.ListAll));
+            _store = store;
             RefreshResults();
             BackupAction.IsEnabled = true;
 
             Message.Text = _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
             Entry.IsEnabled = true;
-            NameInput.Focus();
+        }
+        catch (DbException ex) when (OrchidStore.IsCorruption(ex))
+        {
+            _damagedPath = path;
+            // Keep the normal busy-state binding for when the collection reopens.
+            RecoverAction.SetCurrentValue(IsEnabledProperty, true);
+            Message.Text = "The collection appears damaged. Choose Recover to open a backup and keep the damaged file separately.";
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
@@ -88,7 +121,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
-        if (!Workspace.IsEnabled)
+        if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))
             e.Cancel = true;
     }
 
@@ -105,22 +138,30 @@ public partial class MainWindow : Window
 
     private async void RecoverCollection(object? sender, RoutedEventArgs e)
     {
-        if (_store is null || !RecoverAction.IsEffectivelyEnabled)
+        if ((_store is null && _damagedPath is null) || !RecoverAction.IsEffectivelyEnabled)
             return;
 
         Workspace.IsEnabled = false;
         try
         {
             var path = await (PickRecoveryPath ?? OpenBackup)();
-            var replace = _orchids.Count != 0;
-            if (path is null || (replace && !await new ReplaceBackupWindow().ConfirmRecovery(this, path)))
+            var replace = _damagedPath is not null || _orchids.Count != 0;
+            if (path is null || (replace && !await new ReplaceBackupWindow().ConfirmRecovery(this, path, _damagedPath is not null)))
             {
                 Message.Text = "Recovery cancelled.";
                 return;
             }
 
             Message.Text = "Recovering collection…";
-            var (plants, safety) = await Task.Run(() => _store.Recover(path, replace));
+            if (_damagedPath is { } damaged)
+            {
+                var preserved = await Task.Run(() => OrchidStore.RecoverDamaged(damaged, path));
+                _damagedPath = null;
+                await OpenCollection(damaged);
+                await new ReplaceBackupWindow().ShowSafetyCopy(this, preserved, damaged: true);
+                return;
+            }
+            var (plants, safety) = await Task.Run(() => _store!.Recover(path, replace));
             OrchidList.SelectedItem = null;
             _orchids.Clear();
             _orchids.AddRange(plants);
@@ -234,6 +275,8 @@ public partial class MainWindow : Window
                 SwitchCollection(sender, e);
             else if (!relative.MatchesName(SearchInput.Text ?? ""))
                 SearchInput.Clear();
+            else if (!string.IsNullOrEmpty(SearchInput.Text))
+                RefreshResults(); // Drop any nonmatching row kept only for the previous profile.
             OrchidList.SelectedItem = relative;
             OpenProfile(sender, e);
         };

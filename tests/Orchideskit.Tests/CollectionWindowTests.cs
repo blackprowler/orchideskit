@@ -157,6 +157,48 @@ public sealed class CollectionWindowTests
         }, "Léa");
 
     [Fact]
+    public Task OnlyOneWindowCanEditOrRecoverTheSameCollection() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(0)!);
+            Click(window, VisibleButton(window, "Rename"));
+            var editor = Assert.Single(window.OwnedWindows);
+            var second = new MainWindow();
+            try
+            {
+                await WaitForFeedback(second, second.Show);
+                second.UpdateLayout();
+                Assert.False(VisibleButton(second, "Recover").IsEffectivelyEnabled);
+                Assert.False(VisibleButton(second, "Add orchid").IsEffectivelyEnabled);
+                Assert.Contains("already open", second.FindControl<TextBlock>("Message")!.Text);
+            }
+            finally
+            {
+                second.Close();
+            }
+
+            editor.UpdateLayout();
+            Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Vanda Blue";
+            await SubmitEditor(editor);
+            window.Close();
+            var reopened = new MainWindow();
+            try
+            {
+                await WaitForFeedback(reopened, reopened.Show);
+                reopened.UpdateLayout();
+                Assert.True(VisibleButton(reopened, "Recover").IsEffectivelyEnabled);
+                Assert.Equal("Vanda Blue", Assert.Single(new OrchidStore(path).List()).Name);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }, "Vanda");
+
+    [Fact]
     public Task PendingRecoveryPreventsClosingOrEditingTheCollection() =>
         WithIsolatedCollection(async (window, _) =>
         {
@@ -177,6 +219,124 @@ public sealed class CollectionWindowTests
             Assert.True(recover.IsEffectivelyEnabled);
             Assert.True(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
         });
+
+    [Fact]
+    public Task RecoveryAfterCorruptStartupPreservesTheDamagedFile() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var backup = path + ".good";
+            var store = new OrchidStore(path);
+            var original = Assert.Single(store.List());
+            store.Backup(backup);
+            var bytes = File.ReadAllBytes(backup);
+            File.WriteAllText(path, "Damaged SQLite header");
+            var damaged = File.ReadAllBytes(path);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var recover = VisibleButton(window, "Recover");
+            Assert.True(recover.IsEffectivelyEnabled);
+            Assert.False(VisibleButton(window, "Back up").IsEffectivelyEnabled);
+            Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
+            Assert.Contains("Recover", window.FindControl<TextBlock>("Message")!.Text);
+
+            Window Confirm(string source)
+            {
+                window.PickRecoveryPath = () => Task.FromResult<string?>(source);
+                Click(window, recover);
+                var dialog = Assert.Single(window.OwnedWindows);
+                dialog.UpdateLayout();
+                Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
+                Assert.Contains("damaged", dialog.FindControl<TextBlock>("Prompt")!.Text);
+                return dialog;
+            }
+
+            var dialog = Confirm(backup);
+            Click(dialog, VisibleButton(dialog, "Cancel"));
+            Assert.Equal(damaged, File.ReadAllBytes(path));
+            var invalid = path + ".bad";
+            File.WriteAllText(invalid, "Not a backup");
+            dialog = Confirm(invalid);
+            Click(dialog, VisibleButton(dialog, "Replace collection"));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!recover.IsEffectivelyEnabled)
+                await Task.Delay(10, timeout.Token);
+            Assert.StartsWith("Couldn’t recover", window.FindControl<TextBlock>("Message")!.Text);
+            Assert.Equal(damaged, File.ReadAllBytes(path));
+            Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
+
+            dialog = Confirm(backup);
+            Click(dialog, VisibleButton(dialog, "Replace collection"));
+            while (!window.OwnedWindows.Any() && !recover.IsEffectivelyEnabled)
+                await Task.Delay(10, timeout.Token);
+            var receipt = Assert.Single(window.OwnedWindows);
+            receipt.UpdateLayout();
+            Assert.Contains("damaged", receipt.FindControl<TextBlock>("Prompt")!.Text);
+            var saved = Assert.Single(receipt.GetVisualDescendants().OfType<TextBox>()).Text!;
+            Assert.Equal(damaged, File.ReadAllBytes(saved));
+            Click(receipt, VisibleButton(receipt, "Close"));
+            window.UpdateLayout();
+            Assert.True(VisibleButton(window, "Back up").IsEffectivelyEnabled);
+            Assert.True(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
+            Assert.Equal(original, Assert.Single(window.FindControl<ListBox>("OrchidList")!.Items));
+            Assert.Equal([original], new OrchidStore(path).List());
+            Assert.Equal(bytes, File.ReadAllBytes(backup));
+        }, "Vanda");
+
+    [Theory]
+    [InlineData("healthy")]
+    [InlineData("journal")]
+    [InlineData("blocked folder")]
+    public Task DamagedRecoveryStopsWhenReplacementIsUnsafe(string condition) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var backup = path + ".good";
+            new OrchidStore(path).Backup(backup);
+            File.WriteAllText(path, "Damaged SQLite header");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var recover = VisibleButton(window, "Recover");
+            window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
+            Click(window, recover);
+            var confirm = Assert.Single(window.OwnedWindows);
+            confirm.UpdateLayout();
+            if (condition == "healthy")
+            {
+                File.Copy(backup, path, overwrite: true);
+                new OrchidStore(path).Add("New plant");
+            }
+            else if (condition == "journal")
+                File.WriteAllText(path + "-wal", "Keep this journal");
+            else
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(path)!, "Recovery backups"), "Blocked");
+            var original = File.ReadAllBytes(path);
+            Click(confirm, VisibleButton(confirm, "Replace collection"));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!recover.IsEffectivelyEnabled && !window.OwnedWindows.Any())
+                await Task.Delay(10, timeout.Token);
+            Assert.Empty(window.OwnedWindows);
+            Assert.StartsWith("Couldn’t recover", window.FindControl<TextBlock>("Message")!.Text);
+            Assert.Equal(original, File.ReadAllBytes(path));
+            if (condition == "journal")
+                Assert.Equal("Keep this journal", File.ReadAllText(path + "-wal"));
+        }, "Vanda");
+
+    [Fact]
+    public Task NewerCollectionCannotBeReplacedAsDamaged() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "PRAGMA user_version = 99;";
+                command.ExecuteNonQuery();
+            }
+            var original = File.ReadAllBytes(path);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Assert.False(VisibleButton(window, "Recover").IsEffectivelyEnabled);
+            Assert.Equal(original, File.ReadAllBytes(path));
+        }, "Vanda");
 
     [Fact]
     public Task RecoverCollectionConfirmsReplacementAndShowsTheSafetyPath() =>
@@ -1600,6 +1760,37 @@ public sealed class CollectionWindowTests
         }, "Vanda");
 
     [Fact]
+    public Task BackFromLinkedChildRechecksSearchAfterRenamingMother() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var mother = Assert.Single(store.List());
+            store.SaveEvent(mother.Id, new(null, "Division", "2022", ""), "Vanda");
+            var child = store.List()[0];
+            await WaitForFeedback(window, window.Show);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            search.Text = "and";
+            window.UpdateLayout();
+            Click(window, list.ContainerFromItem(mother)!);
+            Press(window, PhysicalKey.Enter);
+            Click(window, VisibleButton(window, "Rename"));
+            var editor = Assert.Single(window.OwnedWindows);
+            editor.UpdateLayout();
+            Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Blue";
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+            AssertProfile(window, mother with { Name = "Blue" });
+            Click(window, Assert.Single(window.FindControl<StackPanel>("DivisionLinks")!.Children.OfType<Button>()));
+            AssertProfile(window, child);
+            Click(window, VisibleButton(window, "Back"));
+            Assert.Equal("and", search.Text);
+            Assert.Equal(child, Assert.Single(list.Items));
+            Assert.Equal(child, list.SelectedItem);
+            Assert.True(list.ContainerFromItem(child)!.IsFocused);
+        }, "Vanda");
+
+    [Fact]
     public Task DivisionLinksNavigateByIdThroughArchivedGenerations() =>
         WithIsolatedCollection(async (window, path) =>
         {
@@ -2454,6 +2645,7 @@ public sealed class CollectionWindowTests
             {
                 await WaitForFeedback(window, window.Show);
                 Assert.False(input.IsEffectivelyEnabled);
+                Assert.False(window.FindControl<Button>("RecoverAction")!.IsEffectivelyEnabled);
             }
 
             var feedback = window.FindControl<TextBlock>("Message")!.Text;
