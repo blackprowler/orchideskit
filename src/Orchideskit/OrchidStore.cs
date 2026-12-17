@@ -16,14 +16,28 @@ public sealed class OrchidStore
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            CREATE TABLE IF NOT EXISTS orchids (
-                id   INTEGER PRIMARY KEY,
-                name TEXT NOT NULL CHECK (length(trim(name)) > 0)
-            );
-            """;
-        command.ExecuteNonQuery();
+        command.Transaction = transaction;
+        command.CommandText = "PRAGMA user_version;";
+        var version = (long)command.ExecuteScalar()!;
+        if (version is not (0 or 1))
+            throw new IOException($"Unsupported collection version: {version}.");
+
+        if (version == 0)
+        {
+            // Both a fresh file and the original name-only collection have version zero.
+            command.CommandText = """
+                CREATE TABLE IF NOT EXISTS orchids (
+                    id   INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL CHECK (length(trim(name)) > 0)
+                );
+                ALTER TABLE orchids ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+                PRAGMA user_version = 1;
+                """;
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
     public Orchid Add(string? name)
@@ -49,16 +63,27 @@ public sealed class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
+    public bool SaveNotes(long id, string notes)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE orchids SET notes = $notes WHERE id = $id;";
+        command.Parameters.AddWithValue("$notes", notes);
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteNonQuery() == 1;
+    }
+
     public IReadOnlyList<Orchid> List()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name FROM orchids ORDER BY id DESC;";
+        command.CommandText = "SELECT id, name, notes FROM orchids ORDER BY id DESC;";
         using var reader = command.ExecuteReader();
         var orchids = new List<Orchid>();
         while (reader.Read())
-            orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1)));
+            orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
 
         return orchids;
     }

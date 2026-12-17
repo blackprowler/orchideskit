@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.NotesWindow" x:DataType="local:Orchid"
+        Title="Edit notes" Width="440" Height="340" MinWidth="380" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusNotes">
+  <Grid x:Name="Entry" Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <StackPanel Spacing="4">
+      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="NotesLabel" Text="{Binding Id, StringFormat='Notes for #{0}'}" FontWeight="SemiBold" />
+    </StackPanel>
+    <TextBox Grid.Row="1" x:Name="NotesInput" Text="{Binding Notes, Mode=OneTime}"
+             AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"
+             AutomationProperties.LabeledBy="{Binding #NotesLabel}"
+             AutomationProperties.HelpText="{Binding #Message.Text}" />
+    <StackPanel Grid.Row="2" Spacing="8">
+      <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+        <Button Classes="accent" Content="Save changes" Click="SaveNotes" />
+        <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+      </WrapPanel>
+    </StackPanel>
+  </Grid>
+</Window>

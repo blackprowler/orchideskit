@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -257,7 +258,7 @@ public sealed class CollectionWindowTests
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = name;
-            await SubmitRename(editor);
+            await SubmitEditor(editor);
             window.UpdateLayout();
             if (fromProfile)
             {
@@ -392,7 +393,7 @@ public sealed class CollectionWindowTests
             var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
             draft.Text = "  Vanda Blue  ";
             AssertProfile(window, saved[1]);
-            await SubmitRename(editor);
+            await SubmitEditor(editor);
             window.UpdateLayout();
 
             var renamed = saved[1] with { Name = "Vanda Blue" };
@@ -432,6 +433,225 @@ public sealed class CollectionWindowTests
             Assert.True(face.BorderThickness.Left > 0);
             AssertReadable(Composite(face.BorderBrush, ColorOf(window.Background)), ColorOf(window.Background));
         }, "Vanda");
+
+    [Fact]
+    public Task LongNotesLeaveTheProfileIdClearOfTheScrollbar() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveNotes(plant.Id, string.Concat(Enumerable.Repeat("Blue pot\n", 40)));
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            var id = Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#{plant.Id}");
+            var bar = Assert.Single(profile.GetVisualDescendants().OfType<ScrollBar>(), b => b.IsEffectivelyVisible);
+            Assert.True(id.TranslatePoint(new Point(id.Bounds.Width, 0), bar)!.Value.X <= 0);
+        }, "Vanda");
+
+    [Fact]
+    public Task ProfileShowsNotesOnlyForTheSelectedDuplicate() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            const string notes = "Léa's pot\nBlue, chipped.";
+            store.SaveNotes(plants[1].Id, notes);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(1)!);
+            Press(window, PhysicalKey.Enter);
+            AssertProfile(window, plants[1]);
+            Assert.Contains(notes, ProfileText(window));
+
+            Click(window, VisibleButton(window, "Back"));
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            AssertProfile(window, plants[0]);
+            Assert.DoesNotContain(notes, ProfileText(window));
+            Assert.Contains("No notes yet.", ProfileText(window));
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task CancellingMultilineEditKeepsSavedNotes(bool useEscape) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = store.List()[1] with { Notes = "Léa's pot" };
+            store.SaveNotes(plant.Id, plant.Notes);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(1)!);
+            Press(window, PhysicalKey.Enter);
+            Press(window, PhysicalKey.Tab);
+            Press(window, PhysicalKey.Tab);
+            var edit = VisibleButton(window, "Edit notes");
+            Assert.True(edit.IsFocused);
+            Press(window, PhysicalKey.Enter);
+            var editor = Assert.Single(window.OwnedWindows);
+            editor.UpdateLayout();
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            Assert.True(draft.IsFocused);
+            Assert.Equal(plant.Notes, draft.Text);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == plant.Name);
+            var label = ControlAutomationPeer.CreatePeerForElement(draft)!.GetName();
+            Assert.Contains("Notes", label);
+            Assert.Contains($"#{plant.Id}", label);
+            draft.CaretIndex = plant.Notes.Length;
+            Press(editor, PhysicalKey.Enter);
+            Assert.Equal(plant.Notes + Environment.NewLine, draft.Text);
+            Assert.Contains(plant.Notes, ProfileText(window));
+            if (useEscape)
+            {
+                editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            }
+            else
+                Click(editor, VisibleButton(editor, "Cancel"));
+            await Task.Yield();
+
+            Assert.Empty(window.OwnedWindows);
+            Assert.True(edit.IsFocused);
+            Assert.Contains(plant.Notes, ProfileText(window));
+            Assert.Equal(plant, new OrchidStore(path).List()[1]);
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData("", "Léa's pot\nBlue, chipped.")]
+    [InlineData("Blue pot", "White pot")]
+    [InlineData("Blue pot", "")]
+    public Task SavingNotesUpdatesTheProfileAndKeepsTheFilteredSelection(string initial, string notes) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SaveNotes(plants[2].Id, initial);
+            await WaitForFeedback(window, window.Show);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            window.FindControl<TextBox>("SearchInput")!.Text = "van";
+            window.UpdateLayout();
+            Click(window, list.ContainerFromIndex(1)!);
+            Press(window, PhysicalKey.Enter);
+            Click(window, VisibleButton(window, "Edit notes"));
+            var editor = Assert.Single(window.OwnedWindows);
+            editor.UpdateLayout();
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            Assert.Equal(initial, draft.Text);
+            draft.Text = notes;
+            Press(editor, PhysicalKey.Tab);
+            Assert.True(VisibleButton(editor, "Save changes").IsFocused);
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+
+            var updated = plants[2] with { Notes = notes };
+            AssertProfile(window, updated);
+            Assert.Contains(notes.Length == 0 ? "No notes yet." : notes, ProfileText(window));
+            Assert.True(VisibleButton(window, "Edit notes").IsFocused);
+            Click(window, VisibleButton(window, "Back"));
+            Assert.Equal([plants[0], updated], list.Items.Cast<Orchid>());
+            Assert.Equal(updated, list.SelectedItem);
+            Assert.True(list.ContainerFromItem(updated)!.IsFocused);
+            Assert.Equal([plants[0], plants[1], updated], new OrchidStore(path).List());
+        }, "Vanda", "Cattleya", "Vanda");
+
+    [Fact]
+    public Task PendingNotesCannotBeDismissedOrSubmittedTwice() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var editor = await OpenNotes(window);
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            draft.Text = "Blue pot";
+            var save = VisibleButton(editor, "Save changes");
+            save.Focus();
+            var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+            using var connection = new SqliteConnection(settings.ToString());
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            var saving = SubmitEditor(editor);
+            Assert.False(save.IsEffectivelyEnabled);
+            Assert.False(draft.IsEffectivelyEnabled);
+            Assert.Contains("No notes yet.", ProfileText(window));
+            editor.Close();
+            Assert.Same(editor, Assert.Single(window.OwnedWindows));
+            transaction.Rollback();
+            await saving;
+
+            Assert.Contains("Blue pot", ProfileText(window));
+            Assert.Equal("Blue pot", Assert.Single(new OrchidStore(path).List()).Notes);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(true, "try again")]
+    [InlineData(false, "reopen")]
+    public Task FailedNotesSaveKeepsDraftAndSavedProfileUntilRetry(bool offline, string nextStep) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveNotes(plant.Id, "Blue pot");
+            var editor = await OpenNotes(window);
+            var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            draft.Text = "White pot";
+            File.Move(path, path + ".original");
+            if (offline)
+                Directory.CreateDirectory(path);
+            else
+                _ = new OrchidStore(path);
+
+            var save = VisibleButton(editor, "Save changes");
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            draft.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == Control.IsEffectivelyEnabledProperty && draft.IsEffectivelyEnabled)
+                    ready.TrySetResult();
+            };
+            Click(editor, save);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            editor.UpdateLayout();
+            var feedback = ControlAutomationPeer.CreatePeerForElement(draft)!.GetHelpText();
+            Assert.Contains(nextStep, feedback, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == feedback);
+            Assert.True(draft.IsFocused);
+            Assert.Equal("White pot", draft.Text);
+            Assert.Contains("Blue pot", ProfileText(window));
+
+            if (offline)
+                Directory.Delete(path);
+            else
+                File.Delete(path);
+            File.Move(path + ".original", path);
+            Assert.Equal("Blue pot", Assert.Single(store.List()).Notes);
+            save.Focus();
+            await SubmitEditor(editor);
+            Assert.Contains("White pot", ProfileText(window));
+            Assert.Equal("White pot", Assert.Single(store.List()).Notes);
+        }, "Vanda");
+
+    private static async Task<Window> OpenNotes(MainWindow window)
+    {
+        await WaitForFeedback(window, window.Show);
+        window.UpdateLayout();
+        Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+        Press(window, PhysicalKey.Enter);
+        Click(window, VisibleButton(window, "Edit notes"));
+        var editor = Assert.Single(window.OwnedWindows);
+        editor.UpdateLayout();
+        return editor;
+    }
+
+    private static IEnumerable<string?> ProfileText(MainWindow window) =>
+        window.FindControl<ScrollViewer>("Profile")!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
 
     private static Button VisibleButton(Window window, string label) =>
         Assert.Single(window.GetVisualDescendants().OfType<Button>(),
@@ -528,7 +748,7 @@ public sealed class CollectionWindowTests
             draft.Text = "  Vanda Blue  ";
             var save = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), b => b.Content is "Save changes");
             Assert.True(save.IsEffectivelyEnabled && save.IsEffectivelyVisible);
-            await SubmitRename(editor);
+            await SubmitEditor(editor);
 
             var list = window.FindControl<ListBox>("OrchidList")!;
             var renamed = saved[1] with { Name = "Vanda Blue" };
@@ -577,7 +797,7 @@ public sealed class CollectionWindowTests
 
             if (!offline)
                 draft.Text = "Vanda Blue";
-            await SubmitRename(editor);
+            await SubmitEditor(editor);
             var renamed = saved[1] with { Name = "Vanda Blue" };
             Assert.Equal([saved[0], renamed], list.Items.Cast<Orchid>());
             Assert.Equal([saved[0], renamed], new OrchidStore(path).List());
@@ -599,7 +819,7 @@ public sealed class CollectionWindowTests
             using var connection = new SqliteConnection(settings.ToString());
             connection.Open();
             using var transaction = connection.BeginTransaction();
-            var saving = SubmitRename(editor);
+            var saving = SubmitEditor(editor);
             Assert.False(draft.IsEffectivelyEnabled);
             Assert.Equal(plant, list.SelectedItem);
             editor.Close();
@@ -626,7 +846,7 @@ public sealed class CollectionWindowTests
         return editor;
     }
 
-    private static async Task SubmitRename(Window editor)
+    private static async Task SubmitEditor(Window editor)
     {
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         editor.Closed += (_, _) => closed.TrySetResult();

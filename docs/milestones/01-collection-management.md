@@ -21,7 +21,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-01 Rename a plant](#m1-01-rename-a-plant) | Done | — |
 | [M1-02 View a plant profile](#m1-02-view-a-plant-profile) | Done | M1-01 |
 | [M1-07 Search by name](#m1-07-search-by-name) | Done | — |
-| [M1-03 Keep notes](#m1-03-keep-notes) | Backlog | M1-02 |
+| [M1-03 Keep notes](#m1-03-keep-notes) | Done | M1-02 |
 | [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Backlog | M1-02 |
 | [M1-15 Record purchase price](#m1-15-record-purchase-price) | Backlog | M1-02 |
 | [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Backlog | M1-02 |
@@ -100,11 +100,11 @@ As a collector, I want to record a division once and see which plants came from 
 
 As a collector, I want to note distinguishing features such as “chip in the blue pot” so I can identify a plant later.
 
-- [ ] Existing and newly added plants can have no notes. Adding a plant still requires only its name.
-- [ ] Save multiline notes with accents and punctuation, reopen and verify they belong only to the selected ID.
-- [ ] Edit or clear the notes and reopen to verify the change. Cancelling an edit preserves the previous text.
+- [x] Existing and newly added plants can have no notes. Adding a plant still requires only its name.
+- [x] Save multiline notes with accents and punctuation, reopen and verify they belong only to the selected ID.
+- [x] Edit or clear the notes and reopen to verify the change. Cancelling an edit preserves the previous text.
 
-**Scope question:** Does the collector also want a permanent profile note for distinguishing features, separate from dated notes?
+**Scope (D15):** Keep one optional profile note, separate from dated history.
 
 ### M1-11 Remember who sold the plant
 
@@ -220,6 +220,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D12 | M1-05, M1-08 | Defer both location entry and filtering. Name search meets the current need; revisit location later if useful. |
 | D13 | M1-02 | Open a dedicated profile in the collection window with Back and Rename. Keep the existing list and rename editor so returning preserves context and both views use the same saved record. |
 | D14 | M1-07 | Filter the loaded plants as the collector types, without querying SQLite or changing order. Keep the search through Profile and Rename; return focus to Search if the renamed plant no longer matches. After a successful Add, clear only a search that would hide the new plant so the collector can see what was saved. |
+| D15 | M1-03, M1-12 | Keep one editable profile note for distinguishing features. A collector can identify a plant without reading through its dated history. |
 
 ## Session log
 
@@ -242,6 +243,16 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-01 / Save and retry | [Save checks](#rename-save-verification) passed. Debug and Release builds clean; 32 passed, 0 skipped in each (baseline 28). Format, local security and Linux Native AOT publish and smoke passed. No schema change (D03). | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-02 profile outcomes with the collector before moving it from Backlog to Ready. |
 | M1-02 / Plant profile | [Profile checks](#profile-verification) passed. Debug and Release builds clean; 42 passed, 0 skipped in each (baseline 32). Format and local security checks passed. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-07 search outcomes before moving it from Backlog to Ready. |
 | M1-07 / Search by name | [Search checks](#search-verification) passed. Debug and Release builds clean; 52 passed, 0 skipped in each (baseline 42). Format and local security passed using Semgrep 1.189.0 from a temporary environment after the local installation failed to launch. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-03 notes with the collector before moving it to Ready. |
+
+| M1-03 / Keep notes | [Notes checks](#notes-verification) passed. Added an optional profile note (D15) and transactional schema v1 upgrade (D03). Debug and Release builds clean; 69 passed, 0 skipped in each (baseline 52). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-11 “Bought from” outcomes before moving it to Ready. |
+
+### Notes verification
+
+- `OpeningCollectionAddsEmptyNotesWithoutReplacingPlants`: fresh and unversioned files stayed at version 0 → both upgraded to 1; duplicate names, nonconsecutive IDs, order and a subsequent add survived reopening. `FailedUpgradePreservesUnversionedCollection` passed on first run: a conflicting column left the original row and version intact. `NewerCollectionIsRejectedWithoutChanges`: version 99 opened → rejected unchanged.
+- `ReopeningPreservesMultilineNotesOnlyForTheSelectedId`: null instead of the accented multiline text (conditional reflection before the API existed) → passed unchanged, then with direct calls. `EditingOrClearingNotesPreservesOtherDetails` passed both cases on first run: the ID-based update already replaces the entire text, including with an empty string, independently of rename.
+- `ProfileShowsNotesOnlyForTheSelectedDuplicate`: name and ID alone → saved text or “No notes yet.” for the correct ID. `CancellingMultilineEditKeepsSavedNotes`: no Edit notes action → labelled multiline draft, Enter inserts a newline, Cancel/Escape restore focus without saving. Corrected the headless Escape key release to target the owner after the dialog closed.
+- `SavingNotesUpdatesTheProfileAndKeepsTheFilteredSelection`: no Save changes action, then inconsistent focus after saving → add, replace and clear passed with focus, filtered selection and reopened data intact. `PendingNotesCannotBeDismissedOrSubmittedTwice`: Save stayed enabled under a writer lock → controls and close blocked until completion. `FailedNotesSaveKeepsDraftAndSavedProfileUntilRetry`: unhandled SQLite error or stale “Saving…” → accessible guidance and successful retry after restoring the collection.
+- Linux/Xvfb Debug, disposable collections at 100% and 150%, light/dark, default and minimum sizes: compared profiles before/after upgrade, checked empty/blank Add, duplicate `Phalaenopsis 'Léa'` by Enter and button, keyboard and pointer edits, cancel, offline failure/retry, clearing, restarts, AT-SPI labels and scrolling. `LongNotesLeaveTheProfileIdClearOfTheScrollbar`: a long profile’s overlay scrollbar crossed the ID → a separate scrollbar kept the ID readable on rerun.
 
 ### Search verification
 

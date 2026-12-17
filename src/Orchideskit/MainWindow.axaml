@@ -45,15 +45,23 @@
         <Button Content="Rename" Click="StartRename" />
         <Button Content="Profile" Click="OpenProfile" IsVisible="{Binding !#Profile.IsVisible}" />
       </StackPanel>
+      <Button Content="Edit notes" Click="EditNotes" IsVisible="{Binding #Profile.IsVisible}" />
     </FlexPanel>
 
-    <ScrollViewer Grid.Row="1" x:Name="Profile" IsVisible="False"
+    <ScrollViewer Grid.Row="1" x:Name="Profile" IsVisible="False" AllowAutoHide="False"
                   DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="26" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Margin="0,8,0,0"
-                   Foreground="{DynamicResource SecondaryTextBrush}" />
-      </Grid>
+      <StackPanel Spacing="4">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
+          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="26" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Margin="0,8,0,0"
+                     Foreground="{DynamicResource SecondaryTextBrush}" />
+        </Grid>
+        <TextBlock Text="Notes" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Notes}" TextWrapping="Wrap"
+                   IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="No notes yet." Foreground="{DynamicResource SecondaryTextBrush}"
+                   IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+      </StackPanel>
     </ScrollViewer>
 
     <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding !#Profile.IsVisible}">

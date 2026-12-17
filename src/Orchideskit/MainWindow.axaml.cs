@@ -97,18 +97,33 @@ public partial class MainWindow : Window
         OrchidList.ContainerFromItem(plant)?.Focus();
     }
 
+    private async void EditNotes(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var editor = new NotesWindow { DataContext = plant, Store = _store };
+        await ShowEditor(editor, plant);
+        (sender as Button)?.Focus(NavigationMethod.Tab);
+    }
+
     private async void StartRename(object? sender, RoutedEventArgs e)
     {
         if (_store is null || OrchidList.SelectedItem is not Orchid plant)
             return;
 
         var editor = new RenameWindow { DataContext = plant, Store = _store };
-        var renamed = await editor.ShowDialog<Orchid?>(this);
-        if (renamed is not null)
+        await ShowEditor(editor, plant);
+    }
+
+    private async Task ShowEditor(Window editor, Orchid plant)
+    {
+        var updated = await editor.ShowDialog<Orchid?>(this);
+        if (updated is not null)
         {
-            _orchids[_orchids.IndexOf(plant)] = renamed;
-            RefreshResults(Profile.IsVisible ? renamed : null);
-            OrchidList.SelectedItem = renamed;
+            _orchids[_orchids.IndexOf(plant)] = updated;
+            RefreshResults(Profile.IsVisible ? updated : null);
+            OrchidList.SelectedItem = updated;
         }
         if (!Profile.IsVisible)
             FocusResult();

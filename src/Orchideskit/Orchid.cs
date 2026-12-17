@@ -1,6 +1,6 @@
 namespace Orchideskit;
 
-public sealed record Orchid(long Id, string Name)
+public sealed record Orchid(long Id, string Name, string Notes = "")
 {
     public bool MatchesName(string fragment) => Name.Contains(fragment, StringComparison.OrdinalIgnoreCase);
 

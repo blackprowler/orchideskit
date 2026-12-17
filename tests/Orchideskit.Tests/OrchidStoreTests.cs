@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Orchideskit.Tests;
@@ -9,6 +10,64 @@ public sealed class OrchidStoreTests : IDisposable
 
     [Fact]
     public void NewCollectionIsEmpty() => Assert.Empty(new OrchidStore(DatabasePath).List());
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OpeningCollectionAddsEmptyNotesWithoutReplacingPlants(bool upgrade)
+    {
+        if (upgrade)
+            ExecuteSql("""
+                CREATE TABLE orchids (
+                    id INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL CHECK (length(trim(name)) > 0)
+                );
+                INSERT INTO orchids VALUES (5, 'Vanda'), (17, 'Vanda');
+                """);
+
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(1L, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Léa");
+        Orchid[] expected = upgrade ? [added, new(17, "Vanda"), new(5, "Vanda")] : [added];
+        Assert.Equal(expected, new OrchidStore(DatabasePath).List());
+        Assert.Equal((long)expected.Length, ExecuteSql("SELECT count(*) FROM orchids WHERE notes = '';"));
+    }
+
+    [Fact]
+    public void FailedUpgradePreservesUnversionedCollection()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT, notes TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Original');
+            """);
+
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(0L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal("Original", ExecuteSql("SELECT notes FROM orchids WHERE id = 5 AND name = 'Vanda';"));
+    }
+
+    [Fact]
+    public void NewerCollectionIsRejectedWithoutChanges()
+    {
+        ExecuteSql("PRAGMA user_version = 99;");
+
+        Assert.Throws<IOException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(99L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM sqlite_schema;"));
+    }
+
+    private object? ExecuteSql(string sql)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = DatabasePath,
+            Pooling = false
+        }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteScalar();
+    }
 
     [Fact]
     public void ReopeningPreservesNamesAndListsNewestFirst()
@@ -30,6 +89,37 @@ public sealed class OrchidStoreTests : IDisposable
 
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(2, store.List().Count);
+    }
+
+    [Fact]
+    public void ReopeningPreservesMultilineNotesOnlyForTheSelectedId()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+        const string notes = "  Léa's pot — chipped!\n‘Bleu’ × 2.  ";
+
+        Assert.True(store.SaveNotes(older.Id, notes));
+
+        Assert.Equal([newer, older with { Notes = notes }], new OrchidStore(DatabasePath).List());
+    }
+
+    [Theory]
+    [InlineData("New pot")]
+    [InlineData("")]
+    public void EditingOrClearingNotesPreservesOtherDetails(string replacement)
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+        store.SaveNotes(older.Id, "Blue pot");
+        store.SaveNotes(newer.Id, "White pot");
+
+        Assert.True(store.SaveNotes(older.Id, replacement));
+        Assert.True(store.Rename(older.Id, "Vanda Blue"));
+
+        Assert.Equal([newer with { Notes = "White pot" }, older with { Name = "Vanda Blue", Notes = replacement }],
+            new OrchidStore(DatabasePath).List());
     }
 
     [Fact]
