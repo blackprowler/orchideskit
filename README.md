@@ -4,9 +4,11 @@ A desktop app for tracking a personal orchid collection on Windows 11 and Linux.
 
 ## Project plan
 
-[Milestone 1 — A usable orchid collection](docs/milestones/01-collection-management.md) tracks planned features, user stories, acceptance checks, decisions and session handoffs. Start there to pick up work or review progress.
+The [product roadmap](docs/milestones/README.md) covers collection management, the desktop experience, bloom photos, care management, distribution and locations.
 
-The [desktop design guide](docs/design/README.md) covers collection layout, accessible light and dark colors, typography, UI wording and the Orchinest artwork.
+[Milestone 1 — A usable orchid collection](docs/milestones/01-collection-management.md) tracks user stories, acceptance checks, decisions and session handoffs. Start there to pick up work or review progress.
+
+[Milestone 1.5 — Desktop experience](docs/milestones/01.5-desktop-experience.md) is planned between M1 and M2. The [desktop design guide](docs/design/README.md#desktop-direction) records the chosen workspace, the three visual references and the shared design rules.
 
 ## Develop
 

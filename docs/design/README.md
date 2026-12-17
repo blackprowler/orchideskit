@@ -6,6 +6,18 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 [App.axaml](../../src/Orchideskit/App.axaml) defines the Fluent palette, text and interaction brushes. [MainWindow.axaml](../../src/Orchideskit/MainWindow.axaml) shows how to use them. Reuse shared resources in new views and keep palette changes central.
 
+## Desktop direction
+
+**B — Workspace is the default for [M1.5](../milestones/01.5-desktop-experience.md).** Keep the collection in reach while the selected plant’s details, notes and timeline take priority. Use one profile editor rather than a row of field-specific commands. The workspace must also work in a narrow window and look finished without any photographs.
+
+| Reference | Role | Timing |
+| --- | --- | --- |
+| [B — Workspace](sketches/b-workspace.webp) | Everyday browsing, editing and history for one plant | M1.5, default |
+| [A — Table](sketches/a-native.webp) | Optional view for comparing details across plants | After M1.5, not yet scheduled |
+| [C — Gallery](sketches/c-gallery.webp) | Browse bloom photos and compare different flowerings | M2, alongside the workspace |
+
+[Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
+
 ## Collection layout
 
 - **Header:** a compact mark beside “My orchids”, with the count secondary. No banner. Use one prominent action for the current task; keep alternatives such as Cancel visually quieter.

@@ -1,5 +1,7 @@
 # Milestone 1 — A usable orchid collection
 
+[Product roadmap](README.md)
+
 **Goal:** A collector can tell identical-looking entries apart, correct and enrich their records, find a plant, retire it without losing it, and recover the collection from a local backup.
 
 **Starting point:** Add by name, list newest first, reopen the collection. Names can repeat; the ID identifies the plant. These are existing behaviors to preserve, not new stories.
@@ -10,7 +12,7 @@
 
 **Plant history:** Record dated events (M1-12). One division can create several plants, each linked to the same source event (M1-14). Adding an orchid by name never requires entering past history.
 
-**Not in this milestone:** Location tracking and filtering, photo attachments (deferred to Milestone 2), Google Photos integration, plant passports, breeding parentage and family trees, care schedules, reminders, permanent deletion, data exchange with other apps, sync and installers.
+**Not in this milestone:** The [M1.5 workspace redesign](01.5-desktop-experience.md), location tracking and filtering, photo attachments (deferred to Milestone 2), Google Photos integration, plant passports, breeding parentage and family trees, care schedules, reminders, permanent deletion, data exchange with other apps, sync and installers.
 
 ## Backlog
 
@@ -32,7 +34,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Backlog | — |
 | [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Backlog | M1-09 |
 
-**[Deferred stories](#deferred-stories)** retain their IDs and do not count toward M1 completion. Photos are planned for Milestone 2 (D06); recording and filtering by location have no target milestone (D12).
+**[Deferred stories](#deferred-stories)** retain their IDs and do not count toward M1 completion. Photos are planned for Milestone 2 (D06), and recording and filtering by location for Milestone 5 (D19).
 
 ## Working in short sessions
 
@@ -42,7 +44,9 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 
 **Done** means the collector can use the whole story, all its outcomes are verified, and the required build, tests, security checks and applicable [desktop](../../.agents/skills/desktop-smoke-test/SKILL.md) and [migration](../../.agents/skills/sqlite-schema-change/SKILL.md) checks passed. Link evidence or summarize it below. Missing checks stay visible; they are not a pass.
 
-**Milestone review:** When all in-scope stories are Done, demonstrate the following with disposable data and record the result in the session log:
+### Milestone review
+
+When all in-scope stories are Done, demonstrate the following with disposable data and record the result in the session log:
 
 1. Add two plants with the same name. Mark one as Hybrid and leave the other Unspecified. Find both by name, distinguish them by their profiles and rename the hybrid.
 2. Record one division of the hybrid that creates two new plants. Record a bloom on just one of them.
@@ -177,7 +181,7 @@ As a collector, I want to recover my saved collection without accidentally destr
 
 ### M1-05 Record location
 
-**Unscheduled (D12).** Needs M1-02.
+**Milestone 5, not required for M1 (D19).** Needs M1-02.
 
 As a collector, I want to record where a plant lives so I can find it in my home.
 
@@ -186,7 +190,7 @@ As a collector, I want to record where a plant lives so I can find it in my home
 
 ### M1-08 Filter by location
 
-**Unscheduled (D12).** Needs M1-05 and M1-07.
+**Milestone 5, not required for M1 (D19).** Needs M1-05 and M1-07.
 
 As a collector, I want to see the plants in one place so I can check that group together.
 
@@ -228,6 +232,9 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D16 | M1-11 | Suggest distinct seller names from current plant records, ignoring case. Store text on each plant, not a shared seller record, so reuse needs no registration and corrections affect only that plant. |
 | D17 | M1-15 | Store optional whole cents to avoid rounding and distinguish unknown from zero. Accept a comma or point as the decimal separator; reject negative prices and more than two fractional digits rather than rounding. |
 | D18 | M1-04 | Allow a year, month and year, or full date because the collector may remember only part of an older acquisition. Reject future dates at the supplied precision: this records something that already happened. |
+| D19 | Roadmap, M1-05, M1-08 | After M2 photos, prioritize M3 care management, then M4 distribution, then M5 locations. Name search meets the current need while care planning and independent installation take priority. This supersedes D12’s open timing, not the deferral from M1. |
+| D20 | M1 → M1.5 → M2 | Insert [M1.5 — Desktop experience](01.5-desktop-experience.md) after M1, before photos. Evaluate the complete M1 workflows and replace per-field dialogs with one editing experience before more features add controls. D13 remains the M1 profile design; preserve plant identity and search context in the redesign. |
+| D21 | Desktop views, M1-13 | Choose [B — Workspace](../design/README.md#desktop-direction) for everyday use because it keeps the list, profile and history together. It must work without photos. A is an optional table for comparing records after M1.5 (no target yet); C is the M2 gallery for comparing blooms (D06). |
 
 ## Session log
 
@@ -250,14 +257,14 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-01 / Save and retry | [Save checks](#rename-save-verification) passed. Debug and Release builds clean; 32 passed, 0 skipped in each (baseline 28). Format, local security and Linux Native AOT publish and smoke passed. No schema change (D03). | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-02 profile outcomes with the collector before moving it from Backlog to Ready. |
 | M1-02 / Plant profile | [Profile checks](#profile-verification) passed. Debug and Release builds clean; 42 passed, 0 skipped in each (baseline 32). Format and local security checks passed. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-07 search outcomes before moving it from Backlog to Ready. |
 | M1-07 / Search by name | [Search checks](#search-verification) passed. Debug and Release builds clean; 52 passed, 0 skipped in each (baseline 42). Format and local security passed using Semgrep 1.189.0 from a temporary environment after the local installation failed to launch. No storage change. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-03 notes with the collector before moving it to Ready. |
-
 | M1-03 / Keep notes | [Notes checks](#notes-verification) passed. Added an optional profile note (D15) and transactional schema v1 upgrade (D03). Debug and Release builds clean; 69 passed, 0 skipped in each (baseline 52). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-11 “Bought from” outcomes before moving it to Ready. |
-
 | M1-11 / Bought from | [Seller checks](#seller-verification) passed. Optional seller text with suggestions (D16), transactional schema v2 upgrade (D03). Debug and Release builds clean; 85 passed, 0 skipped in each (baseline 69). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-15 purchase price outcomes before moving it to Ready. |
-
 | M1-15 / Purchase price | [Price checks](#price-verification) passed. Optional EUR cents (D17), transactional schema v3 upgrade (D03). Debug and Release builds clean; 105 passed, 0 skipped in each (baseline 85). Format and local security passed with Semgrep 1.189.0 in a temporary environment. | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Split the division-specific check into M1-14: Add starts without a price, but divisions do not exist yet. Next: review M1-04, including future and partial dates. |
-
 | M1-04 / Acquisition date | [Date checks](#acquisition-date-verification) passed. Optional calendar date (D18), transactional schema v4 upgrade (D03). Debug and Release builds clean; 121 passed, 0 skipped in each (baseline 105). Format, Linux Native AOT publish and local security passed (temporary Semgrep 1.189.0 environment). | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Next: review M1-16 classification outcomes (D11) before moving it to Ready. |
+| Roadmap / Planning | Added the [product roadmap](README.md). Bloom photos remain planned for M2 (D06); later options are unsequenced, including location (D12). No story state or scope changes. | Ask which collector task should drive M3. Next M1 review remains M1-16. |
+| Roadmap / Priorities | Confirmed M3 care management, M4 distribution and M5 locations (D19). Assigned M1-05 and M1-08 to M5 without changing M1 scope or progress. | Next M1 review: M1-16. When refining M3, ask which care tasks and reminders the collector needs. |
+| Desktop sketches / Exploration | [Compare three static concepts](../design/sketches/index.html) with the same sample collection: [register](../design/sketches/a-native.webp), [workspace](../design/sketches/b-workspace.webp) and [gallery](../design/sketches/c-gallery.webp). Downloading only the HTML left all three images missing. Embedded them and verified switching, zoom and return offline in Chromium at desktop and phone widths. No app changes or milestone decisions. | Ask which view should open by default and how the collector would distinguish the two Vanda Blue plants. |
+| Desktop experience / Planning | Added M1.5 and recorded the roles of B, A and C (D20–D21). Planning only; no M1 story changes. | Next M1 review: M1-16 (D11). For M1.5, [review photo-free layouts and editing](01.5-desktop-experience.md#first-design-review) before writing implementation stories. |
 
 ### Acquisition date verification
 

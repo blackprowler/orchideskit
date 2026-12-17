@@ -1,0 +1,57 @@
+# Orchideskit roadmap
+
+Orchideskit helps a collector identify each orchid and remember what happened to it over time. The collection stays on the collector’s computer, on Windows 11 or Linux.
+
+## M1 — A usable orchid collection · In progress
+
+The collector can start with just the name on a tag, tell two plants with the same name apart and find either one again.
+
+- **Scope:** Name search, editable profiles, dated history, links between divisions and their source, archiving, local backup and recovery.
+- **Why first:** With more than 100 orchids and no personal numbering system, the collector needs to know which plant a record belongs to before building a history around it.
+- **Builds on:** The original app already saves each plant with its own ID, even when names repeat.
+
+The [M1 plan](01-collection-management.md) tracks story status, acceptance checks, decisions and session handoffs.
+
+## M1.5 — Desktop experience · Planned
+
+The collector can switch between plants, read a plant’s history and edit several details together without losing her place.
+
+- **Scope:** [B — Workspace](../design/sketches/b-workspace.webp) is the default. Combine sidebar navigation, a unified profile editor and a timeline. Establish reusable interaction and visual patterns for both themes and narrow windows.
+- **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
+- **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
+
+The [M1.5 plan](01.5-desktop-experience.md) describes the first design review. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+
+## M2 — Compare blooms over time · Photos planned, scope open
+
+The collector can look back at two flowerings of the same orchid and see which photos belong to each one.
+
+- **Scope:** Attach photos to a dated bloom, including after the event was recorded. Use [C — Gallery](../design/sketches/c-gallery.webp) to browse and compare flowerings alongside the default workspace. Recover the photos with the collection even if the original files are gone.
+- **Why next:** The collector already photographs blooms. Linking a photo to a specific flowering gives it context that a plant name alone cannot provide.
+- **Builds on:** The M1.5 workspace, M1’s [dated history](01-collection-management.md#m1-12-record-plant-history) and [backup and recovery](01-collection-management.md#m1-09-back-up-the-collection). Correcting a bloom’s date should not detach its photos.
+
+[The deferred photo story](01-collection-management.md#m1-13-keep-bloom-photos) retains its original ID, M1-13. Before expanding M2, ask whether attaching images downloaded from Google Photos is practical. Account integration is not assumed.
+
+## M3 — Care management · Planned
+
+The collector can see which orchids need attention next and record when the work is done.
+
+- **Scope:** Plan care tasks, such as repotting, and record their completion. Confirm which tasks the collector wants to track and whether any need reminders.
+- **Why next:** Once the collector can look back at a plant’s history, the next priority is using it to plan future care.
+- **Builds on:** M1’s [plant history](01-collection-management.md#m1-12-record-plant-history). Care planning should work without assigning plants to locations.
+
+## M4 — Distribution · Planned
+
+The collector can install and update Orchideskit on Windows 11 or Linux without developer tools or loss of collection data.
+
+- **Scope:** Installation and upgrades that preserve existing records, photos and care plans.
+- **Why next:** Once the app covers collection management and routine care, the collector should be able to set it up and keep it current independently.
+- **Builds on:** [Native builds](../../README.md#native-builds), data-preserving upgrades and local backup and recovery.
+
+## M5 — Locations · Planned
+
+The collector can find a physical plant and see which orchids share a spot, such as the east windowsill.
+
+- **Scope:** Record, change or clear a plant’s location. Combine a location filter with name search and find plants with no location recorded.
+- **Why later:** Name search meets the current need. Grouping by location comes after care management and distribution.
+- **Builds on:** M1 profiles and search. The deferred stories retain their IDs: [M1-05 Record location](01-collection-management.md#m1-05-record-location) and [M1-08 Filter by location](01-collection-management.md#m1-08-filter-by-location).
