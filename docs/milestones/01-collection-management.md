@@ -23,7 +23,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-07 Search by name](#m1-07-search-by-name) | Done | — |
 | [M1-03 Keep notes](#m1-03-keep-notes) | Done | M1-02 |
 | [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Done | M1-02 |
-| [M1-15 Record purchase price](#m1-15-record-purchase-price) | Backlog | M1-02 |
+| [M1-15 Record purchase price](#m1-15-record-purchase-price) | Done | M1-02 |
 | [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Backlog | M1-02 |
 | [M1-16 Classify a plant](#m1-16-classify-a-plant) | Backlog | M1-02 |
 | [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Backlog | — |
@@ -90,6 +90,7 @@ As a collector, I want to record what happened to an orchid and when, so I can l
 As a collector, I want to record a division once and see which plants came from it.
 
 - [ ] Divide one of two same-name orchids. Record the date on the selected source and create one new plant with a distinct ID, even if it keeps the same name. The source retains its ID and earlier history; the other orchid is unchanged.
+- [ ] Divide a plant with a recorded purchase price. Each new plant starts with no price, and the source keeps its original price (M1-15).
 - [ ] Create two new plants from a single division. Both have distinct IDs. The source shows one dated entry linking to both plants, and each new plant links back to that source and date.
 - [ ] Record a bloom on just one new plant. It appears only in that plant's history. Renaming or archiving any of the plants preserves both connections across restart, backup and recovery.
 - [ ] Cancelling or failing to save a multi-plant division leaves no partial event, plants or links.
@@ -119,11 +120,14 @@ As a collector, I want to remember which person or nursery sold me each orchid, 
 
 As a collector, I want to remember what I paid for an orchid in euros without having to classify how I acquired it.
 
-- [ ] Existing and newly added plants can have no recorded price. After restart, an unknown price remains distinct from an explicitly recorded €0.00.
-- [ ] Save different euro prices for two same-name plants. After restart, each profile shows the correct amount and currency, including cents.
-- [ ] Correct or clear one price without changing either plant's seller or the other plant's price. A new division does not inherit the source plant's purchase price.
+- [x] Existing and newly added plants can have no recorded price. After restart, an unknown price remains distinct from an explicitly recorded €0.00.
+- [x] Save different euro prices for two same-name plants. After restart, each profile shows the correct amount and currency, including cents.
+- [x] Correct or clear one price without changing either plant's seller or the other plant's price.
+- [x] Accept `12,50` and `12.50`. Reject negative amounts and extra decimal places without changing the saved price.
 
-**Scope (D09):** Record only the price paid for the plant. For purchases in other currencies, the collector enters the euro equivalent herself.
+**Division integration:** A new division does not inherit the source plant's purchase price. Verify this in [M1-14](#m1-14-link-plants-to-a-division) when the division workflow exists.
+
+**Scope (D09, D17):** Record only the price paid for the plant. For purchases in other currencies, the collector enters the euro equivalent herself.
 
 ### M1-04 Record acquisition date
 
@@ -223,6 +227,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D14 | M1-07 | Filter the loaded plants as the collector types, without querying SQLite or changing order. Keep the search through Profile and Rename; return focus to Search if the renamed plant no longer matches. After a successful Add, clear only a search that would hide the new plant so the collector can see what was saved. |
 | D15 | M1-03, M1-12 | Keep one editable profile note for distinguishing features. A collector can identify a plant without reading through its dated history. |
 | D16 | M1-11 | Suggest distinct seller names from current plant records, ignoring case. Store text on each plant, not a shared seller record, so reuse needs no registration and corrections affect only that plant. |
+| D17 | M1-15 | Store optional whole cents to avoid rounding and distinguish unknown from zero. Accept a comma or point as the decimal separator; reject negative prices and more than two fractional digits rather than rounding. |
 
 ## Session log
 
@@ -249,6 +254,18 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-03 / Keep notes | [Notes checks](#notes-verification) passed. Added an optional profile note (D15) and transactional schema v1 upgrade (D03). Debug and Release builds clean; 69 passed, 0 skipped in each (baseline 52). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-11 “Bought from” outcomes before moving it to Ready. |
 
 | M1-11 / Bought from | [Seller checks](#seller-verification) passed. Optional seller text with suggestions (D16), transactional schema v2 upgrade (D03). Debug and Release builds clean; 85 passed, 0 skipped in each (baseline 69). Format and local security checks passed. | Windows 11 runtime, separate text scaling and spoken feedback unverified. Next: review M1-15 purchase price outcomes before moving it to Ready. |
+
+| M1-15 / Purchase price | [Price checks](#price-verification) passed. Optional EUR cents (D17), transactional schema v3 upgrade (D03). Debug and Release builds clean; 105 passed, 0 skipped in each (baseline 85). Format and local security passed with Semgrep 1.189.0 in a temporary environment. | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Split the division-specific check into M1-14: Add starts without a price, but divisions do not exist yet. Next: review M1-04, including future and partial dates. |
+
+### Price verification
+
+- `AddingPricePreservesVersionTwoPlantsAndLeavesPricesUnknown`, `OpeningCollectionAddsEmptyNotesWithoutReplacingPlants` and `AddingSellerPreservesVersionOneNotesAndDuplicateIds`: fresh, unversioned, v1 and v2 files stopped at v2 → v3 with IDs, notes, sellers and order preserved after Add and reopen. Updated the two prior version assertions for the price column. `FailedPriceUpgradeRollsBackSellerAndVersion`: conflicting price column went undetected → failure rolled back seller and version changes.
+- `PurchasePricesStayWithTheirPlantAndDistinguishZeroFromUnknown`: null instead of 1250 cents before the API existed (conditional reflection) → 1250, zero and unknown persisted separately; passed unchanged, then with direct calls.
+- `ProfileShowsEuroPriceOrUnknownForEachDuplicateAfterReopening`: missing field → €12.05, €0.00 and “No price recorded” on the correct IDs. `CancellingPriceEditPreservesSavedAmountAndFocus`: missing Edit price → labelled, prefilled draft; Cancel and Escape preserved price and returned focus.
+- `SavingPriceUpdatesOnlyTheSelectedPlant` and `InvalidPriceKeepsDraftAndSavedPriceUntilCorrected`: missing Save changes → comma/point, correction, zero and clearing persisted without disturbing either seller, notes, selection or the other price. Negative, malformed, overprecise and overflowing amounts kept the draft and saved value until corrected.
+- `PendingPriceSaveCannotBeDismissedOrResubmitted`: Save stayed enabled under lock → disabled submission and close until completion. `FailedPriceSaveKeepsDraftAndSavedProfileUntilRetry`: SQLite error 14 or stale “Saving…” → accessible guidance, retained draft and successful retry.
+
+- All 20 price cases also passed with `LANG=de_DE.UTF-8`. Linux/Xvfb Debug, disposable data, 100% and 150%, light/dark, default and minimum sizes: compared v2 and upgraded profiles, checked blank Add, duplicate `Phalaenopsis 'Léa'` by Enter/button, long-name scrolling, keyboard/pointer edits, cancellation, invalid input and offline retry. Reopened #1 at €12.50 and #2 at €3.07, then again with #1 cleared and #2 at €0.00. AT-SPI exposed the EUR/ID label, validation and retry guidance; focus returned to Edit price.
 
 ### Seller verification
 

@@ -558,6 +558,128 @@ public sealed class CollectionWindowTests
             Assert.Contains("Léa", ProfileText(window));
         }, "Vanda");
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task CancellingPriceEditPreservesSavedAmountAndFocus(bool escape) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SavePurchasePrice(plant.Id, 1250);
+            var editor = await OpenPrice(window);
+            var input = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            Assert.True(input.IsFocused);
+            Assert.Equal("12.50", input.Text);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == plant.Name);
+            var label = ControlAutomationPeer.CreatePeerForElement(input)!.GetName();
+            Assert.Contains("Purchase price", label);
+            Assert.Contains("EUR", label);
+            Assert.Contains($"#{plant.Id}", label);
+            input.Text = "45";
+            if (escape)
+            {
+                editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            }
+            else
+                Click(editor, VisibleButton(editor, "Cancel"));
+            await Task.Yield();
+
+            Assert.Empty(window.OwnedWindows);
+            Assert.True(VisibleButton(window, "Edit price").IsFocused);
+            Assert.Contains("€12.50", ProfileText(window));
+            Assert.Equal(1250L, Assert.Single(new OrchidStore(path).List()).PurchasePriceCents);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(null, " 12,50 ", 1250L, "€12.50")]
+    [InlineData(0L, "12.05", 1205L, "€12.05")]
+    [InlineData(100L, "0", 0L, "€0.00")]
+    [InlineData(100L, "", null, "No price recorded")]
+    [InlineData(100L, "7,5", 750L, "€7.50")]
+    public Task SavingPriceUpdatesOnlyTheSelectedPlant(long? initial, string draft, long? expected, string display) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SaveSeller(plants[0].Id, "Maria");
+            store.SaveSeller(plants[1].Id, "Léa");
+            store.SaveNotes(plants[0].Id, "Blue pot");
+            store.SavePurchasePrice(plants[0].Id, initial);
+            store.SavePurchasePrice(plants[1].Id, 295);
+            var editor = await OpenPrice(window);
+            var input = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            if (initial is null)
+                Assert.True(string.IsNullOrEmpty(input.Text));
+            input.Text = draft;
+            Assert.True(VisibleButton(editor, "Save changes").IsDefault);
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+
+            Assert.Contains(display, ProfileText(window));
+            Assert.True(VisibleButton(window, "Edit price").IsFocused);
+            Click(window, VisibleButton(window, "Back"));
+            var updated = plants[0] with { Seller = "Maria", Notes = "Blue pot", PurchasePriceCents = expected };
+            Assert.Equal(updated, window.FindControl<ListBox>("OrchidList")!.SelectedItem);
+            Assert.Equal([updated, plants[1] with { Seller = "Léa", PurchasePriceCents = 295 }],
+                new OrchidStore(path).List());
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("12.500")]
+    [InlineData("1,234")]
+    [InlineData("1,2.3")]
+    [InlineData("free")]
+    [InlineData("92233720368547758.08")]
+    public Task InvalidPriceKeepsDraftAndSavedPriceUntilCorrected(string draft) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            store.SavePurchasePrice(Assert.Single(store.List()).Id, 550);
+            var editor = await OpenPrice(window);
+            var input = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+            input.Text = draft;
+            Click(editor, VisibleButton(editor, "Save changes"));
+            var feedback = ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText();
+            Assert.Contains("Enter", feedback);
+            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == feedback);
+            Assert.True(input.IsFocused);
+            Assert.Equal(draft, input.Text);
+            Assert.Contains("€5.50", ProfileText(window));
+            Assert.Equal(550L, Assert.Single(store.List()).PurchasePriceCents);
+            input.Text = "12";
+            await SubmitEditor(editor);
+            Assert.Contains("€12.00", ProfileText(window));
+            Assert.Equal(1200L, Assert.Single(store.List()).PurchasePriceCents);
+        }, "Vanda");
+
+    [Fact]
+    public Task PendingPriceSaveCannotBeDismissedOrResubmitted() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var editor = await OpenPrice(window);
+            editor.KeyTextInput("12,50");
+            var save = VisibleButton(editor, "Save changes");
+            var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+            using var connection = new SqliteConnection(settings.ToString());
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            var saving = SubmitEditor(editor);
+            Assert.False(save.IsEffectivelyEnabled);
+            editor.Close();
+            Assert.Same(editor, Assert.Single(window.OwnedWindows));
+            Assert.Contains("No price recorded", ProfileText(window));
+            transaction.Rollback();
+            await saving;
+            Assert.Contains("€12.50", ProfileText(window));
+        }, "Vanda");
+
+    private static Task<Window> OpenPrice(MainWindow window) => OpenProfileEditor(window, "Edit price");
+
     private static Task<Window> OpenSeller(MainWindow window) => OpenProfileEditor(window, "Edit seller");
 
     private static Task<Window> OpenNotes(MainWindow window) => OpenProfileEditor(window, "Edit notes");
@@ -573,6 +695,28 @@ public sealed class CollectionWindowTests
         editor.UpdateLayout();
         return editor;
     }
+
+    [Fact]
+    public Task ProfileShowsEuroPriceOrUnknownForEachDuplicateAfterReopening() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SavePurchasePrice(plants[0].Id, 1205);
+            store.SavePurchasePrice(plants[1].Id, 0);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            foreach (var (index, price) in new[] { (0, "€12.05"), (1, "€0.00"), (2, "No price recorded") })
+            {
+                Click(window, list.ContainerFromIndex(index)!);
+                Press(window, PhysicalKey.Enter);
+                AssertProfile(window, plants[index]);
+                Assert.Contains("Purchase price", ProfileText(window));
+                Assert.Equal([price], ProfileText(window).Where(t => t == "No price recorded" || t?.StartsWith('€') == true));
+                Click(window, VisibleButton(window, "Back"));
+            }
+        }, "Vanda", "Vanda", "Vanda");
 
     [Fact]
     public Task ProfileShowsTheSelectedPlantsSellerAfterReopening() =>
@@ -763,15 +907,23 @@ public sealed class CollectionWindowTests
     public Task FailedSellerSaveKeepsDraftAndSavedProfileUntilRetry(bool offline, string nextStep) =>
         CheckProfileRetry(offline, nextStep, OpenSeller, (store, id) => store.SaveSeller(id, "Blue pot"), plant => plant.Seller);
 
+    [Theory]
+    [InlineData(true, "try again")]
+    [InlineData(false, "reopen")]
+    public Task FailedPriceSaveKeepsDraftAndSavedProfileUntilRetry(bool offline, string nextStep) =>
+        CheckProfileRetry(offline, nextStep, OpenPrice, (store, id) => store.SavePurchasePrice(id, 500),
+            plant => $"€{plant.PurchasePriceText}", "€5.00", "12,50", "€12.50");
+
     private static Task CheckProfileRetry(bool offline, string nextStep, Func<MainWindow, Task<Window>> open,
-        Action<OrchidStore, long> seed, Func<Orchid, string> read) =>
+        Action<OrchidStore, long> seed, Func<Orchid, string> read,
+        string original = "Blue pot", string replacement = "White pot", string expected = "White pot") =>
         WithIsolatedCollection(async (window, path) =>
         {
             var store = new OrchidStore(path);
             seed(store, Assert.Single(store.List()).Id);
             var editor = await open(window);
             var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
-            draft.Text = "White pot";
+            draft.Text = replacement;
             File.Move(path, path + ".original");
             if (offline)
                 Directory.CreateDirectory(path);
@@ -793,19 +945,19 @@ public sealed class CollectionWindowTests
             Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
                 t => t.IsEffectivelyVisible && t.Text == feedback);
             Assert.True(draft.IsFocused);
-            Assert.Equal("White pot", draft.Text);
-            Assert.Contains("Blue pot", ProfileText(window));
+            Assert.Equal(replacement, draft.Text);
+            Assert.Contains(original, ProfileText(window));
 
             if (offline)
                 Directory.Delete(path);
             else
                 File.Delete(path);
             File.Move(path + ".original", path);
-            Assert.Equal("Blue pot", read(Assert.Single(store.List())));
+            Assert.Equal(original, read(Assert.Single(store.List())));
             save.Focus();
             await SubmitEditor(editor);
-            Assert.Contains("White pot", ProfileText(window));
-            Assert.Equal("White pot", read(Assert.Single(store.List())));
+            Assert.Contains(expected, ProfileText(window));
+            Assert.Equal(expected, read(Assert.Single(store.List())));
         }, "Vanda");
 
     private static IEnumerable<string?> ProfileText(MainWindow window) =>
