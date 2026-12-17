@@ -9,7 +9,51 @@ public sealed class OrchidStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
 
-    private const long CurrentVersion = 7;
+    private const long CurrentVersion = 8;
+
+    [Fact]
+    public void DivisionUpgradeKeepsVersionSevenPlantsAndEvents()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT DEFAULT '',
+                seller TEXT DEFAULT '', purchase_price_cents INTEGER, acquisition_date TEXT, classification INTEGER DEFAULT 0);
+            CREATE TABLE events (id INTEGER PRIMARY KEY, orchid_id INTEGER REFERENCES orchids(id), kind TEXT,
+                event_date TEXT, note TEXT, fertilizer TEXT);
+            CREATE TABLE archives (id INTEGER PRIMARY KEY, orchid_id INTEGER, reason TEXT, event_date TEXT,
+                note TEXT, recorded_on TEXT, restored_on TEXT);
+            INSERT INTO orchids (id, name) VALUES (5, 'Vanda'), (17, 'Vanda');
+            INSERT INTO events VALUES (9, 5, 'Division', '2023', 'Kept none', '');
+            PRAGMA user_version = 7;
+            """);
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Vanda");
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal([added, new(17, "Vanda"), new(5, "Vanda")], reopened.List());
+        var original = new HistoryEntry(9, "Division", "2023", "Kept none");
+        Assert.Equal(original, Assert.Single(reopened.History(5)));
+        var edited = original with { Note = "Kept one" };
+        Assert.Null(reopened.SaveEvent(17, edited, "Vanda"));
+        Assert.Equal(9L, reopened.SaveEvent(5, edited, "Vanda"));
+        var final = new OrchidStore(DatabasePath);
+        Assert.Equal(edited, Assert.Single(final.History(5)));
+        Assert.Equal(new DivisionOrigin(9, 5, "2023"), Assert.Single(final.List(), p => p.Origin is not null).Origin);
+    }
+
+    [Fact]
+    public void DivisionUpgradeRollsBackOnIndexConflict()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT);
+            CREATE INDEX division_children ON orchids(name);
+            INSERT INTO orchids VALUES (5, 'Vanda');
+            PRAGMA user_version = 7;
+            """);
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(7L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(2L, ExecuteSql("SELECT count(*) FROM pragma_table_info('orchids');"));
+        Assert.Equal("Vanda", ExecuteSql("SELECT name FROM orchids WHERE id = 5;"));
+    }
 
     [Fact]
     public void AddingHistoryPreservesVersionSixPlantsAndArchiveCycles()
@@ -457,14 +501,82 @@ public sealed class OrchidStoreTests : IDisposable
         Assert.Equal([other, plant], reopened.List());
         Assert.Equal(expected, reopened.History(plant.Id));
         Assert.Empty(reopened.History(other.Id));
+    }
 
-        static void CopyDatabase(string from, string to)
-        {
-            using var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = from, Pooling = false }.ToString());
-            using var destination = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = to, Pooling = false }.ToString());
-            source.Open();
-            source.BackupDatabase(destination);
-        }
+    private static void CopyDatabase(string from, string to)
+    {
+        using var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = from, Pooling = false }.ToString());
+        using var destination = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = to, Pooling = false }.ToString());
+        source.Open();
+        source.BackupDatabase(destination);
+    }
+
+    [Fact]
+    public void DivisionChildrenShareOneEventAcrossGenerationsAndRecovery()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var mother = store.Add("Vanda");
+        var other = store.Add("Vanda");
+        store.SavePurchasePrice(mother.Id, 1250);
+        var bloom = store.SaveEvent(mother.Id, new(null, "Bloom", "2020", "First"));
+        var division = new HistoryEntry(null, "Division", "2022", "Split");
+        var id = store.SaveEvent(mother.Id, division, "Vanda", " Vanda Blue ");
+        var plants = new OrchidStore(DatabasePath).List();
+        Assert.Equal(4, plants.Count);
+        Assert.Equal(4, plants.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(other, plants[2]);
+        Assert.Equal(mother with { PurchasePriceCents = 1250 }, plants[3]);
+        Assert.Empty(store.History(other.Id));
+        var origin = new DivisionOrigin(id!.Value, mother.Id, "2022");
+        Assert.Equal(new Orchid(plants[0].Id, "Vanda Blue", Origin: origin), plants[0]);
+        Assert.Equal(new Orchid(plants[1].Id, "Vanda", Origin: origin), plants[1]);
+        Assert.Empty(store.History(plants[1].Id));
+        var corrected = division with { EventId = id, Date = "2022-05" };
+        Assert.Equal(id, store.SaveEvent(mother.Id, corrected, "Later"));
+        Assert.Null(store.SaveEvent(mother.Id, corrected with { Kind = "Bloom" }));
+        var child = plants[0];
+        var childBloom = store.SaveEvent(child.Id, new(null, "Bloom", "2023", "Blue"));
+        var next = store.SaveEvent(child.Id, new(null, "Division", null, ""), "Third generation");
+        store.Rename(mother.Id, "Mother");
+        store.Archive(child.Id, "Sold", "2024", "");
+        var backup = Path.Combine(_directory.FullName, "backup.db");
+        var recovered = Path.Combine(_directory.FullName, "recovered.db");
+        CopyDatabase(DatabasePath, backup);
+        CopyDatabase(backup, recovered);
+        var restored = new OrchidStore(recovered);
+        var all = restored.ListAll();
+        Assert.Equal(6, all.Count);
+        Assert.Equal(new DivisionOrigin(next!.Value, child.Id, null), all[0].Origin);
+        Assert.All(all.Skip(1).Take(3), p => Assert.Equal(origin with { Date = "2022-05" }, p.Origin));
+        Assert.Equal("Mother", all[^1].Name);
+        Assert.NotNull(all[2].Archive);
+        Assert.Equal([corrected, new(bloom, "Bloom", "2020", "First")], restored.History(mother.Id));
+        Assert.Contains(new HistoryEntry(childBloom, "Bloom", "2023", "Blue"), restored.History(child.Id));
+        Assert.Empty(restored.History(plants[1].Id));
+    }
+
+    [Fact]
+    public void DivisionChildrenRollbackIfSecondInsertFails()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var mother = store.Add("Vanda");
+        ExecuteSql("""
+            CREATE TRIGGER reject_child BEFORE INSERT ON orchids WHEN NEW.name = 'Second'
+            BEGIN SELECT RAISE(ABORT, 'Failed'); END;
+            """);
+        var draft = new HistoryEntry(null, "Division", null, "");
+        Assert.Throws<SqliteException>(() => store.SaveEvent(mother.Id, draft, "First", "Second"));
+        Assert.Empty(store.History(mother.Id));
+        Assert.Equal(mother, Assert.Single(store.List()));
+        Assert.Throws<ArgumentException>(() => store.SaveEvent(mother.Id, draft with { Kind = "Bloom" }, "First"));
+        Assert.Throws<ArgumentException>(() => store.SaveEvent(mother.Id, draft, "First", " "));
+        Assert.Empty(store.History(mother.Id));
+
+        var original = draft with { EventId = store.SaveEvent(mother.Id, draft) };
+        Assert.Throws<SqliteException>(() => store.SaveEvent(mother.Id, original with { Date = "2022" }, "First", "Second"));
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal(original, Assert.Single(reopened.History(mother.Id)));
+        Assert.Equal(mother, Assert.Single(reopened.List()));
     }
 
     [Fact]

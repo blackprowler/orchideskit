@@ -8,6 +8,8 @@ namespace Orchideskit;
 public partial class HistoryWindow : Window
 {
     public required OrchidStore Store { get; init; }
+    public required IReadOnlyList<Orchid> Plants { get; set; }
+    private bool _refreshingPlants;
 
     public HistoryWindow() => InitializeComponent();
 
@@ -53,12 +55,48 @@ public partial class HistoryWindow : Window
     private async void OpenEditor(object? sender, RoutedEventArgs e)
     {
         var entry = sender == Edit ? Entries.SelectedItem as HistoryEntry : null;
-        var editor = new EventWindow { DataContext = DataContext, Original = entry, Store = Store };
+        var editor = new EventWindow
+        {
+            DataContext = DataContext,
+            Original = entry,
+            Store = Store,
+            HasChildren = entry?.EventId is long id && Plants.Any(p => p.Origin?.EventId == id)
+        };
         var savedId = await editor.ShowDialog<long?>(this);
-        if (savedId is not null)
-            await RefreshHistory(savedId);
-        else
+        if (savedId is null)
+        {
             (sender as Button)?.Focus(NavigationMethod.Tab);
+            return;
+        }
+        if (editor.SavedDivision)
+        {
+            _refreshingPlants = true;
+            Entries.ItemsSource = null;
+            Add.IsEnabled = false;
+            Message.Text = "Updating plants…";
+            try
+            {
+                Plants = await Task.Run(Store.ListAll);
+            }
+            catch (DbException)
+            {
+                Message.Text = "Division saved. Reopen the collection to see the updated plants.";
+                CloseHistory.Focus(NavigationMethod.Tab);
+                return;
+            }
+            finally
+            {
+                _refreshingPlants = false;
+            }
+        }
+        await RefreshHistory(savedId);
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_refreshingPlants)
+            e.Cancel = true;
     }
 
     private void Dismiss(object? sender, RoutedEventArgs e) => Close();

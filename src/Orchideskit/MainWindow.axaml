@@ -72,6 +72,7 @@
           <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Margin="0,8,0,0"
                      Foreground="{DynamicResource SecondaryTextBrush}" />
         </Grid>
+        <StackPanel x:Name="DivisionLinks" Spacing="4" />
         <StackPanel Spacing="4" Margin="0,0,0,8" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">
           <TextBlock Text="Archive reason" FontWeight="SemiBold" />
           <TextBlock Text="{Binding Archive.Reason}" />

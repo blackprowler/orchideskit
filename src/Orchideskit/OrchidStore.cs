@@ -21,7 +21,7 @@ public sealed class OrchidStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
-        if (version is < 0 or > 7)
+        if (version is < 0 or > 8)
             throw new IOException($"Unsupported collection version: {version}.");
 
         if (version == 0)
@@ -102,6 +102,15 @@ public sealed class OrchidStore
                 );
                 CREATE INDEX plant_events ON events(orchid_id, event_date);
                 PRAGMA user_version = 7;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 8)
+        {
+            command.CommandText = """
+                ALTER TABLE orchids ADD COLUMN division_id INTEGER REFERENCES events(id);
+                CREATE INDEX division_children ON orchids(division_id) WHERE division_id IS NOT NULL;
+                PRAGMA user_version = 8;
                 """;
             command.ExecuteNonQuery();
         }
@@ -189,21 +198,28 @@ public sealed class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
-    public long? SaveEvent(long orchidId, HistoryEntry entry)
+    public long? SaveEvent(long orchidId, HistoryEntry entry, params string[] childNames)
     {
+        if (childNames.Length > 0 && entry.Kind != "Division")
+            throw new ArgumentException("Only divisions can create child plants.", nameof(childNames));
+        var names = childNames.Select(Orchid.NormalizeName).ToArray();
         if (!entry.IsValid(DateOnly.FromDateTime(DateTime.Today)))
             throw new ArgumentException("Invalid event details or date.", nameof(entry));
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = entry.EventId is null ? """
             INSERT INTO events (orchid_id, kind, event_date, note, fertilizer)
             SELECT id, $kind, $date, $note, $fertilizer FROM orchids WHERE id = $orchid
             RETURNING id;
             """ : """
             UPDATE events SET kind = $kind, event_date = $date, note = $note, fertilizer = $fertilizer
-            WHERE id = $event AND orchid_id = $orchid RETURNING id;
+            WHERE id = $event AND orchid_id = $orchid
+              AND ($kind = 'Division' OR NOT EXISTS (SELECT 1 FROM orchids WHERE division_id = $event))
+            RETURNING id;
             """;
         if (entry.EventId is long eventId)
             command.Parameters.AddWithValue("$event", eventId);
@@ -212,7 +228,21 @@ public sealed class OrchidStore
         command.Parameters.AddWithValue("$date", (object?)entry.Date ?? DBNull.Value);
         command.Parameters.AddWithValue("$note", entry.Note);
         command.Parameters.AddWithValue("$fertilizer", entry.Fertilizer);
-        return (long?)command.ExecuteScalar();
+        if (command.ExecuteScalar() is not long savedId)
+            return null;
+
+        command.Parameters.Clear();
+        command.CommandText = "INSERT INTO orchids (name, division_id) VALUES ($name, $division);";
+        command.Parameters.AddWithValue("$division", savedId);
+        var childName = command.Parameters.Add("$name", SqliteType.Text);
+        foreach (var name in names)
+        {
+            childName.Value = name;
+            if (command.ExecuteNonQuery() != 1)
+                return null;
+        }
+        transaction.Commit();
+        return savedId;
     }
 
     public IReadOnlyList<HistoryEntry> History(long orchidId)
@@ -286,8 +316,10 @@ public sealed class OrchidStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT orchids.id, name, notes, seller, purchase_price_cents, acquisition_date, classification,
-                   reason, event_date, note
-            FROM orchids LEFT JOIN archives ON orchids.id = orchid_id AND restored_on IS NULL
+                   archives.reason, archives.event_date, archives.note,
+                   events.id, events.orchid_id, events.event_date
+            FROM orchids LEFT JOIN archives ON orchids.id = archives.orchid_id AND restored_on IS NULL
+            LEFT JOIN events ON events.id = orchids.division_id
             ORDER BY orchids.id DESC;
             """;
         using var reader = command.ExecuteReader();
@@ -297,7 +329,9 @@ public sealed class OrchidStore
                 reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetInt64(4),
                 reader.IsDBNull(5) ? null : reader.GetString(5), (Classification)reader.GetInt32(6),
                 reader.IsDBNull(7) ? null : new ArchiveEntry(reader.GetString(7),
-                    reader.IsDBNull(8) ? null : reader.GetString(8), reader.GetString(9))));
+                    reader.IsDBNull(8) ? null : reader.GetString(8), reader.GetString(9)),
+                reader.IsDBNull(10) ? null : new DivisionOrigin(reader.GetInt64(10), reader.GetInt64(11),
+                    reader.IsDBNull(12) ? null : reader.GetString(12))));
 
         return orchids;
     }

@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 
 namespace Orchideskit;
 
@@ -84,10 +85,55 @@ public partial class MainWindow : Window
 
     private void OpenProfile(object? sender, RoutedEventArgs e)
     {
+        if (OrchidList.SelectedItem is not Orchid plant)
+            return;
+        ShowDivisions(plant);
         ArchiveAction.Content = _showArchive ? "Restore orchid" : "Archive orchid";
         Profile.IsVisible = true;
         Profile.ScrollToHome();
         Back.Focus(NavigationMethod.Tab);
+    }
+
+    private void ShowDivisions(Orchid plant)
+    {
+        DivisionLinks.Children.Clear();
+        if (plant.Origin is { } origin)
+        {
+            AddDivisionDate(origin);
+            AddLink("Mother", _orchids.Single(p => p.Id == origin.MotherId));
+        }
+        var divisions = _orchids.Where(p => p.Origin?.MotherId == plant.Id)
+            .GroupBy(p => p.Origin!).OrderByDescending(group => group.Key.Date, StringComparer.Ordinal);
+        foreach (var division in divisions)
+        {
+            AddDivisionDate(division.Key);
+            foreach (var child in division)
+                AddLink("Child", child);
+        }
+    }
+
+    private void AddDivisionDate(DivisionOrigin origin) => DivisionLinks.Children.Add(new TextBlock
+    {
+        Text = $"Division · {Orchid.FormatDate(origin.Date) ?? "Date unknown"}",
+        FontWeight = FontWeight.SemiBold,
+        TextWrapping = TextWrapping.Wrap
+    });
+
+    private void AddLink(string role, Orchid relative)
+    {
+        var label = $"{role}: {relative.Name} #{relative.Id}" + (relative.Archive is null ? "" : " (archived)");
+        var link = new Button { Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap } };
+        AutomationProperties.SetName(link, label);
+        link.Click += (sender, e) =>
+        {
+            if (_showArchive != (relative.Archive is not null))
+                SwitchCollection(sender, e);
+            else if (!relative.MatchesName(SearchInput.Text ?? ""))
+                SearchInput.Clear();
+            OrchidList.SelectedItem = relative;
+            OpenProfile(sender, e);
+        };
+        DivisionLinks.Children.Add(link);
     }
 
     private void BackToCollection(object? sender, RoutedEventArgs e)
@@ -161,8 +207,17 @@ public partial class MainWindow : Window
         if (_store is null || OrchidList.SelectedItem is not Orchid plant)
             return;
 
-        var history = new HistoryWindow { DataContext = plant, Store = _store };
+        var history = new HistoryWindow { DataContext = plant, Store = _store, Plants = _orchids };
         await history.ShowDialog(this);
+        if (history.Plants != _orchids)
+        {
+            _orchids.Clear();
+            _orchids.AddRange(history.Plants);
+            var updated = _orchids.Single(p => p.Id == plant.Id);
+            RefreshResults(updated);
+            OrchidList.SelectedItem = updated;
+            ShowDivisions(updated);
+        }
         (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 

@@ -1274,6 +1274,100 @@ public sealed class CollectionWindowTests
         }, "Vanda");
 
     [Fact]
+    public Task DivisionLinksNavigateByIdThroughArchivedGenerations() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var mother = store.List()[0];
+            store.SaveEvent(mother.Id, new(null, "Division", "2022-05", ""), "Vanda", "Vanda");
+            var child = store.List()[0];
+            var sibling = store.List()[1];
+            store.SaveEvent(child.Id, new(null, "Division", null, ""), "Léa");
+            var grandchild = store.List()[0];
+            store.Rename(mother.Id, "Blue");
+            store.Archive(child.Id, "Sold", "2024", "");
+            await WaitForFeedback(window, window.Show);
+            window.FindControl<TextBox>("SearchInput")!.Text = "Léa";
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            Button Link(string label) => Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && ControlAutomationPeer.CreatePeerForElement(b)!.GetName() == label);
+            Assert.Contains("Division · Date unknown", ProfileText(window));
+            Click(window, Link($"Mother: Vanda #{child.Id} (archived)"));
+            AssertProfile(window, child);
+            Assert.True(VisibleButton(window, "Restore orchid").IsVisible);
+            Assert.Contains("Division · May 2022", ProfileText(window));
+            Link($"Child: Léa #{grandchild.Id}");
+            Link($"Mother: Blue #{mother.Id}").Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+            AssertProfile(window, mother with { Name = "Blue" });
+            Assert.Single(ProfileText(window), label => label == "Division · May 2022");
+            Link($"Child: Vanda #{child.Id} (archived)");
+            Click(window, Link($"Child: Vanda #{sibling.Id}"));
+            AssertProfile(window, sibling);
+            Click(window, VisibleButton(window, "Back"));
+            Assert.Equal(sibling, list.SelectedItem);
+        }, "Vanda", "Vanda");
+
+    [Fact]
+    public Task DivisionEditorCreatesOnlySavedChildrenAndAppendsOnEdit() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var mother = store.List()[0];
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            Window StartDivision()
+            {
+                var draft = OpenEvent(history, VisibleButton(history, "Add event"));
+                draft.FindControl<ComboBox>("Kind")!.SelectedItem = "Division";
+                draft.UpdateLayout();
+                Click(draft, VisibleButton(draft, "Add child"));
+                Click(draft, VisibleButton(draft, "Add child"));
+                return draft;
+            }
+            var editor = StartDivision();
+            editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            await Task.Yield();
+            Assert.Empty(history.OwnedWindows);
+            Assert.Empty(store.History(mother.Id));
+            Assert.Equal(2, store.List().Count);
+
+            editor = StartDivision();
+            var fields = editor.FindControl<StackPanel>("ChildNames")!.GetVisualDescendants().OfType<TextBox>().ToArray();
+            Assert.Equal(["Vanda", "Vanda"], fields.Select(f => f.Text));
+            fields[1].Text = " ";
+            Click(editor, VisibleButton(editor, "Save changes"));
+            Assert.True(fields[1].IsFocused);
+            Assert.Empty(store.History(mother.Id));
+            fields[1].Text = "Léa";
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            var saved = Assert.IsType<HistoryEntry>(Assert.Single(list.Items));
+            Assert.Equal(4, store.List().Count);
+            Assert.Equal("Léa", store.List()[0].Name);
+            editor = OpenEvent(history, VisibleButton(history, "Edit event"));
+            Assert.False(editor.FindControl<ComboBox>("Kind")!.IsEffectivelyEnabled);
+            editor.FindControl<TextBox>("DateInput")!.Text = "2022";
+            Click(editor, VisibleButton(editor, "Add child"));
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedHistory(history);
+            Click(history, VisibleButton(history, "Close"));
+            await Task.Yield();
+            AssertProfile(window, mother);
+            Assert.Contains("Division · 2022", ProfileText(window));
+            Click(window, VisibleButton(window, "Back"));
+            var plants = window.FindControl<ListBox>("OrchidList")!.Items.Cast<Orchid>().ToArray();
+            Assert.Equal(5, plants.Length);
+            Assert.Equal(store.List(), plants);
+            Assert.All(plants.Take(3), p => Assert.Equal(new DivisionOrigin(saved.EventId!.Value, mother.Id, "2022"), p.Origin));
+        }, "Vanda", "Vanda");
+
+    [Fact]
     public Task SavingEventSelectsTheCommittedEntryAfterAddAndCorrection() =>
         WithIsolatedCollection(async (window, path) =>
         {

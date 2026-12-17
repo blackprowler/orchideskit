@@ -30,6 +30,12 @@
           <TextBlock x:Name="FertilizerLabel" Text="Fertilizer used (optional)" FontWeight="SemiBold" />
           <TextBox x:Name="FertilizerInput" AutomationProperties.LabeledBy="{Binding #FertilizerLabel}" />
         </StackPanel>
+        <StackPanel x:Name="DivisionFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
+          <TextBlock Text="New child plants (optional)" FontWeight="SemiBold" />
+          <TextBlock Text="Add only new plants. Each gets its own ID when you save." TextWrapping="Wrap" />
+          <StackPanel x:Name="ChildNames" Spacing="4" />
+          <Button x:Name="AddChildButton" Content="Add child" Click="AddChild" />
+        </StackPanel>
         <TextBlock x:Name="NoteLabel" Text="Note (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
         <TextBox x:Name="NoteInput" AutomationProperties.LabeledBy="{Binding #NoteLabel}"
                  AcceptsReturn="True" TextWrapping="Wrap" Height="84" />

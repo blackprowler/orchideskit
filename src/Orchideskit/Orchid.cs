@@ -26,9 +26,12 @@ public sealed record ArchiveEntry(string Reason, string? Date, string Note)
     public static IReadOnlyList<string> Reasons { get; } = ["Died", "Sold", "Given away", "Other"];
 }
 
+public sealed record DivisionOrigin(long EventId, long MotherId, string? Date);
+
 public sealed record Orchid(long Id, string Name, string Notes = "", string Seller = "",
     long? PurchasePriceCents = null, string? AcquisitionDate = null,
-    Classification Classification = Classification.Unspecified, ArchiveEntry? Archive = null)
+    Classification Classification = Classification.Unspecified, ArchiveEntry? Archive = null,
+    DivisionOrigin? Origin = null)
 {
     public string? PurchasePriceText => (PurchasePriceCents / 100m)?.ToString("F2", CultureInfo.InvariantCulture);
 

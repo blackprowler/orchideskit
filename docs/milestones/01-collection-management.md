@@ -30,7 +30,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-16 Classify a plant](#m1-16-classify-a-plant) | Done | M1-02 |
 | [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Done | — |
 | [M1-12 Record plant history](#m1-12-record-plant-history) | Done | M1-02 |
-| [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Backlog | M1-12 |
+| [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Done | M1-12 |
 | [M1-09 Back up the collection](#m1-09-back-up-the-collection) | Backlog | — |
 | [M1-10 Recover from a backup](#m1-10-recover-from-a-backup) | Backlog | M1-09 |
 
@@ -96,13 +96,12 @@ As a collector, I want to record what happened to an orchid and when, so I can l
 
 As a collector, I want to record a division once and see which plants came from it.
 
-- [ ] Divide one of two same-name orchids. Record the date on the selected source and create one new plant with a distinct ID, even if it keeps the same name. The source retains its ID and earlier history; the other orchid is unchanged.
-- [ ] Divide a plant with a recorded purchase price. Each new plant starts with no price, and the source keeps its original price (M1-15).
-- [ ] Create two new plants from a single division. Both have distinct IDs. The source shows one dated entry linking to both plants, and each new plant links back to that source and date.
-- [ ] Record a bloom on just one new plant. It appears only in that plant's history. Renaming or archiving any of the plants preserves both connections across restart, backup and recovery.
-- [ ] Cancelling or failing to save a multi-plant division leaves no partial event, plants or links.
-
-**Refine before starting:** Can the collector record just the event if no new plant stays in the collection?
+- [x] Divide one of two same-name orchids. Record the date on the selected source and create one new plant with a distinct ID, even if it keeps the same name. The source retains its ID and earlier history; the other orchid is unchanged.
+- [x] Divide a plant with a recorded purchase price. Each new plant starts with no price, and the source keeps its original price (M1-15).
+- [x] Create two new plants from a single division. Both have distinct IDs. The source shows one dated entry linking to both plants, and each new plant links back to that source and date.
+- [x] Record a bloom on just one new plant. It appears only in that plant's history. Renaming or archiving any of the plants preserves both connections across restart, backup and recovery.
+- [x] Cancelling or failing to save a multi-plant division leaves no partial event, plants or links.
+- [x] Allow zero children and append new children when editing an existing division. Navigate between mother and child profiles across generations (D24).
 
 ### M1-03 Keep notes
 
@@ -132,7 +131,7 @@ As a collector, I want to remember what I paid for an orchid in euros without ha
 - [x] Correct or clear one price without changing either plant's seller or the other plant's price.
 - [x] Accept `12,50` and `12.50`. Reject negative amounts and extra decimal places without changing the saved price.
 
-**Division integration:** A new division does not inherit the source plant's purchase price. Verify this in [M1-14](#m1-14-link-plants-to-a-division) when the division workflow exists.
+**Division integration:** A new division does not inherit the source plant's purchase price. Verified in [M1-14](#division-verification).
 
 **Scope (D09, D17):** Record only the price paid for the plant. For purchases in other currencies, the collector enters the euro equivalent herself.
 
@@ -241,6 +240,7 @@ Record choices that affect future stories: ID, affected stories, decision and re
 | D21 | Desktop views, M1-13 | Choose [B — Workspace](../design/README.md#desktop-direction) for everyday use because it keeps the list, profile and history together. It must work without photos. A is an optional table for comparing records after M1.5 (no target yet); C is the M2 gallery for comparing blooms (D06). |
 | D22 | M1-06, M1-12 | Archive as Died, Sold, Given away or Other. Date and note are optional because a collector may not know when a plant left or why it died. Accept partial dates as for acquisitions (D18). Keep each archive and restoration for later history without double entry; do not infer an unknown event date from the recording date. |
 | D23 | M1-12 | Record Bloom, Repotting, Division, General note and Fertilizing, including what was applied. Keep optional notes and accept full, month, year or unknown dates as for acquisitions (D18). Show only known parts, newest first, unknown dates last. This lets the collector record older events without guessing. |
+| D24 | M1-14 | A division records vegetative propagation, not breeding. Link each new child to one division, deriving its mother and date from that event. Allow zero or multiple children and later additions. Default to the mother's name. Show links both ways across generations; defer a graphical tree. |
 
 ## Session log
 
@@ -274,6 +274,17 @@ Append one short entry per working session. Use a PR or test name when available
 | M1-16 / Classify a plant | [Classification checks](#classification-verification) passed. Profile → Classify (D11), transactional schema v5 upgrade (D03). Debug and Release builds clean; 136 passed, 0 skipped in each (baseline 121). Format, Linux Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Next: review M1-06 archive reasons, including how death relates to M1-12, before moving it to Ready. |
 | M1-06 / Archive and restore | [Archive checks](#archive-verification). Profile → Archive orchid; Archive → Profile → Restore orchid. Transactional schema v6 (D03, D22). Debug and Release builds clean; 158 passed, 0 skipped in each (baseline 136). Format, Linux Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-12 event types and date handling before moving it to Ready. |
 | M1-12 / Plant history | [History checks](#history-verification). Profile → History → Add event or Edit event. Schema v7 (D03, D22–D23). Debug and Release builds clean; 180 passed, 0 skipped in each (baseline 158). Format, linux-x64 Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-14, including how to link plants to a division already recorded in history. Repeat history recovery through the app in M1-09/M1-10. |
+| M1-14 / Mother and child plants | [Division checks](#division-verification). Profile → History → Add or edit a Division → Add child. Transactional schema v8 (D03, D24). Debug and Release builds clean; 186 passed, 0 skipped in each (baseline 180). Format, Linux Native AOT publish and smoke, local security passed (temporary Semgrep 1.189.0 environment). | Next: review M1-09 local backup outcomes. Repeat division recovery through the app in M1-09/M1-10. |
+
+### Division verification
+
+- `DivisionUpgradeKeepsVersionSevenPlantsAndEvents` and `DivisionUpgradeRollsBackOnIndexConflict`: red at version 7 and no exception; green after transactional v8. Reopening retains earlier records and permits adding a first child to an old event. An index conflict rolls back the column too.
+- `DivisionChildrenShareOneEventAcrossGenerationsAndRecovery` and `DivisionChildrenRollbackIfSecondInsertFails`: red at two plants instead of four and no second-insert error. Green with one transaction for event and children. Checked independent history, price, rename, archive, date correction, generations, SQLite backup/recovery and rollback on both add and edit. Linked events cannot change type: doing so would turn a child's origin into an unrelated event.
+- `DivisionEditorCreatesOnlySavedChildrenAndAppendsOnEdit`: red without Add child; green for default names, cancellation, invalid input, append and list refresh. Escape closes on key-down, so the test checks dismissal rather than sending key-up to a disposed window.
+- `DivisionLinksNavigateByIdThroughArchivedGenerations` and the editor's refresh assertion: red without dated links; green for keyboard and pointer navigation, same-name plants distinguished by ID, archived relatives, filtered lists and one heading per division.
+- Linux Native AOT under Xvfb, light 1×: blank rejection, duplicates, restart, 27-row collection, long accented child name and ID at 620×500 and 380×300. Followed Mother, edited the existing division, rejected an empty child, forced an insert failure with a disposable SQLite trigger, verified the draft remained and count stayed 27. Removed trigger, retried and reopened: child #28 linked to mother #1 with the same month.
+
+- Debug Linux/Xvfb: light 1× pointer and dark 1.5× keyboard, including minimum sizes. Verified duplicate Léa entries, two children, append, multi-generation navigation, cancellation and restart. Windows 11, physical window-manager focus, independent text scaling and spoken feedback unverified.
 
 ### History verification
 
