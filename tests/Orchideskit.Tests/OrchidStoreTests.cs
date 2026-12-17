@@ -9,6 +9,8 @@ public sealed class OrchidStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
 
+    private const long CurrentVersion = 5;
+
     [Fact]
     public void NewCollectionIsEmpty() => Assert.Empty(new OrchidStore(DatabasePath).List());
 
@@ -27,7 +29,7 @@ public sealed class OrchidStoreTests : IDisposable
                 """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Léa");
         Orchid[] expected = upgrade ? [added, new(17, "Vanda"), new(5, "Vanda")] : [added];
         Assert.Equal(expected, new OrchidStore(DatabasePath).List());
@@ -49,7 +51,7 @@ public sealed class OrchidStoreTests : IDisposable
             """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Cattleya");
         Assert.Equal([added, new(17, "Vanda", "Léa"), new(5, "Vanda", "Blue pot")],
             new OrchidStore(DatabasePath).List());
@@ -71,7 +73,7 @@ public sealed class OrchidStoreTests : IDisposable
             """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Vanda");
         Assert.Equal([added, new(17, "Vanda", "", "Léa"), new(5, "Vanda", "Blue pot", "Maria")],
             new OrchidStore(DatabasePath).List());
@@ -91,11 +93,48 @@ public sealed class OrchidStoreTests : IDisposable
             """);
 
         var store = new OrchidStore(DatabasePath);
-        Assert.Equal(4L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
         var added = store.Add("Vanda");
         Assert.Equal([added, new(17, "Vanda", "", "Léa", 0), new(5, "Vanda", "Blue pot", "Maria", 1250)],
             new OrchidStore(DatabasePath).List());
         Assert.Equal(3L, ExecuteSql("SELECT count(*) FROM orchids WHERE acquisition_date IS NULL;"));
+    }
+
+    [Fact]
+    public void AddingClassificationPreservesVersionFourPlants()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (
+                id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+                seller TEXT NOT NULL DEFAULT '', purchase_price_cents INTEGER, acquisition_date TEXT
+            );
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Blue pot', 'Maria', 1250, '2022-03'),
+                                       (17, 'Vanda', '', 'Léa', 0, '2024-02-29');
+            PRAGMA user_version = 4;
+            """);
+
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
+        var added = store.Add("Vanda");
+        Assert.Equal([added, new(17, "Vanda", "", "Léa", 0, "2024-02-29"),
+            new(5, "Vanda", "Blue pot", "Maria", 1250, "2022-03")], new OrchidStore(DatabasePath).List());
+        Assert.Equal(3L, ExecuteSql("SELECT count(*) FROM orchids WHERE classification = 0;"));
+    }
+
+    [Fact]
+    public void FailedClassificationUpgradeRollsBackDateAndVersion()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT, notes TEXT, seller TEXT,
+                                  purchase_price_cents INTEGER, classification TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda', '', '', 1250, 'Original');
+            PRAGMA user_version = 3;
+            """);
+
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(3L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM pragma_table_info('orchids') WHERE name = 'acquisition_date';"));
+        Assert.Equal("Original", ExecuteSql("SELECT classification FROM orchids WHERE id = 5;"));
     }
 
     [Fact]
@@ -198,6 +237,27 @@ public sealed class OrchidStoreTests : IDisposable
 
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(2, store.List().Count);
+    }
+
+    [Fact]
+    public void ClassificationStaysWithOnePlantAcrossCorrectionsAndReopens()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var older = store.Add("Vanda");
+        var newer = store.Add("Vanda");
+        store.SaveNotes(older.Id, "Blue pot");
+        store.SaveSeller(older.Id, "Léa");
+        store.SavePurchasePrice(older.Id, 1250);
+        store.SaveAcquisitionDate(older.Id, "2022-03");
+        var original = store.List()[1];
+        Assert.Equal(Classification.Unspecified, older.Classification);
+        Assert.True(store.SaveClassification(newer.Id, Classification.Hybrid));
+        foreach (var value in new[] { Classification.Species, Classification.Hybrid, Classification.Unspecified })
+        {
+            Assert.True(store.SaveClassification(older.Id, value));
+            Assert.Equal([newer with { Classification = Classification.Hybrid }, original with { Classification = value }],
+                new OrchidStore(DatabasePath).List());
+        }
     }
 
     [Fact]

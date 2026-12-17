@@ -2,8 +2,17 @@ using System.Globalization;
 
 namespace Orchideskit;
 
+// These values are stored in the collection database.
+public enum Classification
+{
+    Unspecified = 0,
+    Species = 1,
+    Hybrid = 2
+}
+
 public sealed record Orchid(long Id, string Name, string Notes = "", string Seller = "",
-    long? PurchasePriceCents = null, string? AcquisitionDate = null)
+    long? PurchasePriceCents = null, string? AcquisitionDate = null,
+    Classification Classification = Classification.Unspecified)
 {
     public string? PurchasePriceText => (PurchasePriceCents / 100m)?.ToString("F2", CultureInfo.InvariantCulture);
 

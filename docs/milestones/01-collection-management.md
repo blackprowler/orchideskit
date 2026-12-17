@@ -27,7 +27,7 @@ Read top to bottom for suggested priority, not a fixed schedule. The state lives
 | [M1-11 Remember who sold the plant](#m1-11-remember-who-sold-the-plant) | Done | M1-02 |
 | [M1-15 Record purchase price](#m1-15-record-purchase-price) | Done | M1-02 |
 | [M1-04 Record acquisition date](#m1-04-record-acquisition-date) | Done | M1-02 |
-| [M1-16 Classify a plant](#m1-16-classify-a-plant) | Backlog | M1-02 |
+| [M1-16 Classify a plant](#m1-16-classify-a-plant) | Done | M1-02 |
 | [M1-06 Archive and bring back a plant](#m1-06-archive-and-bring-back-a-plant) | Backlog | — |
 | [M1-12 Record plant history](#m1-12-record-plant-history) | Backlog | M1-02 |
 | [M1-14 Link plants to a division](#m1-14-link-plants-to-a-division) | Backlog | M1-12 |
@@ -75,9 +75,9 @@ As a collector, I want to inspect a particular plant so I know which one I am ed
 
 As a collector, I want to indicate whether an orchid is a species or a hybrid when I know, without needing to research every plant.
 
-- [ ] Existing and newly added plants default to `Unspecified`. Adding a plant still requires only its name.
-- [ ] Set one of two same-name plants to `Species` and the other to `Hybrid`. After restart, each profile shows its own classification.
-- [ ] Correct a classification or return it to `Unspecified`. After restart, the other plant and all other details are unchanged.
+- [x] Existing and newly added plants default to `Unspecified`. Adding a plant still requires only its name.
+- [x] Set one of two same-name plants to `Species` and the other to `Hybrid`. After restart, each profile shows its own classification.
+- [x] Correct a classification or return it to `Unspecified`. After restart, the other plant and all other details are unchanged.
 
 ### M1-12 Record plant history
 
@@ -265,6 +265,15 @@ Append one short entry per working session. Use a PR or test name when available
 | Roadmap / Priorities | Confirmed M3 care management, M4 distribution and M5 locations (D19). Assigned M1-05 and M1-08 to M5 without changing M1 scope or progress. | Next M1 review: M1-16. When refining M3, ask which care tasks and reminders the collector needs. |
 | Desktop sketches / Exploration | [Compare three static concepts](../design/sketches/index.html) with the same sample collection: [register](../design/sketches/a-native.webp), [workspace](../design/sketches/b-workspace.webp) and [gallery](../design/sketches/c-gallery.webp). Downloading only the HTML left all three images missing. Embedded them and verified switching, zoom and return offline in Chromium at desktop and phone widths. No app changes or milestone decisions. | Ask which view should open by default and how the collector would distinguish the two Vanda Blue plants. |
 | Desktop experience / Planning | Added M1.5 and recorded the roles of B, A and C (D20–D21). Planning only; no M1 story changes. | Next M1 review: M1-16 (D11). For M1.5, [review photo-free layouts and editing](01.5-desktop-experience.md#first-design-review) before writing implementation stories. |
+| M1-16 / Classify a plant | [Classification checks](#classification-verification) passed. Profile → Classify (D11), transactional schema v5 upgrade (D03). Debug and Release builds clean; 136 passed, 0 skipped in each (baseline 121). Format, Linux Native AOT publish and smoke, and local security passed (temporary Semgrep 1.189.0 environment). | Windows 11, native window-manager focus, independent text scaling and spoken feedback unverified. Next: review M1-06 archive reasons, including how death relates to M1-12, before moving it to Ready. |
+
+### Classification verification
+
+- `AddingClassificationPreservesVersionFourPlants`, `OpeningCollectionAddsEmptyNotesWithoutReplacingPlants`, `AddingSellerPreservesVersionOneNotesAndDuplicateIds`, `AddingPricePreservesVersionTwoPlantsAndLeavesPricesUnknown` and `AddingAcquisitionDatePreservesVersionThreePlants`: fresh and v0–v4 files stopped at v4 → v5 with ID order, duplicate names and details preserved after Add and reopen. Updated the prior version expectations for the new column. `FailedClassificationUpgradeRollsBackDateAndVersion`: conflicting column ignored → migration failed and rolled back the date column and version.
+- `ClassificationStaysWithOnePlantAcrossCorrectionsAndReopens`: null instead of Species before the API existed (conditional reflection) → passed unchanged, then with direct calls checking complete records. Fixed integer values and a SQLite constraint keep the three choices stable; zero means Unspecified for old and new plants.
+- `ProfileShowsEachDuplicatesClassificationAfterReopening`: absent field → correct value for each ID. `CancellingClassificationKeepsSavedChoiceAndFocus`: missing Classify → labelled, preselected list, arrow navigation and Cancel/Escape without saving. `SavingClassificationUpdatesOnlyTheSelectedPlantAfterCommit`: missing Save changes → set, correct and clear by ID; blocked repeat saves and close during a locked write. `FailedClassificationSaveKeepsDraftAndSavedProfileUntilRetry`: SQLite error 14 or stale “Saving…” → accessible guidance, retained draft and successful retry.
+- `ClassificationFocusFollowsArrowNavigation`: no outline after Down → focus border follows the choice. `ClassificationSelectionRemainsDistinctOnTabToSave`: faint background alone → persistent selection marker with at least 3:1 contrast in both themes.
+- Linux/Xvfb with disposable data: compared profiles before/after, checked Debug light/dark at 100% and 150%, default and minimum sizes, long accented names, scrolling, focus and AT-SPI labels. In Debug and linux-x64 Native AOT at 100%, blank Add wrote nothing; added duplicate `Phalaenopsis 'Léa'` by Enter/button, classified by keyboard and pointer, cancelled and retried after restoring the data folder. Reopened #1 Species and #2 Hybrid, then corrected and reset #1; restarted with #1 Unspecified and #2 still Hybrid. At minimum height an exceptionally long collection row can scroll its ID above the viewport; the profile and editor retain the ID.
 
 ### Acquisition date verification
 

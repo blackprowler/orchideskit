@@ -132,6 +132,16 @@ public partial class MainWindow : Window
         (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 
+    private async void Classify(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var editor = new ClassificationWindow { DataContext = plant, Store = _store };
+        await ShowEditor(editor, plant);
+        (sender as Button)?.Focus(NavigationMethod.Tab);
+    }
+
     private async void EditNotes(object? sender, RoutedEventArgs e)
     {
         if (_store is null || OrchidList.SelectedItem is not Orchid plant)

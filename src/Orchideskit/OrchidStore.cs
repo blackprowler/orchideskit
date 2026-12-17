@@ -21,7 +21,7 @@ public sealed class OrchidStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
-        if (version is < 0 or > 4)
+        if (version is < 0 or > 5)
             throw new IOException($"Unsupported collection version: {version}.");
 
         if (version == 0)
@@ -60,6 +60,15 @@ public sealed class OrchidStore
             command.CommandText = """
                 ALTER TABLE orchids ADD COLUMN acquisition_date TEXT;
                 PRAGMA user_version = 4;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 5)
+        {
+            command.CommandText = """
+                ALTER TABLE orchids ADD COLUMN classification INTEGER NOT NULL DEFAULT 0
+                    CHECK (classification IN (0, 1, 2));
+                PRAGMA user_version = 5;
                 """;
             command.ExecuteNonQuery();
         }
@@ -136,18 +145,32 @@ public sealed class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
+    public bool SaveClassification(long id, Classification classification)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE orchids SET classification = $classification WHERE id = $id;";
+        command.Parameters.AddWithValue("$classification", (int)classification);
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteNonQuery() == 1;
+    }
+
     public IReadOnlyList<Orchid> List()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name, notes, seller, purchase_price_cents, acquisition_date FROM orchids ORDER BY id DESC;";
+        command.CommandText = """
+            SELECT id, name, notes, seller, purchase_price_cents, acquisition_date, classification
+            FROM orchids ORDER BY id DESC;
+            """;
         using var reader = command.ExecuteReader();
         var orchids = new List<Orchid>();
         while (reader.Read())
             orchids.Add(new Orchid(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
                 reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetInt64(4),
-                reader.IsDBNull(5) ? null : reader.GetString(5)));
+                reader.IsDBNull(5) ? null : reader.GetString(5), (Classification)reader.GetInt32(6)));
 
         return orchids;
     }
