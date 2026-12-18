@@ -1,12 +1,25 @@
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 
 namespace Orchideskit;
 
 public partial class App : Application
 {
+    static App()
+    {
+        // Native popups render in their own visual tree, separate from the owner window.
+        if (OperatingSystem.IsLinux())
+            Visual.IsVisibleProperty.Changed.AddClassHandler<TopLevel>((root, _) =>
+            {
+                if (root.IsVisible)
+                    TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias);
+            });
+    }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     internal WindowPlacement? InitialPlacement { get; init; }

@@ -17,6 +17,28 @@ namespace Orchideskit.Tests;
 
 public sealed partial class CollectionWindowTests
 {
+    [Fact]
+    public Task WorkspaceMenuAndDialogUseGrayscaleTextOnlyOnLinux() =>
+        InCollectionWindow(window =>
+        {
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var edit = VisibleButton(window, "Edit details");
+            Click(window, edit);
+            var menu = Assert.IsType<MenuFlyout>(edit.Flyout);
+            var notes = Assert.Single(menu.Items.Cast<MenuItem>(), item => Equals(item.Header, "Edit notes"));
+            var popup = TopLevel.GetTopLevel(notes)!;
+            popup.UpdateLayout();
+            var menuMode = TextOptions.GetTextRenderingMode(popup);
+            Click(popup, notes);
+            var dialog = Assert.Single(window.OwnedWindows);
+
+            var expected = OperatingSystem.IsLinux() ? TextRenderingMode.Antialias : TextRenderingMode.Unspecified;
+            Assert.Multiple(
+                () => Assert.Equal(expected, TextOptions.GetTextRenderingMode(window)),
+                () => Assert.Equal(expected, menuMode),
+                () => Assert.Equal(expected, TextOptions.GetTextRenderingMode(dialog)));
+        }, "Phalaenopsis 'Léa'");
+
     [Theory]
     [InlineData(false, "#FFFFFF")]
     [InlineData(true, "#202838")]
