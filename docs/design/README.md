@@ -42,7 +42,7 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 - **Activity** groups entries saved together. Expand a row to select individual events. With entries checked, End goes to the selection actions. Preview an edit, remove an entry or restore it in **Recently removed**. Try removing a selection that includes #117’s division. Automatic archive and restoration entries appear only in the plant’s history in this sketch.
 - **Edit profile** keeps the saved orchid in the list. Change the seller and euro price together, then select another plant to try **Save**, **Discard** or **Cancel**. Change size, text or theme with a draft open. **Fail next save** simulates an event or profile failure; for an Activity change, check it before opening the dialog.
 
-The sketch shows what the collector tried. See the [review feedback](../milestones/01.5-desktop-experience.md#m15-p03--collector-review) and [decisions D33–D37](../milestones/01.5-desktop-experience.md#decision-log) for approved changes and remaining native keyboard checks.
+The sketch shows what the collector tried. See the [review feedback](../milestones/01.5-desktop-experience.md#m15-p03--collector-review), [decisions D33–D42](../milestones/01.5-desktop-experience.md#decision-log) and [follow-up checks](../milestones/01.5-desktop-experience.md#follow-up-review-checks) for approved changes and remaining native checks.
 
 ## Collection layout
 
