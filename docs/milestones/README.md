@@ -16,7 +16,7 @@ The collector can start with just the name on a tag, tell two plants with the sa
 
 The [M1 plan](01-collection-management.md) records completed stories, acceptance checks and verification results.
 
-## M1.5 — Desktop experience · Planning
+## M1.5 — Desktop experience · In progress
 
 The collector can record a completed activity once for one or several orchids, review each plant’s history and edit several details together without losing her place.
 
@@ -24,7 +24,7 @@ The collector can record a completed activity once for one or several orchids, r
 - **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
 - **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
 
-The [draft backlog](01.5-desktop-experience.md#implementation-backlog) starts with [Phase 0](01.5-desktop-experience.md#phase-0--workspace-foundation-and-visual-transition): establish the new layout in the existing app and review it with the collector before migrating individual workflows. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+The collector approved the [Phase 0 native workspace](01.5-desktop-experience.md#phase-0--workspace-foundation-and-visual-transition). The [remaining backlog](01.5-desktop-experience.md#implementation-backlog) starts with keyboard and pointer navigation between the list and profile. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
 ## M2 — Compare blooms over time · Photos planned, scope open
 

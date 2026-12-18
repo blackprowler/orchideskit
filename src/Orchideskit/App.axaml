@@ -22,6 +22,7 @@
           <SolidColorBrush x:Key="LeafBrush" Color="#10B981" Opacity="0.85" />
           <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FBBF24" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46556D" />
+          <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#6B46C1" Opacity="0.12" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#6B46C1" Opacity="0.18" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#6B46C1" Opacity="0.24" />
@@ -43,6 +44,7 @@
           <SolidColorBrush x:Key="LeafBrush" Color="#34D399" Opacity="0.9" />
           <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FCD34D" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#C4CDDD" />
+          <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#202838" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#C084FC" Opacity="0.15" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#C084FC" Opacity="0.20" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#C084FC" Opacity="0.26" />

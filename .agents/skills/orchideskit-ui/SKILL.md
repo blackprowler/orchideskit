@@ -33,7 +33,7 @@ Read the [desktop design guide](../../../docs/design/README.md) for visual decis
 For UI changes, use [desktop-smoke-test](../desktop-smoke-test/SKILL.md) with a fresh disposable collection. Extend it for the changed task:
 
 - Run the flow by keyboard alone and then by pointer. Try cancellation, invalid input and a safe failure case where applicable. Check the result after reopening for saved changes.
-- Check light and dark themes at default and minimum window sizes (currently 620×500 and 380×300 DIPs). Repeat at increased display and text scaling where supported. Try a long accented name, duplicates and enough rows to scroll. Look for clipped IDs, hidden focus, jumping controls and unreachable actions.
+- Check light and dark themes at default and minimum window sizes (workspace: 1280×800 where it fits and 720×600 DIPs; see [desktop window sizing](../../../docs/design/README.md#desktop-window-sizing)). Repeat at increased display and text scaling where supported. Try a long accented name, duplicates and enough rows to scroll. Look for clipped IDs, hidden focus, jumping controls and unreachable actions.
 - Check accessible names, reading order, announced feedback and contrast in the affected states. Compare before/after views with the same disposable data for visual changes.
 
 For a review, put data risks and accessibility blockers before visual polish. Give the location, user impact, smallest fix and how to verify it. Distinguish code or screenshot observations from runtime checks. Report OS, theme, scale and unverified cases; a build cannot verify focus or screen reader output.

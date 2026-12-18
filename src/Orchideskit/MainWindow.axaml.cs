@@ -21,8 +21,18 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Some X11 desktops don't designate a primary display.
+        var screen = Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null);
+        if (screen is not null)
+        {
+            // Before the window is mapped the system frame may not be measurable.
+            var area = screen.WorkingArea.Size.ToSize(screen.Scaling);
+            Width = Math.Clamp(area.Width - 16, MinWidth, Width);
+            Height = Math.Clamp(area.Height - 48, MinHeight, Height);
+        }
         Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
+        OrchidList.GotFocus += (_, _) => Back.IsVisible = false;
     }
 
     private async void LoadCollection(object? sender, EventArgs e)
@@ -201,7 +211,7 @@ public partial class MainWindow : Window
     {
         var fragment = SearchInput.Text ?? "";
         var plants = _orchids.Where(plant => (plant.Archive is not null) == _showArchive);
-        // The profile is bound to the selected row. Keep it until Back even if its new name no longer matches.
+        // Keep a renamed nonmatch only until Back or selection of another result.
         OrchidList.ItemsSource = plants.Where(plant => plant.Id == openProfile?.Id || plant.MatchesName(fragment)).ToArray();
         SearchMessage.Text = OrchidList.ItemCount > 0 ? null
             : plants.Any() ? "No matches. Try another name or clear the search."
@@ -223,25 +233,43 @@ public partial class MainWindow : Window
             if (e.Source is ListBoxItem row)
             {
                 row.IsSelected = true;
-                OpenProfile(sender, e);
+                FocusProfile();
             }
         }
     }
 
-    private void OpenProfile(object? sender, RoutedEventArgs e)
+    private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        DivisionLinks.Children.Clear();
         if (OrchidList.SelectedItem is not Orchid plant)
             return;
         ShowDivisions(plant);
+        DivisionLinks.IsVisible = DivisionLinks.Children.Count > 0;
         ArchiveAction.Content = _showArchive ? "Restore orchid" : "Archive orchid";
-        Profile.IsVisible = true;
         Profile.ScrollToHome();
+
+        if (e.RemovedItems.Count == 1 && e.RemovedItems[0] is Orchid previous
+            && !previous.MatchesName(SearchInput.Text ?? ""))
+        {
+            // Finish the input gesture before replacing the list's row containers.
+            await Task.Yield();
+            if (!ReferenceEquals(OrchidList.SelectedItem, plant) || !OrchidList.Items.Contains(previous))
+                return;
+            RefreshResults();
+            OrchidList.SelectedItem = plant;
+            FocusResult();
+        }
+    }
+
+    private void FocusProfile()
+    {
+        Profile.ScrollToHome();
+        Back.IsVisible = true;
         Back.Focus(NavigationMethod.Tab);
     }
 
     private void ShowDivisions(Orchid plant)
     {
-        DivisionLinks.Children.Clear();
         if (plant.Origin is { } origin)
         {
             AddDivisionDate(origin);
@@ -278,14 +306,15 @@ public partial class MainWindow : Window
             else if (!string.IsNullOrEmpty(SearchInput.Text))
                 RefreshResults(); // Drop any nonmatching row kept only for the previous profile.
             OrchidList.SelectedItem = relative;
-            OpenProfile(sender, e);
+            OrchidList.ScrollIntoView(relative);
+            FocusProfile();
         };
         DivisionLinks.Children.Add(link);
     }
 
     private void BackToCollection(object? sender, RoutedEventArgs e)
     {
-        Profile.IsVisible = false;
+        Back.IsVisible = false;
         if (OrchidList.SelectedItem is Orchid plant && !plant.MatchesName(SearchInput.Text ?? ""))
             RefreshResults();
         FocusResult();
@@ -363,7 +392,7 @@ public partial class MainWindow : Window
             var updated = _orchids.Single(p => p.Id == plant.Id);
             RefreshResults(updated);
             OrchidList.SelectedItem = updated;
-            ShowDivisions(updated);
+            OrchidList.ScrollIntoView(updated);
         }
         (sender as Button)?.Focus(NavigationMethod.Tab);
     }
@@ -382,7 +411,7 @@ public partial class MainWindow : Window
         }
 
         _orchids[_orchids.IndexOf(plant)] = updated;
-        Profile.IsVisible = false;
+        Back.IsVisible = false;
         RefreshResults();
         SearchInput.Focus();
     }
@@ -412,10 +441,10 @@ public partial class MainWindow : Window
         if (updated is not null)
         {
             _orchids[_orchids.IndexOf(plant)] = updated;
-            RefreshResults(Profile.IsVisible ? updated : null);
+            RefreshResults(Back.IsVisible ? updated : null);
             OrchidList.SelectedItem = updated;
         }
-        if (!Profile.IsVisible)
+        if (!Back.IsVisible)
             FocusResult();
     }
 

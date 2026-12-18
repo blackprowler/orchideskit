@@ -648,7 +648,8 @@ public sealed class CollectionWindowTests
             search.Text = "Cattleya";
             window.UpdateLayout();
             Assert.Empty(list.Items);
-            Assert.False(VisibleButton(window, "Profile").IsEffectivelyEnabled);
+            Assert.False(window.FindControl<ScrollViewer>("Profile")!.IsEffectivelyVisible);
+            Assert.False(window.FindControl<Button>("ArchiveAction")!.IsEffectivelyVisible);
             const string hint = "No matches. Try another name or clear the search.";
             var message = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == hint);
@@ -768,6 +769,95 @@ public sealed class CollectionWindowTests
             Assert.Equal([saved[0], saved[1], renamed], list.Items.Cast<Orchid>());
         }, "Vanda", "Cattleya", "Vanda");
 
+    [Theory]
+    [InlineData(1280, 800)]
+    [InlineData(720, 800)]
+    [InlineData(1280, 600)]
+    [InlineData(720, 600)]
+    public Task WorkspaceOpensAtDesktopSizeAndCanShrinkInEachDirection(int width, int height) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            Assert.Equal(720, window.MinWidth);
+            Assert.Equal(600, window.MinHeight);
+            if (width == 720)
+                window.Width = window.MinWidth;
+            if (height == 600)
+                window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            Assert.Equal(new Size(width, height), window.ClientSize);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task SelectionShowsSavedDetailsBesideTheSearchableList(bool narrow) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var first = store.Add("Vanda Blue");
+            store.SaveSeller(first.Id, "Garden East");
+            var second = store.Add(first.Name);
+            store.SaveSeller(second.Id, "Garden West");
+            store.SaveNotes(second.Id, "Chipped blue pot");
+            if (narrow)
+            {
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+            }
+            await WaitForFeedback(window, window.Show);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            search.Text = "blue";
+            window.UpdateLayout();
+            Click(window, list.ContainerFromItem(list.Items[0]!)!);
+            Assert.True(profile.IsEffectivelyVisible);
+            Assert.True(search.IsEffectivelyVisible && list.IsEffectivelyVisible);
+            Assert.True(list.TranslatePoint(new Point(list.Bounds.Width, 0), profile)!.Value.X <= 0);
+            Assert.Contains($"#{second.Id}", ProfileText(window));
+            Assert.Contains("Garden West", ProfileText(window));
+            Assert.Contains("Chipped blue pot", ProfileText(window));
+            Press(window, PhysicalKey.ArrowDown);
+            Assert.Contains($"#{first.Id}", ProfileText(window));
+            Assert.Contains("Garden East", ProfileText(window));
+            Assert.DoesNotContain("Chipped blue pot", ProfileText(window));
+            Assert.Equal("blue", search.Text);
+            Click(window, VisibleButton(window, "Archive"));
+            Assert.Empty(list.Items);
+            Assert.False(profile.IsEffectivelyVisible);
+            Assert.True(search.IsEffectivelyVisible);
+        });
+
+    [Fact]
+    public Task ProfileIdsAndEditorsStayAlignedBetweenDuplicates() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            const string seller = "The Mediterranean Orchid Nursery and Greenhouse, Côte d’Azur";
+            store.SaveSeller(plants[0].Id, seller);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(0)!);
+            Assert.Contains(seller, ProfileText(window));
+            var first = Positions(plants[0]);
+            Click(window, list.ContainerFromIndex(1)!);
+            Assert.Contains("Not recorded", ProfileText(window));
+            Assert.Equal(first, Positions(plants[1]));
+            var pane = window.FindControl<ScrollViewer>("Profile")!;
+            var midpoint = pane.TranslatePoint(new Point(pane.Bounds.Width / 2, 0), window)!.Value.X;
+            Assert.True(first.Id > midpoint, $"Profile ends at {first.Id}, before the pane midpoint {midpoint}.");
+
+            (double Id, double Edit) Positions(Orchid plant)
+            {
+                var profile = window.FindControl<ScrollViewer>("Profile")!;
+                var id = Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#{plant.Id}");
+                return (id.TranslatePoint(new Point(id.Bounds.Width, 0), window)!.Value.X,
+                    VisibleButton(window, "Edit seller").TranslatePoint(default, window)!.Value.X);
+            }
+        }, "Vanda Blue", "Vanda Blue");
+
     [Fact]
     public Task CollectionCountFitsAfterLoadingMultipleDigits() => InCollectionWindow(window =>
     {
@@ -777,24 +867,29 @@ public sealed class CollectionWindowTests
     }, Enumerable.Repeat("Vanda", 13).ToArray());
 
     [Fact]
-    public Task ProfileActionLeavesRoomForTheCollectionTitleAtMinimumSize() => WithIsolatedCollection(async (window, _) =>
+    public Task ProfileActionsLeaveRoomForTheCollectionTitleAtMinimumSize() => WithIsolatedCollection(async (window, _) =>
     {
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         await WaitForFeedback(window, window.Show);
         window.UpdateLayout();
         Assert.Equal(window.MinWidth, window.Bounds.Width);
+        Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
         var title = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "My orchids");
         Assert.True(title.TextLayout.TextLines.Count == 1,
-            $"Title {title.Bounds}, list {window.FindControl<ListBox>("OrchidList")!.Bounds}, action {VisibleButton(window, "Profile").Bounds}.");
+            $"Title {title.Bounds}, list {window.FindControl<ListBox>("OrchidList")!.Bounds}.");
         Assert.True(title.Bounds.Width >= title.TextLayout.Width,
             $"Title needs {title.TextLayout.Width} but has {title.Bounds.Width}.");
-        var profile = VisibleButton(window, "Profile");
         var titleBottom = title.TranslatePoint(new Point(0, title.Bounds.Height), window)!.Value.Y;
-        Assert.True(profile.TranslatePoint(default, window)!.Value.Y >= titleBottom,
-            "At minimum width the actions should sit below the title, not squeeze it.");
-        var right = profile.TranslatePoint(new Point(profile.Bounds.Width, 0), window)!.Value.X;
-        Assert.True(right <= window.Width, $"Profile ends at {right} in {window.Bounds}.");
+        string[] actions = ["Rename", "History", "Archive orchid", "Classify", "Edit seller", "Edit price", "Edit date", "Edit notes"];
+        foreach (var label in actions)
+        {
+            var action = VisibleButton(window, label);
+            var top = action.TranslatePoint(default, window)!.Value.Y;
+            Assert.True(top >= titleBottom, $"{label} squeezes the title.");
+            var end = action.TranslatePoint(new Point(action.Bounds.Width, action.Bounds.Height), window)!.Value;
+            Assert.True(end.X <= window.Width && end.Y <= window.Height, $"{label} ends at {end} in {window.Bounds}.");
+        }
         var height = window.FindControl<ListBox>("OrchidList")!.Bounds.Height;
         Assert.True(height >= 40, $"Only {height} DIPs left for the list.");
     }, Enumerable.Repeat("Vanda", 100).ToArray());
@@ -813,7 +908,7 @@ public sealed class CollectionWindowTests
         Press(window, PhysicalKey.Enter);
 
         AssertProfile(window, plant);
-        Assert.False(input.IsEffectivelyVisible);
+        Assert.True(input.IsEffectivelyVisible);
         Assert.True(input.IsEffectivelyEnabled);
         Assert.Equal("Unsaved", input.Text);
         Assert.Equal(2, list.ItemCount);
@@ -822,15 +917,14 @@ public sealed class CollectionWindowTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public Task ProfileButtonOpensTheClickedPlant(int index) => InCollectionWindow(window =>
+    public Task ClickingARowOpensThatPlantsProfileWithoutAnotherAction(int index) => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
-        var profile = VisibleButton(window, "Profile");
-        Assert.False(profile.IsEffectivelyEnabled);
+        var profile = window.FindControl<ScrollViewer>("Profile")!;
+        Assert.False(profile.IsEffectivelyVisible);
         Click(window, list.ContainerFromIndex(index)!);
         var plant = Assert.IsType<Orchid>(list.Items[index]);
-        Assert.True(profile.IsEffectivelyEnabled);
-        Click(window, profile);
+        Assert.True(profile.IsEffectivelyVisible);
 
         AssertProfile(window, plant);
     }, "Vanda", "Vanda");
@@ -1589,7 +1683,16 @@ public sealed class CollectionWindowTests
             Assert.True(profile.IsKeyboardFocusWithin);
             Press(window, PhysicalKey.PageDown);
             Assert.True(profile.Offset.Y > 0);
+            TabThroughProfileFields(window);
             Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Active").IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Press(window, PhysicalKey.Tab);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(window.FindControl<TextBox>("SearchInput")!.IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(window.FindControl<ListBox>("OrchidList")!.IsKeyboardFocusWithin);
+            Press(window, PhysicalKey.Enter);
             Assert.True(VisibleButton(window, "Back").IsFocused);
         }, "Vanda");
 
@@ -1758,6 +1861,35 @@ public sealed class CollectionWindowTests
             Assert.True(action.IsFocused);
             Assert.Equal(saved, store.History(plant.Id));
         }, "Vanda");
+
+    [Fact]
+    public Task SelectingAnotherResultDropsTheRenamedNonmatchWithoutBack() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            search.Text = "and";
+            window.UpdateLayout();
+            var remaining = Assert.IsType<Orchid>(list.Items[1]);
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            Click(window, VisibleButton(window, "Rename"));
+            var editor = Assert.Single(window.OwnedWindows);
+            editor.UpdateLayout();
+            Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Blue";
+            await SubmitEditor(editor);
+            window.UpdateLayout();
+            Assert.Contains("Blue", ProfileText(window));
+
+            Click(window, list.ContainerFromItem(remaining)!);
+            await Task.Yield();
+            window.UpdateLayout();
+            Assert.Equal("and", search.Text);
+            Assert.Equal(remaining, Assert.Single(list.Items));
+            AssertProfile(window, remaining);
+            Assert.True(list.ContainerFromItem(remaining)!.IsFocused);
+        }, "Vanda", "Vanda");
 
     [Fact]
     public Task BackFromLinkedChildRechecksSearchAfterRenamingMother() =>
@@ -2181,6 +2313,26 @@ public sealed class CollectionWindowTests
         }, "Vanda", "Vanda", "Vanda");
 
     [Fact]
+    public Task ReenteringTheSameScrolledProfileRevealsItsIdentity() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveNotes(plant.Id, string.Concat(Enumerable.Repeat("Blue pot\n", 60)));
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            profile.ScrollToEnd();
+            Assert.True(profile.Offset.Y > 0);
+            Click(window, VisibleButton(window, "Back"));
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(0, profile.Offset.Y);
+            AssertProfile(window, plant);
+        }, "Vanda");
+
+    [Fact]
     public Task LongNotesLeaveTheProfileIdClearOfTheScrollbar() =>
         WithIsolatedCollection(async (window, path) =>
         {
@@ -2238,7 +2390,14 @@ public sealed class CollectionWindowTests
             Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(1)!);
             Press(window, PhysicalKey.Enter);
             Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Rename").IsFocused);
             Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "History").IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(window.FindControl<ScrollViewer>("Profile")!.IsKeyboardFocusWithin);
+            TabThroughProfileFields(window);
             var edit = VisibleButton(window, "Edit notes");
             Assert.True(edit.IsFocused);
             Press(window, PhysicalKey.Enter);
@@ -2436,11 +2595,22 @@ public sealed class CollectionWindowTests
         window.UpdateLayout();
     }
 
+    private static void TabThroughProfileFields(MainWindow window)
+    {
+        string[] fields = ["Classify", "Edit seller", "Edit price", "Edit date", "Edit notes"];
+        foreach (var label in fields)
+        {
+            Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, label).IsFocused, label);
+        }
+    }
+
     private static void AssertProfile(MainWindow window, Orchid plant)
     {
-        Assert.False(window.FindControl<ListBox>("OrchidList")!.IsEffectivelyVisible);
-        var labels = window.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToArray();
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        Assert.True(list.IsEffectivelyVisible);
+        Assert.Equal(plant.Id, Assert.IsType<Orchid>(list.SelectedItem).Id);
+        var labels = ProfileText(window).ToArray();
         Assert.Contains(plant.Name, labels);
         Assert.Equal([$"#{plant.Id}"], labels.Where(t => t?.StartsWith('#') == true));
     }

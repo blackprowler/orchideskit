@@ -2,6 +2,8 @@
 
 A desktop app for tracking a personal orchid collection on Windows 11 and Linux. Add a plant by name; each gets its own ID, even when names match. Data stays on your computer.
 
+Search by name in **My orchids** or **Archive**. Select a row to see the plant’s ID, details and notes beside the list. Choose **History** to review or record events for that plant.
+
 ## Project plan
 
 To resume work, follow the [active milestone on the roadmap](docs/milestones/README.md#active-milestone) to its handoff. Each milestone has its own plan, backlog, decisions and session history. Completed plans document the workflows to preserve.

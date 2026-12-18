@@ -2,20 +2,29 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.MainWindow"
-        Title="Orchideskit" Width="620" Height="500" MinWidth="380" MinHeight="300"
+        Title="Orchideskit" Width="1280" Height="800" MinWidth="720" MinHeight="600"
         Opened="LoadCollection">
-  <Grid x:Name="Workspace" Margin="16,12" RowDefinitions="Auto,*" RowSpacing="8">
-    <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="4" AlignItems="Center">
-      <FlexPanel.Styles>
-        <!-- Restoring focus after a dialog doesn't always restore the keyboard adorner. -->
-        <Style Selector="Button:focus:not(:focus-visible)">
-          <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-        </Style>
-      </FlexPanel.Styles>
-      <Grid Flex.Basis="232" Flex.Grow="1" IsVisible="{Binding !#Profile.IsVisible}"
-            ColumnDefinitions="*,Auto,Auto" HorizontalAlignment="Left">
+  <Window.Styles>
+    <!-- Restoring focus after a dialog doesn't always restore the keyboard adorner. -->
+    <Style Selector="Button:focus:not(:focus-visible)">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.detailLabel">
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </Window.Styles>
+  <Grid x:Name="Workspace" RowDefinitions="Auto,*">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="27*" MinWidth="260" MaxWidth="380" />
+      <ColumnDefinition Width="73*" />
+    </Grid.ColumnDefinitions>
+    <Border Grid.ColumnSpan="2" Padding="16,10,20,10" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
         <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
-        <Viewbox MaxWidth="48" Height="48" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+        <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
           <Canvas Width="64" Height="64">
             <Ellipse Canvas.Left="20" Canvas.Top="11" Width="24" Height="24" Fill="{DynamicResource TopPetalBrush}" />
             <Ellipse Canvas.Left="10" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
@@ -24,40 +33,20 @@
             <Ellipse Canvas.Left="27" Canvas.Top="27" Width="10" Height="10" Fill="{DynamicResource FlowerCenterBrush}" />
           </Canvas>
         </Viewbox>
-        <TextBlock x:Name="CollectionTitle" Grid.Column="1" Margin="8,0" Text="My orchids" FontSize="24" FontWeight="SemiBold"
-                   VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock x:Name="CollectionTitle" Grid.Column="1" Text="My orchids" FontSize="18" FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
         <Border Grid.Column="2" Background="{DynamicResource SystemControlHighlightListAccentLowBrush}"
                 CornerRadius="14" Padding="10,3" VerticalAlignment="Center">
           <TextBlock Text="{Binding #OrchidList.ItemCount}" FontWeight="SemiBold" />
         </Border>
-      </Grid>
-      <Button x:Name="Back" Flex.Grow="1" Content="Back" Click="BackToCollection" IsVisible="{Binding #Profile.IsVisible}"
-              DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
-        <AutomationProperties.HelpText>
-          <MultiBinding StringFormat="{}{0}, ID {1}">
-            <Binding Path="Name" />
-            <Binding Path="Id" />
-          </MultiBinding>
-        </AutomationProperties.HelpText>
-      </Button>
-      <WrapPanel ItemSpacing="4" LineSpacing="4">
-        <WrapPanel.Styles>
-          <Style Selector="Button">
-            <Setter Property="Padding" Value="4,5" />
-          </Style>
-        </WrapPanel.Styles>
-        <Button Content="Rename" Click="StartRename"
-                IsEnabled="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <Button Content="Profile" Click="OpenProfile" IsVisible="{Binding !#Profile.IsVisible}"
-                IsEnabled="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <Button x:Name="SwitchList" Content="Archive" AutomationProperties.Name="View archive" Click="SwitchCollection"
-                IsEnabled="{Binding #Entry.IsEnabled}" IsVisible="{Binding !#Profile.IsVisible}" />
-        <Button x:Name="BackupAction" Content="Back up" AutomationProperties.Name="Back up collection"
+        <Button Grid.Column="3" Margin="12,0,0,0" x:Name="SwitchList" Content="Archive" AutomationProperties.Name="View archive"
+                Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
+        <Button Grid.Column="5" x:Name="BackupAction" Content="Back up" AutomationProperties.Name="Back up collection"
                 ToolTip.Tip="Back up collection" Click="BackUpCollection" IsEnabled="False"
-                AutomationProperties.HelpText="{Binding #Message.Text}" IsVisible="{Binding !#Profile.IsVisible}" />
-        <Button x:Name="RecoverAction" Content="Recover" AutomationProperties.Name="Recover collection from backup"
+                AutomationProperties.HelpText="{Binding #Message.Text}" />
+        <Button Grid.Column="6" x:Name="RecoverAction" Content="Recover" AutomationProperties.Name="Recover collection from backup"
                 ToolTip.Tip="Recover collection from backup" Click="RecoverCollection"
-                AutomationProperties.HelpText="{Binding #Message.Text}" IsVisible="{Binding !#Profile.IsVisible}">
+                AutomationProperties.HelpText="{Binding #Message.Text}">
           <Button.IsEnabled>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
               <Binding Path="#Entry.IsEnabled" />
@@ -65,127 +54,159 @@
             </MultiBinding>
           </Button.IsEnabled>
         </Button>
-      </WrapPanel>
-      <Button Content="Edit notes" Click="EditNotes" IsVisible="{Binding #Profile.IsVisible}" />
-      <Button Content="Edit seller" Click="EditSeller" IsVisible="{Binding #Profile.IsVisible}" />
-      <Button Content="Edit price" Click="EditPrice" IsVisible="{Binding #Profile.IsVisible}" />
-      <Button Content="Edit date" Click="EditDate" IsVisible="{Binding #Profile.IsVisible}"
-              AutomationProperties.Name="Edit acquisition date" />
-      <Button Content="Classify" Click="Classify" IsVisible="{Binding #Profile.IsVisible}" />
-      <Button Content="History" Click="OpenHistory" IsVisible="{Binding #Profile.IsVisible}" />
-      <Button x:Name="ArchiveAction" Content="Archive orchid" Click="ChangeArchive" IsVisible="{Binding #Profile.IsVisible}" />
-    </FlexPanel>
+      </Grid>
+    </Border>
 
-    <ScrollViewer Grid.Row="1" x:Name="Profile" IsVisible="False" AllowAutoHide="False" Focusable="True"
-                  AutomationProperties.Name="Orchid details"
-                  DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
-      <StackPanel Spacing="4">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
-          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="26" FontWeight="SemiBold" />
-          <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Margin="0,8,0,0"
-                     Foreground="{DynamicResource SecondaryTextBrush}" />
-        </Grid>
-        <StackPanel x:Name="DivisionLinks" Spacing="4" />
-        <StackPanel Spacing="4" Margin="0,0,0,8" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <TextBlock Text="Archive reason" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding Archive.Reason}" />
-          <TextBlock Text="Archive date" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding Archive.Date, TargetNullValue='No date recorded'}" />
-          <StackPanel Spacing="4" IsVisible="{Binding Archive.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="Archive note" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Archive.Note}" TextWrapping="Wrap" />
-          </StackPanel>
+    <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="12,16,12,8" RowSpacing="12">
+      <StackPanel Spacing="12" Margin="4,0">
+        <StackPanel x:Name="Entry" Spacing="4" IsEnabled="False">
+          <TextBlock x:Name="NameLabel" Text="Orchid name" FontWeight="SemiBold" />
+          <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
+            <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
+                     AutomationProperties.HelpText="{Binding #Message.Text}"
+                     Flex.Basis="112" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
+            <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
+                    VerticalAlignment="Stretch" Padding="12,6" FontWeight="SemiBold" />
+          </FlexPanel>
         </StackPanel>
-        <TextBlock Text="Classification" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding Classification}" />
-        <TextBlock Text="Bought from" FontWeight="SemiBold" Margin="0,8,0,0" />
-        <TextBlock Text="{Binding Seller}" TextWrapping="Wrap"
-                   IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Text="Not recorded" Foreground="{DynamicResource SecondaryTextBrush}"
-                   IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-        <TextBlock Text="Purchase price" FontWeight="SemiBold" Margin="0,8,0,0" />
-        <TextBlock Text="{Binding PurchasePriceText, StringFormat='€{0}'}"
-                   IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock Text="No price recorded" Foreground="{DynamicResource SecondaryTextBrush}"
-                   IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNull}}" />
-        <TextBlock Text="Acquisition date" FontWeight="SemiBold" Margin="0,8,0,0" />
-        <TextBlock Text="{Binding AcquisitionDateText, TargetNullValue='No date recorded'}" TextWrapping="Wrap" />
-        <TextBlock Text="Notes" FontWeight="SemiBold" Margin="0,8,0,0" />
-        <TextBlock Text="{Binding Notes}" TextWrapping="Wrap"
-                   IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Text="No notes yet." Foreground="{DynamicResource SecondaryTextBrush}"
-                   IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-      </StackPanel>
-    </ScrollViewer>
-
-    <FlexPanel Grid.Row="1" Direction="Column" IsVisible="{Binding !#Profile.IsVisible}">
-      <!-- Keep a focused row in reach even when the toolbar and feedback both wrap. -->
-      <ScrollViewer Flex.Shrink="1" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
-        <Grid RowDefinitions="Auto,Auto,Auto">
-          <StackPanel x:Name="Entry" Spacing="4" IsEnabled="False">
-            <TextBlock x:Name="NameLabel" Text="Orchid name" FontWeight="SemiBold" />
-            <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
-              <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
-                       AutomationProperties.HelpText="{Binding #Message.Text}"
-                       Flex.Basis="160" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
-              <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
-                      VerticalAlignment="Stretch" Padding="16,6" FontWeight="SemiBold" />
-            </FlexPanel>
-          </StackPanel>
-          <TextBlock Grid.Row="1" x:Name="Message" Margin="0,8,0,0" TextWrapping="Wrap"
-                     AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource SecondaryTextBrush}"
-                     IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                     Text="Opening collection…" />
-
-          <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,8,0,0"
-                IsEnabled="{Binding #Entry.IsEnabled}">
-            <TextBlock x:Name="SearchLabel" Text="Search by name" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBox Grid.Column="1" x:Name="SearchInput" AutomationProperties.LabeledBy="{Binding #SearchLabel}"
+        <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                   Foreground="{DynamicResource SecondaryTextBrush}"
+                   IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   Text="Opening collection…" />
+        <StackPanel Spacing="4" IsEnabled="{Binding #Entry.IsEnabled}">
+          <TextBlock x:Name="SearchLabel" Text="Search by name" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox x:Name="SearchInput" AutomationProperties.LabeledBy="{Binding #SearchLabel}"
                      AutomationProperties.HelpText="{Binding #SearchMessage.Text}" TextChanging="SearchChanged" />
-            <Button Grid.Column="2" Content="Clear" AutomationProperties.Name="Clear search" Click="ClearSearch"
+            <Button Grid.Column="1" Content="Clear" AutomationProperties.Name="Clear search" Click="ClearSearch"
                     IsEnabled="{Binding #SearchInput.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </Grid>
-        </Grid>
-      </ScrollViewer>
-      <Grid Flex.Basis="52" Flex.Grow="1" Flex.Shrink="0">
-        <TextBlock x:Name="SearchMessage" Margin="0,8,0,0" TextWrapping="Wrap"
-                   Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.LiveSetting="Polite"
-                   IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <ListBox x:Name="OrchidList" Margin="0,8,0,0" Background="Transparent"
-                 BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="0,4,0,0"
-                 AutomationProperties.Name="Collection">
-          <ListBox.Styles>
-            <Style Selector="ListBox:not(:empty)">
-              <Setter Property="BorderThickness" Value="0,1,0,0" />
-            </Style>
-            <Style Selector="ListBoxItem" x:DataType="local:Orchid">
-              <Setter Property="Padding" Value="2,8,16,8" />
-              <Setter Property="CornerRadius" Value="6" />
-              <Setter Property="BorderThickness" Value="2" />
-              <Setter Property="AutomationProperties.Name">
-                <MultiBinding StringFormat="{}{0}, ID {1}">
-                  <Binding Path="Name" />
-                  <Binding Path="Id" />
-                </MultiBinding>
-              </Setter>
-            </Style>
-            <Style Selector="ListBoxItem:focus">
-              <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-            </Style>
-          </ListBox.Styles>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="local:Orchid">
-              <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="8">
-                <Border CornerRadius="2" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
-                        IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
-                <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="2" Text="{Binding Id, StringFormat='#{0}'}"
-                           Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" x:Name="SearchMessage" Margin="4,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                 AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ListBox Grid.Row="1" x:Name="OrchidList" Background="Transparent" SelectionChanged="SelectionChanged"
+               BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="0,6,0,0"
+               AutomationProperties.Name="Collection">
+        <ListBox.Styles>
+          <Style Selector="ListBox:not(:empty)">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+          </Style>
+          <Style Selector="ListBoxItem" x:DataType="local:Orchid">
+            <Setter Property="Padding" Value="2,9,16,9" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="AutomationProperties.Name">
+              <MultiBinding StringFormat="{}{0}, ID {1}">
+                <Binding Path="Name" />
+                <Binding Path="Id" />
+              </MultiBinding>
+            </Setter>
+          </Style>
+          <Style Selector="ListBoxItem:selected">
+            <Setter Property="FontWeight" Value="SemiBold" />
+          </Style>
+          <Style Selector="ListBoxItem:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="local:Orchid">
+            <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="8">
+              <Border CornerRadius="2" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
+                      IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="2" Text="{Binding Id, StringFormat='#{0}'}"
+                         Foreground="{DynamicResource SecondaryTextBrush}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+
+    <Border Grid.Row="1" Grid.Column="1" BorderThickness="1,0,0,0" Padding="24,20,12,12"
+            Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <Grid RowDefinitions="Auto,*">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MaxWidth="620" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Select an orchid to see its details." TextWrapping="Wrap" FontSize="16"
+                   Foreground="{DynamicResource SecondaryTextBrush}" IsVisible="{Binding !#Profile.IsVisible}" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,0,0,16" IsVisible="{Binding #Profile.IsVisible}">
+          <Button x:Name="Back" Content="Back" AutomationProperties.Name="Back to list" ToolTip.Tip="Back to list"
+                  Click="BackToCollection" IsVisible="False" DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
+            <AutomationProperties.HelpText>
+              <MultiBinding StringFormat="{}{0}, ID {1}">
+                <Binding Path="Name" />
+                <Binding Path="Id" />
+              </MultiBinding>
+            </AutomationProperties.HelpText>
+          </Button>
+          <Button Content="Rename" Click="StartRename"
+                  IsEnabled="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Content="History" Click="OpenHistory" FontWeight="SemiBold" />
+          <Button x:Name="ArchiveAction" Content="Archive orchid" Click="ChangeArchive" />
+        </WrapPanel>
+        <ScrollViewer Grid.Row="1" x:Name="Profile" AllowAutoHide="False" Focusable="True"
+                      IsVisible="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      AutomationProperties.Name="Orchid details"
+                      DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
+          <StackPanel Spacing="16" Margin="0,0,12,12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="26" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
+                         FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+            </Grid>
+            <StackPanel x:Name="DivisionLinks" Spacing="4" />
+            <StackPanel Spacing="4" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Archive reason" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Archive.Reason}" />
+              <TextBlock Text="Archive date" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Archive.Date, TargetNullValue='No date recorded'}" />
+              <StackPanel Spacing="4" IsVisible="{Binding Archive.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="Archive note" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Archive.Note}" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+              <TextBlock Classes="detailLabel" Text="Classification" />
+              <TextBlock Grid.Column="1" Text="{Binding Classification}" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <Button Grid.Column="2" Content="Classify" Click="Classify" />
+              <TextBlock Grid.Row="1" Classes="detailLabel" Text="Bought from" />
+              <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Seller}" TextWrapping="Wrap"
+                           IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="Not recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
+                           IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+              </StackPanel>
+              <Button Grid.Row="1" Grid.Column="2" Content="Edit seller" Click="EditSeller" />
+              <TextBlock Grid.Row="2" Classes="detailLabel" Text="Purchase price" />
+              <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding PurchasePriceText, StringFormat='€{0}'}" TextWrapping="Wrap"
+                           IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Text="No price recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
+                           IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNull}}" />
+              </StackPanel>
+              <Button Grid.Row="2" Grid.Column="2" Content="Edit price" Click="EditPrice" />
+              <TextBlock Grid.Row="3" Classes="detailLabel" Text="Acquisition date" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding AcquisitionDateText, TargetNullValue='No date recorded'}"
+                         VerticalAlignment="Center" TextWrapping="Wrap" />
+              <Button Grid.Row="3" Grid.Column="2" Content="Edit date" Click="EditDate" AutomationProperties.Name="Edit acquisition date" />
+            </Grid>
+            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="0,16,0,0">
+              <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">
+                <TextBlock Text="Notes" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Edit notes" Click="EditNotes" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Notes}" TextWrapping="Wrap"
+                           IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="No notes yet." Foreground="{DynamicResource SecondaryTextBrush}"
+                           IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
               </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
-    </FlexPanel>
+    </Border>
   </Grid>
 </Window>

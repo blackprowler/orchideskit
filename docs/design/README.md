@@ -18,6 +18,10 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 [Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
 
+### Native foundation
+
+The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experience.md#phase-0-verification) as the starting point for the remaining workflows. In the native app, the searchable sidebar takes 27% of the width, bounded to 260–380 DIPs. Selecting a row shows the saved profile beside it. The details column is capped at 620 DIPs so IDs and edit actions stay aligned when values change. The existing field editors and History window remain available during the transition; the combined editor and inline timeline below are still prototype features.
+
 ### Desktop window sizing
 
 [M1.5 decision D32](../milestones/01.5-desktop-experience.md#decision-log) distinguishes the desktop from the app window. Use device-independent pixels (DIPs) after display scaling.
@@ -26,7 +30,7 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 | --- | --- |
 | Smallest desktop to design for | **1280×720** before subtracting the taskbar or desktop panels. |
 | First launch | **1280×800** where it fits. Reduce width and height independently so the whole window, including its frame, fits the available work area. |
-| Minimum window | **720 DIPs** wide. **600 DIPs** high worked in the P01 preview with larger text; confirm the height in the native app. |
+| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 in Linux Phase 0 checks. Recheck with native text scaling and on Windows 11 in M1.5-03. |
 
 - Use normal system resizing, snapping, maximizing and restoring. No fixed aspect ratio or app-imposed maximum. A snap region must accommodate the minimum width: half of a 1280-DIP desktop is only 640 DIPs.
 - Keep navigation stable. Let the collector adjust the divider between the orchid list and profile by pointer or keyboard. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
