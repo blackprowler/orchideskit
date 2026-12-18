@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Orchideskit · Workspace and event editor · M1.5</title>
+<title>Orchideskit · Desktop preview · M1.5</title>
 <style>
   :root {
     color-scheme: light;
@@ -85,8 +85,16 @@
   #home { font-size: 1.19em; font-weight: 600; gap: 5px; }
   #home .count { font-size: .77em; margin-left: 4px; }
   #nav > button { padding-inline: .5em; }
-  #nav .plain { padding-block: 1.35em; }
+  #nav .plain { padding-block: 1em; }
+  #nav #home { padding: .4em 0; }
+  #nav [aria-current=page] { color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
   #nav #addOrchid { margin-left: auto; }
+  #more { position: relative; }
+  #more summary { cursor: pointer; font-weight: 500; padding: 8px; }
+  #more div { position: absolute; z-index: 1; right: 0; width: 10em; padding: 6px; background: var(--paper); border: 1px solid var(--border); border-radius: 6px; }
+  #more button { width: 100%; justify-content: start; }
+  #archiveReason { margin-top: 12px; font-weight: 600; }
+  #empty { margin-top: 12px; }
   #sidebar { min-height: 0; display: flex; flex-direction: column; background: var(--canvas); }
   #divider {
     display: grid; place-items: center; cursor: col-resize; touch-action: none; user-select: none;
@@ -100,7 +108,8 @@
   .search { position: relative; display: flex; align-items: center; color: var(--muted); }
   .search svg { position: absolute; left: .7em; pointer-events: none; }
   .search input[type=search] { padding-left: 2.45em; color: var(--ink); }
-  #frame input, textarea, #frame select { width: 100%; }
+  #frame input:not([type=checkbox]), textarea, #frame select { width: 100%; }
+  input[type=checkbox] { flex: none; cursor: pointer; }
   #plants { flex: 1; padding: 0 8px 8px; }
   .plant, .target { width: 100%; display: flex; gap: 10px; text-align: left; justify-content: space-between; align-items: center; }
   .plant { padding: .74em .8em; margin: 1px 0; font-weight: 400; position: relative; }
@@ -141,8 +150,16 @@
   #recipients { padding: 22px 24px 22px var(--edge); background: var(--canvas); border-right: 1px solid var(--line); }
   #targets { margin: 10px 0 18px; }
   .target { padding: 10px 0; gap: 6px; border-bottom: 1px solid var(--line); }
-  .target > div, #matches .plant > div { margin-right: auto; }
-  .target small, #matches small { display: block; margin-top: 2px; }
+  .target > div, .plant > div { margin-right: auto; }
+  .target small, .plant small { display: block; margin-top: 2px; }
+  .plant[role=checkbox]::before {
+    content: ''; flex: none; width: 1.15em; height: 1.15em; border: 1px solid var(--border);
+    border-radius: 3px; display: grid; place-items: center; line-height: 1;
+  }
+  .plant[aria-checked=true]::before { content: '✓'; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #selection { --edge: max(20px, 50cqw - 38em); }
+  #selection > .scroll { padding: 8px var(--edge); }
+  #selection p { margin-block: 12px; }
   #matches { margin-top: 6px; }
   #details { padding: 22px var(--edge) 22px 28px; }
   #details > div:not(:first-of-type), #division { margin-top: 16px; }
@@ -150,9 +167,56 @@
   #today { flex: none; }
   textarea { display: block; resize: vertical; min-height: 5em; }
   #problem:not(:empty) { margin: 0 0 16px; }
-  #newPlant { --edge: max(24px, 50cqw - 16em); }
-  #newPlant > div { padding: 20px var(--edge); }
-  #newPlant p:not(:empty) { margin-bottom: 12px; }
+  #newPlant { grid-column: 1 / -1; padding: 12px 16px; border-bottom: 1px solid var(--line); max-height: 12em; }
+  #newPlant label { font-weight: 600; }
+  #newName { flex: 1; }
+  #newPlant p:not(:empty) { flex-basis: 100%; }
+  #newPlant p:empty { display: none; }
+  /* The list remains usable while a different profile is being drafted. */
+  #profileForm { --edge: max(20px, 50cqw - 33em); }
+  #profileFields { padding: 18px var(--edge); }
+  #profileFields > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15em, 100%), 1fr)); gap: 14px; }
+  #profileFields .full { grid-column: 1 / -1; }
+  #profileFields .field { margin: 0; }
+  #profileFields :is(input, select, textarea) { display: block; margin-top: 5px; font-weight: 400; }
+  #profileError:not(:empty) { margin-bottom: 12px; }
+  #returnList { margin-bottom: 10px; }
+
+  /* Activity shares the header with the collection. Keep the selection actions in reach. */
+  #workspace.browsingActivity > :not(#nav, #activity) { display: none; }
+  #activity { grid-column: 1 / -1; --edge: max(20px, 50cqw - 33em); }
+  #activity header { padding-block: 12px; }
+  #activity footer { align-items: center; }
+  #activity footer > div { margin-right: auto; }
+  #actionsHint { display: block; }
+  #removed[aria-pressed=true] { color: var(--accent); border-color: currentColor; background: var(--selected); }
+  #activityList { padding: 8px var(--edge) 18px; }
+  #activityList h3 { margin: 16px 0 6px; }
+  #activityList summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+  #activityList summary input { margin-inline: 8px; vertical-align: middle; }
+  #activityList details { border-bottom: 1px solid var(--line); }
+  .entry { display: flex; padding: 10px 0; gap: 12px; border-top: 1px solid var(--line); align-items: start; }
+  .entry > div { flex: 1; }
+  .entry .link { padding: 0; }
+  details .entry { margin-left: 1.6em; }
+  .entry:has(:checked) { background: var(--selected); }
+  .entry p, #confirmation p { white-space: pre-wrap; }
+  .entry p { color: var(--muted); }
+  #activityFeedback:not(:empty) { color: var(--green); padding-block: 8px; }
+  dialog {
+    width: min(34em, 95vw); max-height: min(540px, 92dvh); padding: 0; font: inherit; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--border); border-radius: 10px; overflow-wrap: anywhere;
+  }
+  dialog::backdrop { background: #10152075; }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog > header, dialog > .scroll, dialog > footer { padding: 16px 24px; }
+  dialog > header { border-bottom: 1px solid var(--line); }
+  dialog > footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+  #changes summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+  #changes details { margin-bottom: 12px; }
+  #changes label, #eventChanges li { display: block; margin-top: 12px; }
+  #changes label { margin-bottom: 4px; font-weight: 600; }
+  #eventChanges li { border-top: 1px solid var(--line); padding-top: 8px; }
   @container (max-width: 760px) {
     #nav { gap: 4px; padding: 0 12px 0 6px; }
     #nav .plain { padding-block: .9em; }
@@ -208,7 +272,7 @@
   <div id="frame">
     <section id="workspace" aria-label="My orchids">
       <header id="nav" class="row">
-        <div id="home" class="row">
+        <button id="home" class="row plain" aria-current="page">
           <svg id="mark" viewBox="0 0 64 64" aria-hidden="true">
             <defs>
               <radialGradient id="topPetal"><stop stop-color="var(--petal-light)"/><stop offset="1" stop-color="var(--petal)"/></radialGradient>
@@ -221,11 +285,31 @@
             <circle cx="32" cy="32" r="5" fill="var(--center)"/>
           </svg>
           My orchids <span class="count" id="count"></span>
-        </div>
-        <button disabled class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>Activity</button>
-        <button disabled class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v5H3ZM5 8v12h14V8M10 12h4"/></svg>Archive</button>
+        </button>
+        <button id="openActivity" class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>Activity</button>
+        <button id="openArchive" class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v5H3ZM5 8v12h14V8M10 12h4"/></svg>Archive</button>
         <button id="addOrchid"><svg aria-hidden="true"><use href="#plus"/></svg>Add orchid</button>
+        <details id="more"><summary>More</summary><div><button disabled class="plain">Back up</button><button disabled class="plain">Recover</button></div></details>
       </header>
+      <form id="newPlant" class="row scroll" hidden autocomplete="off">
+        <p id="source"></p>
+        <p id="nameProblem" class="error" role="alert"></p>
+        <label for="newName">Orchid name</label><input id="newName">
+        <button type="button" id="cancelNew">Cancel</button><button type="submit" id="create" class="primary">Add orchid</button>
+      </form>
+      <section id="activity" class="editor" aria-labelledby="activityTitle" hidden>
+        <header class="row between">
+          <h1 id="activityTitle" tabindex="-1">Activity</h1>
+          <button id="removed" aria-pressed="false">Recently removed</button>
+        </header>
+        <div class="scroll" id="activityList"></div>
+        <footer>
+          <div><strong id="eventCount" role="status"></strong><small id="actionsHint">End for actions</small></div>
+          <button id="clearEvents" class="plain">Clear selection</button>
+          <button id="removeEntries">Remove</button><button id="editEntries" class="primary">Edit entries</button>
+          <button id="restoreEntries" class="primary" hidden>Restore</button>
+        </footer>
+      </section>
       <aside id="sidebar">
         <div id="filter">
           <div class="row between"><label class="field" for="search">Search by name</label><small id="hits" role="status"></small></div>
@@ -233,19 +317,47 @@
         </div>
         <div id="plants" class="scroll" role="group" aria-label="Orchids"></div>
         <div class="row" id="listActions">
-          <button disabled>Select orchids</button>
+          <button id="selectOrchids">Select orchids</button>
         </div>
       </aside>
       <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="sidebar"
            aria-label="Orchid list width" title="Drag or use Left and Right to resize the orchid list"></div>
+      <section id="selection" class="editor" aria-label="Selected orchids" hidden>
+        <header><h2 id="selectedTotal" role="status"></h2></header>
+        <div class="scroll">
+          <p class="muted">Choose orchids in the list. You can search again without losing your selection.</p>
+          <ul id="chosen"></ul>
+        </div>
+        <footer><button class="primary" id="batchEvent"></button></footer>
+      </section>
+      <form id="profileForm" class="editor" hidden autocomplete="off">
+        <header><h2>Edit profile</h2><p id="editingPlant" class="muted"></p></header>
+        <div class="scroll" id="profileFields">
+          <p id="profileError" class="error" role="alert" tabindex="-1"></p>
+          <div>
+            <label class="field full">Orchid name<input name="name" id="profileName"></label>
+            <label class="field">Classification<select name="classification"><option value="">Unspecified</option><option>Species</option><option>Hybrid</option></select></label>
+            <label class="field">Bought from<input name="seller" id="profileSeller" list="sellers"></label>
+            <datalist id="sellers"></datalist>
+            <label class="field">Purchase price (€)<input name="price" id="price" inputmode="decimal"></label>
+            <label class="field">Acquired<input name="acquired" id="acquired" aria-describedby="dateHint"><small id="dateHint">YYYY, YYYY-MM or YYYY-MM-DD</small></label>
+            <label class="field full">Notes<textarea name="note" rows="4" id="profileNotes"></textarea></label>
+          </div>
+        </div>
+        <footer><button type="button" id="cancelProfile">Cancel</button><button type="submit" id="saveProfile" class="primary">Save changes</button></footer>
+      </form>
       <article id="profile" class="scroll" aria-labelledby="name" tabindex="0">
         <div id="notice" role="status"></div>
+        <button id="returnList" class="plain link" hidden>Back to results</button>
+        <p id="empty" class="muted" hidden></p>
         <div id="plantInfo">
           <div id="summary">
             <div class="row between">
               <div class="row" id="identity"><h1 id="name" tabindex="-1"></h1><span id="number" class="id"></span><span class="count" id="classification"></span></div>
-              <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1Zm10-10 5 5"/></svg>Edit profile</button>
+              <button id="editProfile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1Zm10-10 5 5"/></svg>Edit profile</button>
             </div>
+            <p id="archiveReason" hidden></p>
+            <button id="restorePlant" class="primary" hidden>Restore orchid</button>
             <div id="origin"></div>
             <dl id="facts"></dl>
             <section id="notes"><h3>Notes</h3><p></p></section>
@@ -286,21 +398,31 @@
       </div>
       <footer><button type="button" id="cancel">Cancel</button><button type="submit" id="save" class="primary"></button></footer>
     </form>
-    <form id="newPlant" class="editor" hidden autocomplete="off">
-      <header><h1 id="newTitle">Add orchid</h1></header>
+    <dialog id="unsaved" aria-labelledby="unsavedTitle" aria-describedby="switchQuestion">
+      <header><h2 id="unsavedTitle">Unsaved profile changes</h2></header>
+      <div class="scroll"><p id="switchQuestion"></p></div>
+      <footer class="row"><button id="stay" autofocus>Cancel</button><button id="discard">Discard</button><button id="saveAndSwitch" class="primary">Save</button></footer>
+    </dialog>
+    <dialog id="eventChanges" aria-labelledby="changeTitle">
+      <header><h2 id="changeTitle" tabindex="-1" autofocus></h2></header>
       <div class="scroll">
-        <p id="source"></p>
-        <p id="nameProblem" class="error" role="alert"></p>
-        <label for="newName" class="field">Orchid name</label><input id="newName">
+        <p id="changeProblem" class="error" role="alert" tabindex="-1"></p>
+        <section id="changes" hidden></section>
+        <section id="confirmation" hidden></section>
       </div>
-      <footer><button type="button" id="cancelNew">Cancel</button><button type="submit" id="create" class="primary">Add orchid</button></footer>
-    </form>
+      <footer class="row">
+        <button id="cancelChanges">Cancel</button><button id="backToChanges">Back</button>
+        <button id="previewChanges" class="primary">Preview changes</button>
+        <button id="applyChanges" class="primary"></button>
+      </footer>
+    </dialog>
   </div>
 </main>
 <footer class="row" id="caption">
   <span id="dimensions" aria-label="Preview size"></span>
-  <span>Fictional data · Changes last until reload. Dimmed actions are placeholders.</span>
-  <label class="row"><input type="checkbox" id="fail">Fail next event save</label>
+  <span>Fictional data · Changes last until reload.</span>
+  <label class="row">Restart with <select id="sample"><option value="full">Sample collection</option><option value="empty">Empty collection</option><option value="archive">Archived only</option></select></label>
+  <label class="row"><input type="checkbox" id="fail">Fail next save</label>
 </footer>
 <script>
 'use strict';
@@ -329,7 +451,7 @@ function button(text, className, action) {
   return node;
 }
 function show(view) {
-  for (const page of [workspace, editor, newPlant]) page.hidden = page !== view;
+  for (const page of [workspace, editor]) page.hidden = page !== view;
   $('#showWorkspace').setAttribute('aria-pressed', view === workspace);
   $('#showEvent').setAttribute('aria-pressed', view === editor);
 }
@@ -423,6 +545,25 @@ collection[10] = {id: 118, name: 'Miltonia', history: []};
 byId(117).history.unshift({kind: 'Division', date: '2025-06-02', children: [116, 115]});
 for (const id of [116, 115]) Object.assign(byId(id), {mother: 117, history: [], seller: ''});
 
+// Only saves with known recording order belong to a batch. Leave older M1 entries ungrouped.
+let lastBatch = 2;
+for (const [index, id] of [127, 126, 122].entries()) {
+  byId(id).history.unshift({kind: 'Fertilizing', date: '2025-06', batch: 1, fertilizer: 'Orchid Grow',
+    note: ['New root tips.', 'Half strength.', ''][index]});
+}
+byId(117).history[0].batch = 2;
+const sample = new URLSearchParams(location.search).get('sample') || 'full';
+$('#sample').value = sample;
+$('#sample').onchange = e => { location.search = '?sample=' + e.target.value; };
+if (sample === 'empty') collection.length = 0;
+if (sample === 'archive') {
+  const plant = byId(124);
+  plant.archive = 'Given away';
+  plant.history.unshift({kind: 'Archived', date: '2025-06', note: plant.archive, automatic: true});
+  collection.splice(0, collection.length, plant);
+}
+for (const plant of collection) for (const entry of plant.history) entry.plantId = plant.id;
+
 function today() {
   const now = new Date();
   return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -443,23 +584,41 @@ function displayDate(date) {
 }
 
 // Keep the list mounted while selection changes or an editor is open.
-let current = byId(124);
-const currentRow = () => $('#plants [aria-current=true]');
+let current = byId(124), archived = false;
+const chosen = new Set();
+const selecting = () => !$('#selection').hidden;
+const currentRow = () => selecting() ? $('#plants .plant[tabindex="0"]') : $('#plants [aria-current=true]');
 // Rows can wrap differently after a divider drag or a resize while editing.
 new ResizeObserver(() => {
   if (!workspace.hidden) currentRow()?.scrollIntoView({block: 'nearest', container: 'nearest'});
 }).observe(plants);
-function select(plant) {
-  current = plant;
+function markCurrentRow() {
   for (const row of plants.querySelectorAll('button[data-id]')) {
-    const active = Number(row.dataset.id) === plant?.id;
-    row.setAttribute('aria-current', active);
+    const active = Number(row.dataset.id) === current?.id;
+    if (!selecting()) row.setAttribute('aria-current', active);
     row.tabIndex = active ? 0 : -1;
   }
+  if (!currentRow() && $('#plants .plant')) $('#plants .plant').tabIndex = 0;
+}
+function select(plant) {
+  current = plant;
+  markCurrentRow();
+  if (selecting()) return;
+  $('#returnList').hidden = !plant || !search.value;
   $('#notice').replaceChildren();
   $('#profile').scrollTop = 0;
   $('#plantInfo').hidden = !plant;
-  if (!plant) return;
+  $('#empty').hidden = !!plant;
+  if (!plant) {
+    $('#name').removeAttribute('aria-label');
+    $('#name').textContent = '';
+    $('#empty').textContent = !collection.length ? 'Add your first orchid to start your collection.' :
+      archived ? 'No archived orchids to show.' : collection.every(p => p.archive) ? 'No active orchids. Open Archive to find your plants.' : 'Clear the search or try another name.';
+    return;
+  }
+  $('#archiveReason').hidden = $('#restorePlant').hidden = !plant.archive;
+  $('#archiveReason').textContent = plant.archive ? `Archived · ${plant.archive}` : '';
+  $('#editProfile').hidden = $('#addEvent').hidden = !!plant.archive;
   $('#name').textContent = plant.name;
   $('#number').textContent = '#' + plant.id;
   $('#name').setAttribute('aria-label', label(plant));
@@ -477,8 +636,9 @@ function select(plant) {
   }
   $('#notes').hidden = !plant.note;
   $('#notes p').textContent = plant.note || '';
-  $('#history').replaceChildren(...plant.history.map(historyRow));
-  $('#noHistory').hidden = plant.history.length > 0;
+  const visible = plant.history.filter(entry => !entry.removed);
+  $('#history').replaceChildren(...visible.map(historyRow));
+  $('#noHistory').hidden = visible.length > 0;
 }
 function relativeLink(role, id) {
   const plant = byId(id);
@@ -488,7 +648,7 @@ function historyRow(entry) {
   const row = el('li'), stamp = el('span', '', 'symbol'), content = el('div', '', 'event');
   const symbols = {Bloom: 'bloom', Repotting: 'pot', Fertilizing: 'drop', Division: 'branch', 'General note': 'note'};
   if (['Repotting', 'Fertilizing'].includes(entry.kind)) stamp.classList.add('green');
-  stamp.append(icon(symbols[entry.kind]));
+  stamp.append(icon(symbols[entry.kind] || 'note'));
   const head = el('div', '', 'row between');
   head.append(el('strong', entry.kind), el('span', displayDate(entry.date), 'muted'));
   content.append(head);
@@ -498,15 +658,20 @@ function historyRow(entry) {
     for (const child of entry.children || []) content.append(el('br'), relativeLink('Child', child));
     content.append(el('br'), button('Add child', 'plain link', e => startPlant(e.target, entry)));
   }
+  const edit = button('Edit', 'plain link editEntry', () => changeEvents('Edit', [entry]));
+  edit.setAttribute('aria-label', `Edit ${entry.kind}, ${displayDate(entry.date)}`);
+  if (!entry.automatic) head.append(edit);
   row.append(stamp, content);
   return row;
 }
-function renderList() {
-  const filtered = collection.filter(plant => matches(plant, search.value));
-  $('#count').textContent = collection.length;
+function renderList(keepProfile = false) {
+  const available = collection.filter(plant => !!plant.archive === archived);
+  const filtered = available.filter(plant => matches(plant, search.value));
+  $('#count').textContent = collection.filter(plant => !plant.archive).length;
+  updateNavigation();
   $('#hits').textContent = search.value ? `${filtered.length} found` : '';
   plants.replaceChildren();
-  if (!filtered.length) {
+  if (available.length && !filtered.length) {
     plants.append(el('p', 'No orchids match this search.', 'muted'), button('Clear search', 'plain link', () => {
       search.value = '';
       renderList();
@@ -515,15 +680,28 @@ function renderList() {
   }
   for (const plant of filtered) {
     const row = button('', 'plant plain', e => {
+      if (!profileForm.hidden) return switchPlant(plant);
       if (current !== plant) select(plant);
-      if (e.detail !== 1) $('#name').focus();
+      if (selecting()) {
+        if (chosen.has(plant.id)) chosen.delete(plant.id);
+        else chosen.add(plant.id);
+        reviewSelection();
+      } else if (e.detail !== 1) $('#name').focus();
     });
     row.dataset.id = plant.id;
-    row.setAttribute('aria-label', `${plant.name}, ID ${plant.id}`);
-    row.append(el('span', plant.name), el('span', '#' + plant.id, 'id'));
+    if (selecting()) {
+      row.setAttribute('role', 'checkbox');
+      row.setAttribute('aria-checked', chosen.has(plant.id));
+      row.append(plantText(plant));
+    } else {
+      row.setAttribute('aria-label', `${plant.name}, ID ${plant.id}`);
+      row.append(el('span', plant.name));
+    }
+    row.append(el('span', '#' + plant.id, 'id'));
     plants.append(row);
   }
-  select(filtered.includes(current) ? current : filtered[0]);
+  if (!profileForm.hidden) markCurrentRow();
+  else select(keepProfile || filtered.includes(current) ? current : filtered[0]);
 }
 // One Tab stop per result list, even when a short search matches the whole collection.
 plants.onkeydown = $('#matches').onkeydown = e => {
@@ -533,15 +711,20 @@ plants.onkeydown = $('#matches').onkeydown = e => {
     Home: list.firstElementChild, End: list.lastElementChild}[e.key];
   if (!next) return;
   e.preventDefault();
-  if (list === plants) select(byId(Number(next.dataset.id)));
-  else {
+  if (list === plants) {
+    const plant = byId(Number(next.dataset.id));
+    if (!profileForm.hidden) return switchPlant(plant);
+    select(plant);
+  } else {
     e.target.tabIndex = -1;
     next.tabIndex = 0;
   }
   next.focus();
 };
-search.oninput = renderList;
+search.oninput = () => renderList();
+$('#returnList').onclick = () => (currentRow() || search).focus();
 function reveal(plant) {
+  archived = !!plant.archive;
   if (!matches(plant, search.value)) search.value = '';
   current = plant;
   renderList();
@@ -549,13 +732,124 @@ function reveal(plant) {
   $('#name').focus();
 }
 
+// Keep the saved plant in the list while editing. Only an explicit switch can replace a draft.
+const profileForm = $('#profileForm'), unsaved = $('#unsaved');
+const readDraft = () => Object.fromEntries(new FormData(profileForm));
+let originalDraft;
+function editingProfile(editing) {
+  profileForm.hidden = !editing;
+  $('#profile').hidden = editing;
+  updateNavigation();
+}
+$('#editProfile').onclick = () => {
+  $('#editingPlant').textContent = label(current);
+  $('#profileError').textContent = '';
+  for (const input of profileForm.querySelectorAll('[name]')) input.value = current[input.name] || '';
+  $('#price').value = current.price?.slice(1) || '';
+  const sellers = new Map();
+  for (const {seller} of collection) if (seller) sellers.set(seller.toLowerCase(), seller);
+  $('#sellers').replaceChildren(...Array.from(sellers.values()).sort().map(name => new Option(name, name)));
+  originalDraft = readDraft();
+  editingProfile(true);
+  $('#profileFields').scrollTop = 0;
+  $('#profileName').focus();
+  $('#profileName').select();
+};
+function saveProfile() {
+  const draft = readDraft();
+  function invalid(message) {
+    $('#profileError').textContent = message;
+    $('#profileError').focus();
+    return false;
+  }
+  draft.name = draft.name.trim();
+  draft.seller = draft.seller.trim();
+  draft.acquired = draft.acquired.trim();
+  draft.price = draft.price.trim().replace(',', '.');
+  if (!draft.name) return invalid('Enter an orchid name.');
+  if (draft.price) {
+    if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(draft.price)) return invalid('Enter a non-negative euro price with at most two decimal places.');
+    const [euros, cents = ''] = draft.price.split('.');
+    draft.price = `€${BigInt(euros || '0')}.${cents.padEnd(2, '0')}`;
+  }
+  if (!validDate(draft.acquired)) return invalid('Enter a valid acquisition date no later than today or leave it blank.');
+  if (failNextSave()) return invalid('Couldn’t save the profile. Nothing changed. Try saving again.');
+  Object.assign(current, draft);
+  return true;
+}
+function closeProfile(plant, saved) {
+  const previous = current;
+  editingProfile(false);
+  current = plant;
+  renderList(true);
+  if (saved) $('#notice').textContent = `Saved ${label(previous)}.`;
+  currentRow()?.scrollIntoView({block: 'nearest'});
+  if (previous === plant) $('#editProfile').focus();
+  else (currentRow() || search).focus();
+}
+function switchPlant(plant) {
+  if (plant === current) return $('#profileName').focus();
+  const draft = readDraft();
+  if (Object.keys(draft).every(key => draft[key] === originalDraft[key])) return closeProfile(plant, false);
+  $('#switchQuestion').textContent = `Save changes to ${label(current)} before opening ${label(plant)}?`;
+  $('#saveAndSwitch').onclick = () => {
+    unsaved.close();
+    if (saveProfile()) closeProfile(plant, true);
+  };
+  $('#discard').onclick = () => { unsaved.close(); closeProfile(plant, false); };
+  unsaved.showModal();
+}
+$('#stay').onclick = () => { unsaved.close(); $('#profileName').focus(); };
+unsaved.oncancel = e => {
+  e.preventDefault();
+  $('#stay').click(); // Restore focus before the next keystroke, not on the next animation frame.
+};
+$('#cancelProfile').onclick = () => closeProfile(current, false);
+profileForm.onkeydown = e => {
+  if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') e.preventDefault();
+};
+profileForm.onsubmit = e => {
+  e.preventDefault();
+  if (!profileForm.hidden && saveProfile()) closeProfile(current, true);
+};
+
+// Selection survives filtering. The editor gets a copy so Cancel restores the original set.
+function setSelecting(enabled) {
+  chosen.clear();
+  $('#selection').hidden = !enabled;
+  $('#profile').hidden = enabled;
+  $('#selectOrchids').textContent = enabled ? 'Cancel selection' : 'Select orchids';
+  renderList();
+  if (enabled) reviewSelection();
+  currentRow()?.scrollIntoView({block: 'nearest'});
+}
+$('#selectOrchids').onclick = () => {
+  setSelecting(!selecting());
+  (selecting() ? search : currentRow() || search).focus();
+};
+function reviewSelection() {
+  for (const row of plants.querySelectorAll('[data-id]')) row.setAttribute('aria-checked', chosen.has(Number(row.dataset.id)));
+  $('#selectedTotal').textContent = `${chosen.size} selected`;
+  $('#batchEvent').disabled = !chosen.size;
+  $('#batchEvent').textContent = chosen.size ? `Add event to ${chosen.size} orchid${chosen.size === 1 ? '' : 's'}` : 'Add event';
+  $('#chosen').replaceChildren();
+  for (const id of chosen) {
+    $('#chosen').append(targetRow(byId(id), 'selection', () => {
+      chosen.delete(id);
+      reviewSelection();
+      search.focus();
+    }));
+  }
+}
+$('#batchEvent').onclick = e => startEvent(false, e.currentTarget);
+
 // A fresh Add event starts with just the current orchid. The preview shortcut opens a sample batch.
 let recipients = [], returnTo;
 const quantity = () => `${recipients.length} orchid${recipients.length === 1 ? '' : 's'}`;
 function startEvent(sample, opener) {
   returnTo = opener;
   editor.reset();
-  recipients = sample ? [124, 128, 121].map(byId) : [current];
+  recipients = sample ? [124, 128, 121].map(byId) : selecting() ? Array.from(chosen, byId) : [current];
   if (sample) {
     kind.value = 'Fertilizing';
     $('#fertilizer').value = 'Orchid Grow 20-20-20';
@@ -570,7 +864,10 @@ function startEvent(sample, opener) {
   $('#editor h1').focus();
 }
 $('#addEvent').onclick = e => startEvent(false, e.currentTarget);
-$('#showEvent').onclick = e => { if (editor.hidden) startEvent(true, e.currentTarget); };
+$('#showEvent').onclick = e => {
+  if (!activity.hidden) showActivity(false);
+  if (editor.hidden) startEvent(true, e.currentTarget);
+};
 $('#showWorkspace').onclick = () => show(workspace);
 kind.onchange = () => {
   $('#product').hidden = kind.value !== 'Fertilizing';
@@ -582,22 +879,24 @@ function plantText(plant) {
   if (plant.note || plant.seller) text.append(el('small', plant.note || plant.seller));
   return text;
 }
+function targetRow(plant, from, action) {
+  const row = el('li', '', 'target'), remove = button('', 'plain icon', action);
+  remove.append(icon('cross'));
+  remove.setAttribute('aria-label', `Remove ${label(plant)} from ${from}`);
+  row.append(plantText(plant), el('span', '#' + plant.id, 'id'), remove);
+  return row;
+}
 function renderRecipients() {
   $('#total').textContent = recipients.length;
   $('#save').textContent = recipients.length ? 'Save to ' + quantity() : 'Save event';
   $('#targets').replaceChildren();
   if (!recipients.length) $('#targets').append(el('li', 'Choose at least one orchid.', 'muted'));
   for (const plant of recipients) {
-    const row = el('li', '', 'target');
-    const remove = button('', 'plain icon', () => {
+    $('#targets').append(targetRow(plant, 'event', () => {
       recipients = recipients.filter(other => other !== plant);
       renderRecipients();
       findPlant.focus();
-    });
-    remove.append(icon('cross'));
-    remove.setAttribute('aria-label', `Remove ${label(plant)} from event`);
-    row.append(plantText(plant), el('span', '#' + plant.id, 'id'), remove);
-    $('#targets').append(row);
+    }));
   }
   renderMatches();
 }
@@ -606,7 +905,7 @@ function renderMatches() {
   results.replaceChildren();
   if (!findPlant.value.trim()) return;
   for (const plant of collection) {
-    if (!matches(plant, findPlant.value) || recipients.includes(plant)) continue;
+    if (plant.archive || !matches(plant, findPlant.value) || recipients.includes(plant)) continue;
     const add = button('', 'plant plain', () => {
       recipients.push(plant);
       findPlant.value = '';
@@ -631,6 +930,11 @@ function problem(message) {
   $('#problem').textContent = message;
   $('#problem').focus();
 }
+function failNextSave() {
+  const fail = $('#fail').checked;
+  $('#fail').checked = false;
+  return fail;
+}
 editor.onsubmit = e => {
   e.preventDefault();
   if (editor.hidden) return;
@@ -638,35 +942,300 @@ editor.onsubmit = e => {
   if (!recipients.length) return problem('Choose at least one orchid before saving.');
   if (!kind.value) return problem('Choose an event type.');
   if (!validDate(date)) return problem('Enter a valid date no later than today or leave it blank.');
-  if ($('#fail').checked) {
-    $('#fail').checked = false;
-    return problem('Couldn’t save the event. Nothing changed. Try saving again.');
-  }
+  if (failNextSave()) return problem('Couldn’t save the event. Nothing changed. Try saving again.');
+  const batch = ++lastBatch;
   for (const plant of recipients) {
-    plant.history.unshift({kind: kind.value, date, note: $('#noteText').value,
+    plant.history.unshift({plantId: plant.id, batch, kind: kind.value, date, note: $('#noteText').value,
       fertilizer: kind.value === 'Fertilizing' ? $('#fertilizer').value.trim() : ''});
-    plant.history.sort((a, b) => b.date.localeCompare(a.date));
+    sortTimeline(plant);
   }
   show(workspace);
-  if (recipients.includes(current)) select(current);
-  else reveal(recipients[0]);
+  if (selecting()) setSelecting(false);
+  // An event may target only orchids outside the current search. Don't clear the filter.
+  const recipient = recipients.includes(current) ? current : recipients[0];
+  if (archived) reveal(recipient);
+  else select(recipient);
+  currentRow()?.scrollIntoView({block: 'nearest'});
   const receipt = el('details');
   receipt.append(el('summary', `${kind.value} saved to ${quantity()}.`));
   for (const plant of recipients) receipt.append(el('p', label(plant)));
-  $('#notice').append(receipt);
+  $('#notice').append(receipt, button('Review entries', 'plain link', () => openActivity(batch)));
   receipt.firstChild.focus();
 };
 
+// Activity selects events, not plants. The timeline and Activity use the same entries.
+const selectedEvents = new Set(), activity = $('#activity'), activityList = $('#activityList');
+let removed = false;
+function sortTimeline(plant) {
+  plant.history.sort((a, b) => b.date.localeCompare(a.date));
+}
+function showActivity(active) {
+  workspace.classList.toggle('browsingActivity', active);
+  activity.hidden = !active;
+  updateNavigation();
+  selectedEvents.clear();
+}
+function openActivity(batch) {
+  showActivity(true);
+  removed = false;
+  renderActivity(batch);
+  $('#activityTitle').focus();
+}
+$('#openActivity').onclick = () => openActivity();
+function updateNavigation() {
+  const busy = selecting() || !profileForm.hidden;
+  const page = !activity.hidden ? '#openActivity' : archived ? '#openArchive' : '#home';
+  for (const tab of ['#home', '#openActivity', '#openArchive']) $(tab).setAttribute('aria-current', page === tab ? 'page' : 'false');
+  $('#openActivity').disabled = $('#openArchive').disabled = busy;
+  $('#addOrchid').disabled = busy || archived || !activity.hidden;
+  $('#selectOrchids').disabled = !profileForm.hidden || !collection.some(plant => !plant.archive);
+  $('#listActions').hidden = archived;
+  $('#showEvent').disabled = busy || !newPlant.hidden || sample !== 'full';
+}
+function browseArchive(enabled) {
+  showActivity(false);
+  if (archived !== enabled) {
+    archived = enabled;
+    search.value = '';
+    renderList();
+  }
+  (currentRow() || search).focus();
+}
+$('#home').onclick = () => browseArchive(false);
+$('#openArchive').onclick = () => browseArchive(true);
+$('#restorePlant').onclick = () => {
+  delete current.archive;
+  current.history.unshift({plantId: current.id, kind: 'Restored', date: today(), automatic: true});
+  reveal(current);
+  $('#notice').textContent = `Restored ${label(current)} to My orchids.`;
+};
+$('#more').onfocusout = e => { if (!$('#more').contains(e.relatedTarget)) $('#more').open = false; };
+$('#removed').onclick = () => {
+  removed = !removed;
+  selectedEvents.clear();
+  renderActivity();
+};
+function selectionCount() {
+  $('#eventCount').textContent = `${selectedEvents.size} selected`;
+  $('#actionsHint').hidden = !selectedEvents.size;
+  for (const action of activity.querySelectorAll('footer button')) action.disabled = !selectedEvents.size;
+  for (const box of activityList.querySelectorAll('input[type=checkbox]')) {
+    const count = box.entries.filter(entry => selectedEvents.has(entry)).length;
+    box.checked = count === box.entries.length;
+    box.indeterminate = count > 0 && !box.checked;
+  }
+}
+// Reach the commands without tabbing through every remaining event.
+activityList.onkeydown = e => {
+  if (e.key !== 'End' || !selectedEvents.size || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  $('#clearEvents').focus();
+};
+$('#clearEvents').onclick = () => {
+  selectedEvents.clear();
+  selectionCount();
+  $('#activityTitle').focus();
+};
+function entryCheck(entries, name) {
+  const box = el('input');
+  box.type = 'checkbox';
+  box.entries = entries;
+  box.setAttribute('aria-label', name);
+  box.onchange = () => {
+    for (const entry of entries) {
+      if (box.checked) selectedEvents.add(entry);
+      else selectedEvents.delete(entry);
+    }
+    selectionCount();
+  };
+  return box;
+}
+function eventDescription(entry) {
+  return [entry.kind, displayDate(entry.date), entry.fertilizer, entry.note].filter(Boolean).join(' · ');
+}
+function activityRow(entry) {
+  const plant = byId(entry.plantId), row = el('div', '', 'entry'), content = el('div');
+  const name = label(plant), description = eventDescription(entry);
+  const link = button(name, 'plain link', () => {
+    showActivity(false);
+    reveal(plant);
+  });
+  content.append(link, el('p', description));
+  if (entry.children?.length) {
+    row.classList.add('protected');
+    content.append(el('small', `Linked children: ${entry.children.map(id => '#' + id).join(', ')}`));
+  }
+  row.append(entryCheck([entry], `Select ${name}, ${description}`), content);
+  return row;
+}
+function renderActivity(expand, message = '') {
+  $('#removed').setAttribute('aria-pressed', removed);
+  $('#restoreEntries').hidden = !removed;
+  $('#editEntries').hidden = $('#removeEntries').hidden = removed;
+  activityList.replaceChildren();
+  activityList.scrollTop = 0;
+  const feedback = el('p');
+  feedback.id = 'activityFeedback';
+  feedback.setAttribute('role', 'status');
+  activityList.append(feedback);
+  feedback.textContent = message;
+  const batches = new Map(), older = [];
+  for (const plant of collection) for (const entry of plant.history) {
+    if (!!entry.removed !== removed || entry.automatic) continue;
+    if (!entry.batch) { older.push(entry); continue; }
+    if (!batches.has(entry.batch)) batches.set(entry.batch, []);
+    batches.get(entry.batch).push(entry);
+  }
+  if (!batches.size && !older.length) activityList.append(el('p', removed ? 'No removed events.' : 'No events yet.'));
+  if (removed) activityList.append(el('p', 'Removed events stay here until you restore them.', 'muted'));
+  else if (batches.size) activityList.append(el('h3', 'Recently recorded'));
+  for (const [batch, entries] of [...batches].sort(([a], [b]) => b - a)) {
+    if (entries.length === 1) { activityList.append(activityRow(entries[0])); continue; }
+    const group = el('details'), summary = el('summary');
+    const title = `${entries[0].kind} · ${entries.length} orchids`;
+    summary.append(entryCheck(entries, `Select all: ${title}`), title);
+    summary.firstChild.className = 'whole';
+    group.open = batch === expand;
+    group.append(summary, ...entries.map(activityRow));
+    activityList.append(group);
+  }
+  if (older.length) {
+    activityList.append(el('h3', 'Recording time unknown'), el('p', 'Earlier entries are listed by orchid, not by event date.', 'muted'));
+    const more = button('Show more entries', 'plain link', () => {
+      const first = activityList.childElementCount - 1;
+      appendPage();
+      activityList.children[first].querySelector('input').focus();
+    });
+    function appendPage() {
+      more.remove();
+      activityList.append(...older.splice(0, 40).map(activityRow));
+      if (older.length) activityList.append(more);
+    }
+    appendPage();
+  }
+  selectionCount();
+}
+
+// A checked field means replace (or clear) that value; untouched individual notes survive.
+const changeDialog = $('#eventChanges');
+$('#editEntries').onclick = () => changeEvents('Edit', [...selectedEvents]);
+$('#removeEntries').onclick = () => changeEvents('Remove', [...selectedEvents]);
+$('#restoreEntries').onclick = () => changeEvents('Restore', [...selectedEvents]);
+$('#cancelChanges').onclick = () => changeDialog.close();
+function changeEvents(action, entries) {
+  const fields = $('#changes'), preview = $('#confirmation'), apply = $('#applyChanges');
+  const count = entries.length === 1 ? '1 entry' : `${entries.length} entries`;
+  const blocked = action === 'Remove' && entries.some(entry => entry.children?.length);
+  const patch = {}, controls = [];
+  const list = el('ul');
+  for (const entry of entries) {
+    const item = el('li');
+    item.append(el('strong', label(byId(entry.plantId))), el('p', eventDescription(entry), 'muted'));
+    if (blocked && entry.children?.length) item.append(el('p', 'Linked children: ' + entry.children.map(id => label(byId(id))).join(', '), 'error'));
+    list.append(item);
+  }
+  const selected = el('details');
+  selected.append(el('summary', 'Selected entries'));
+  selected.open = entries.length === 1;
+  fields.replaceChildren(selected, el('p', 'Only checked fields will change. Check an empty field to clear it.', 'muted'));
+  function field(key, title, id) {
+    const toggle = el('input'), input = el(key === 'note' ? 'textarea' : 'input'), caption = el('label');
+    toggle.type = 'checkbox';
+    caption.append(toggle, ' Change ' + title);
+    input.id = id;
+    input.setAttribute('aria-label', title);
+    const values = new Set(entries.map(entry => entry[key] || ''));
+    if (values.size === 1) input.value = [...values][0];
+    else input.placeholder = 'Multiple values';
+    input.oninput = () => { toggle.checked = true; };
+    fields.append(caption, input);
+    controls.push({key, title, toggle, input});
+  }
+  if (action === 'Edit') {
+    field('date', 'event date', 'changeDate');
+    fields.append(el('small', 'YYYY, YYYY-MM or YYYY-MM-DD'));
+    if (entries.every(entry => entry.kind === 'Fertilizing')) field('fertilizer', 'fertilizer', 'changeFertilizer');
+    field('note', 'note', 'changeNote');
+  }
+  function problem(message) {
+    $('#changeProblem').textContent = message;
+    $('#changeProblem').focus();
+  }
+  function step(editing) {
+    $('#changeProblem').textContent = '';
+    (editing ? selected : preview).append(list);
+    fields.hidden = $('#previewChanges').hidden = !editing;
+    preview.hidden = editing;
+    apply.hidden = editing || blocked;
+    $('#backToChanges').hidden = editing || action !== 'Edit';
+    $('#changeTitle').textContent = blocked ? 'Can’t remove these entries' :
+      `${action === 'Edit' && !editing ? 'Review changes to' : action} ${count}`;
+    $('#changeTitle').focus();
+    $('#eventChanges .scroll').scrollTop = 0;
+  }
+  function review() {
+    preview.replaceChildren();
+    if (action === 'Edit') {
+      for (const {key, title, toggle, input} of controls) {
+        if (!toggle.checked) { delete patch[key]; continue; }
+        patch[key] = key === 'note' ? input.value : input.value.trim();
+        preview.append(el('p', patch[key] ? `Set ${title}: ${patch[key]}` : `Clear ${title}`));
+      }
+      if (!Object.keys(patch).length) return problem('Choose at least one field to change.');
+      if (!validDate(patch.date)) return problem('Enter a valid date no later than today or clear the date.');
+    } else if (blocked) {
+      preview.append(el('p', 'A division with linked children can’t be removed. Deselect it and try again. Nothing changed.', 'error'));
+    } else {
+      preview.append(el('p', action === 'Remove' ? 'Hide these entries from Activity and history, not the orchids. You can restore them in Recently removed.' :
+        'Return these entries to Activity and history. Archived orchids stay archived.'));
+    }
+    step(false);
+  }
+  $('#backToChanges').onclick = () => step(true);
+  $('#previewChanges').onclick = review;
+  apply.textContent = action === 'Edit' ? 'Apply changes' : `${action} ${count}`;
+  apply.onclick = () => {
+    if (blocked || !changeDialog.open) return;
+    if (failNextSave()) return problem('Couldn’t save. Nothing changed. Try again.');
+    for (const entry of entries) {
+      if (action === 'Edit') Object.assign(entry, patch);
+      else entry.removed = action === 'Remove';
+      sortTimeline(byId(entry.plantId));
+    }
+    changeDialog.close();
+    const message = `${count} ${action === 'Edit' ? 'updated' : action === 'Remove' ? 'removed' : 'restored'}.`;
+    select(current);
+    if (activity.hidden) {
+      $('#notice').textContent = message;
+      $('#name').focus();
+    } else {
+      selectedEvents.clear();
+      renderActivity(entries[0].batch, message);
+      $('#activityTitle').focus();
+    }
+  };
+  if (action === 'Edit') step(true);
+  else review();
+  changeDialog.showModal();
+}
+
 // Name-only adds also let us try linking a child from one particular division.
 let division;
+function addingPlant(adding) {
+  newPlant.hidden = !adding;
+  $('#nav').hidden = adding;
+  for (const pane of [$('#sidebar'), divider, $('#profile')]) pane.inert = adding;
+  updateNavigation();
+}
 function startPlant(opener, entry) {
   returnTo = opener;
   division = entry;
-  $('#newTitle').textContent = $('#create').textContent = entry ? 'Add child' : 'Add orchid';
+  $('#create').textContent = entry ? 'Add child' : 'Add orchid';
+  $('#cancelNew').textContent = 'Cancel';
   $('#source').textContent = entry ? `Mother: ${label(current)} · ${displayDate(entry.date)}` : '';
   $('#newName').value = entry ? current.name : '';
   $('#nameProblem').textContent = '';
-  show(newPlant);
+  addingPlant(true);
   $('#newName').focus();
   $('#newName').select();
 }
@@ -679,22 +1248,37 @@ newPlant.onsubmit = e => {
     $('#newName').focus();
     return;
   }
-  const plant = {id: collection[0].id + 1, name, history: []};
+  const plant = {id: (collection[0]?.id || 0) + 1, name, history: []};
   if (division) {
     plant.mother = current.id;
     (division.children ??= []).push(plant.id);
   }
   collection.unshift(plant);
-  show(workspace);
+  if (division) addingPlant(false);
   reveal(plant);
+  $('#notice').textContent = `Added ${label(plant)}.`;
+  if (!division) {
+    $('#cancelNew').textContent = 'Done';
+    $('#nameProblem').textContent = $('#newName').value = '';
+    $('#newName').focus();
+  }
 };
 function cancel() {
   show(workspace);
   returnTo.focus();
 }
-$('#cancel').onclick = $('#cancelNew').onclick = cancel;
+$('#cancel').onclick = cancel;
+$('#cancelNew').onclick = () => { addingPlant(false); returnTo.focus(); };
 frame.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || e.isComposing || !workspace.hidden) return;
+  if (e.key !== 'Escape' || e.isComposing || e.target.closest('dialog')) return;
+  if (!workspace.hidden) {
+    if (!newPlant.hidden) return $('#cancelNew').click();
+    if (e.target === search && search.value) return;
+    if (selecting()) $('#selectOrchids').click();
+    else if (!profileForm.hidden) $('#cancelProfile').click();
+    else if (e.target.closest('#profile')) $('#returnList').click();
+    return;
+  }
   if (e.target === findPlant && findPlant.value) return; // Native search clearing.
   e.preventDefault();
   cancel();
