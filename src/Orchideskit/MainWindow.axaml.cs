@@ -1,10 +1,12 @@
 using System.Data.Common;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace Orchideskit;
@@ -19,21 +21,117 @@ public partial class MainWindow : Window
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
 
-    public MainWindow()
+    private WindowPlacement _placement;
+    private bool _capturePending;
+    private double? _listShare;
+    public WindowPlacement? PlacementOnClose { get; private set; }
+
+    public MainWindow() : this(null) { }
+
+    public MainWindow(WindowPlacement? placement)
     {
         InitializeComponent();
+        var saved = placement is { Width: > 0, Height: > 0 };
+        var bounds = saved ? placement! : new WindowPlacement(0, 0, Width, Height, false, null);
+        var screen = saved ? Screens.ScreenFromPoint(new PixelPoint(bounds.X, bounds.Y)) : null;
         // Some X11 desktops don't designate a primary display.
-        var screen = Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null);
+        screen ??= Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null);
         if (screen is not null)
+            bounds = bounds.Fit(screen.WorkingArea, screen.Scaling, new Size(MinWidth, MinHeight));
+        if (saved)
+            Position = new PixelPoint(bounds.X, bounds.Y);
+        Width = bounds.Width;
+        Height = bounds.Height;
+        _listShare = bounds.ListShare is > 0 and <= .44 ? bounds.ListShare : null;
+        _placement = bounds;
+        // Opened can precede the window manager registering the normal frame on X11.
+        if (bounds.Maximized)
+            Activated += MaximizeOnFirstActivation;
+        PositionChanged += (_, _) => ScheduleCapture();
+        Resized += (_, _) => ScheduleCapture();
+        PropertyChanged += (_, change) =>
         {
-            // Before the window is mapped the system frame may not be measurable.
-            var area = screen.WorkingArea.Size.ToSize(screen.Scaling);
-            Width = Math.Clamp(area.Width - 16, MinWidth, Width);
-            Height = Math.Clamp(area.Height - 48, MinHeight, Height);
-        }
+            if (change.Property == WindowStateProperty)
+                ScheduleCapture();
+        };
+        Workspace.SizeChanged += (_, _) => UpdateDivider();
         Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
         OrchidList.GotFocus += (_, _) => Back.IsVisible = false;
+    }
+
+    private void MaximizeOnFirstActivation(object? sender, EventArgs e)
+    {
+        Activated -= MaximizeOnFirstActivation;
+        WindowState = WindowState.Maximized;
+    }
+
+    // A window manager can report the maximized size before the state change.
+    private void ScheduleCapture()
+    {
+        if (_capturePending)
+            return;
+        _capturePending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _capturePending = false;
+            if (IsVisible)
+                CapturePlacement();
+        }, DispatcherPriority.Background);
+    }
+
+    private void CapturePlacement()
+    {
+        if (WindowState == WindowState.Normal)
+            _placement = new WindowPlacement(Position.X, Position.Y, ClientSize.Width, ClientSize.Height, false, _listShare);
+        else if (WindowState == WindowState.Maximized)
+            _placement = _placement with { Maximized = true, ListShare = _listShare };
+    }
+
+    private void DragDivider(object? sender, VectorEventArgs e) =>
+        UpdateDivider(Workspace.ColumnDefinitions[0].ActualWidth + e.Vector.X);
+
+    private void OnDividerKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        var current = Workspace.ColumnDefinitions[0].ActualWidth;
+        switch (e.Key)
+        {
+            case Key.Left: UpdateDivider(current - 16); break;
+            case Key.Right: UpdateDivider(current + 16); break;
+            case Key.Home: UpdateDivider(0); break;
+            case Key.End: UpdateDivider(Workspace.Bounds.Width); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    private void UpdateDivider(double? requested = null)
+    {
+        var width = Workspace.Bounds.Width;
+        if (width < MinWidth)
+            return;
+
+        const double minimum = 240;
+        var maximum = Math.Min(520, Math.Floor(width * .44));
+        // Only an explicit adjustment changes the preferred proportion.
+        if (requested is double pixels)
+            _listShare = Math.Clamp(pixels, minimum, maximum) / width;
+
+        var column = Workspace.ColumnDefinitions[0];
+        var current = Math.Round(column.ActualWidth);
+        if (_listShare is double share)
+        {
+            current = Math.Clamp(Math.Round(share * width), minimum, maximum);
+            column.MinWidth = minimum;
+            column.MaxWidth = maximum;
+            column.Width = new GridLength(current);
+        }
+        var limit = current == minimum ? " (minimum)" : current == maximum ? " (maximum)" : "";
+        AutomationProperties.SetHelpText(Divider,
+            $"List width: {current}{limit}. Use Left and Right, or Home and End for the limits.");
     }
 
     private async void LoadCollection(object? sender, EventArgs e)
@@ -134,6 +232,11 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))
             e.Cancel = true;
+        if (!e.Cancel && _collectionLease is not null)
+        {
+            CapturePlacement();
+            PlacementOnClose = _placement;
+        }
     }
 
     private async Task<string?> OpenBackup()

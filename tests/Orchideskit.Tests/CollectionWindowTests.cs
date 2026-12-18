@@ -8,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -131,7 +132,7 @@ public sealed class CollectionWindowTests
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
             // Exercise the toolbar's wrap threshold with wider text metrics like Linux at 150%.
-            foreach (var button in window.GetVisualDescendants().OfType<WrapPanel>().Single().Children.OfType<Button>())
+            foreach (var button in window.GetVisualDescendants().OfType<WrapPanel>().SelectMany(panel => panel.Children).OfType<Button>())
                 button.FontSize = 15;
             window.UpdateLayout();
             window.PickRecoveryPath = () => Task.FromResult<string?>(path + ".missing");
@@ -887,6 +888,248 @@ public sealed class CollectionWindowTests
             search.Clear();
             Assert.Equal([saved[0], saved[1], renamed], list.Items.Cast<Orchid>());
         }, "Vanda", "Cattleya", "Vanda");
+
+    [Theory]
+    [InlineData(0, 0, 1920, 1080, 1.5, 0, 0, 1264, 672)]
+    [InlineData(-1600, 32, 1600, 1000, 1, -1600, 32, 1400, 900)]
+    public void ReopeningFitsTheAvailableDisplayAfterScalingOrDisconnection(
+        int x, int y, int width, int height, double scale, int left, int top, int expectedWidth, int expectedHeight)
+    {
+        var saved = new WindowPlacement(-3500, -100, 1400, 900, true, .4);
+        var area = new PixelRect(x, y, width, height);
+        var fitted = saved.Fit(area, scale, new Size(720, 600));
+        Assert.Equal(saved with { X = left, Y = top, Width = expectedWidth, Height = expectedHeight }, fitted);
+        var farCorner = (saved with { X = int.MaxValue, Y = int.MaxValue }).Fit(area, scale, new Size(720, 600));
+        Assert.InRange(farCorner.X, x, area.Right - (int)(expectedWidth * scale));
+        Assert.InRange(farCorner.Y, y, area.Bottom - (int)(expectedHeight * scale));
+    }
+
+    [Fact]
+    public Task WindowPreferencesCannotReplaceACollectionBackup() =>
+        WithIsolatedCollection(async (_, path) =>
+        {
+            var directory = Path.GetDirectoryName(path)!;
+            var placement = new WindowPlacement(20, 20, 960, 650, false, .33);
+            await Task.Run(() => App.SavePlacement(placement));
+            var preferences = Assert.Single(Directory.GetFiles(directory, "*.json"));
+            var store = new OrchidStore(path);
+            Assert.Throws<IOException>(() => store.Backup(preferences, overwrite: true));
+            Assert.Equal(placement, await Task.Run(App.LoadPlacement));
+        }, "Vanda");
+
+    [Fact]
+    public Task MaximizedWindowReopensWithItsLastNormalBounds() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.Width = 975;
+            window.Height = 665;
+            await WaitForFeedback(window, window.Show);
+            window.Position = new PixelPoint(34, 20);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            var normal = window.Position;
+            window.WindowState = WindowState.Maximized;
+            window.Position = new PixelPoint(0, 0);
+            window.Close();
+            var saved = Assert.IsType<WindowPlacement>(window.PlacementOnClose);
+            Assert.True(saved.Maximized);
+            Assert.Equal(normal, new PixelPoint(saved.X, saved.Y));
+            Assert.Equal(new Size(975, 665), new Size(saved.Width, saved.Height));
+            var reopened = new MainWindow(saved);
+            try
+            {
+                await WaitForFeedback(reopened, reopened.Show);
+                Assert.Equal(WindowState.Maximized, reopened.WindowState);
+                reopened.WindowState = WindowState.Normal;
+                Assert.Equal(new Size(975, 665), reopened.ClientSize);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        });
+
+    [Fact]
+    public Task ReopeningRestoresWindowAndListWithoutSavingTheDraft() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.Width = 960;
+            window.Height = 650;
+            window.Position = new PixelPoint(42, 30);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            window.FindControl<TextBox>("NameInput")!.Text = "Draft";
+            window.FindControl<Thumb>("Divider")!.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.End);
+            var width = window.FindControl<ListBox>("OrchidList")!.Bounds.Width;
+            var position = window.Position;
+            window.Close();
+            await Task.Run(() => App.SavePlacement(window.PlacementOnClose));
+            var saved = await Task.Run(App.LoadPlacement);
+            var reopened = new MainWindow(saved);
+            try
+            {
+                await WaitForFeedback(reopened, reopened.Show);
+                reopened.UpdateLayout();
+                Assert.Equal(new Size(960, 650), reopened.ClientSize);
+                Assert.Equal(position, reopened.Position);
+                Assert.Equal(width, reopened.FindControl<ListBox>("OrchidList")!.Bounds.Width);
+                Assert.True(string.IsNullOrEmpty(reopened.FindControl<TextBox>("NameInput")!.Text));
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        });
+
+    [Fact]
+    public Task DividerAdjustsByKeyboardAndDragAndRecoversItsPreferredSplit() => InCollectionWindow(window =>
+    {
+        var workspace = window.FindControl<Grid>("Workspace")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var input = window.FindControl<TextBox>("NameInput")!;
+        input.Text = "Draft";
+        Click(window, list.ContainerFromIndex(0)!);
+        var initial = list.Bounds.Width;
+        Press(window, PhysicalKey.Tab);
+        var divider = Assert.IsAssignableFrom<Control>(window.FocusManager!.GetFocusedElement());
+        Assert.Equal("Resize orchid list", ControlAutomationPeer.CreatePeerForElement(divider)!.GetName());
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Equal(initial + 16, list.Bounds.Width);
+        Press(window, PhysicalKey.ArrowLeft);
+        Assert.Equal(initial, list.Bounds.Width);
+        Press(window, PhysicalKey.Home);
+        Assert.True(list.Bounds.Width < initial);
+        Press(window, PhysicalKey.End);
+        Assert.True(list.Bounds.Width > initial);
+        Assert.True(divider.IsFocused);
+        var start = divider.TranslatePoint(new Point(divider.Bounds.Width / 2, 60), window)!.Value;
+        var end = start.WithX(start.X - 80);
+        var widest = list.Bounds.Width;
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(widest - 80, list.Bounds.Width);
+        workspace.Width = 720;
+        window.UpdateLayout();
+        Assert.InRange(list.Bounds.Width, 210, 300);
+        Assert.True(window.FindControl<ScrollViewer>("Profile")!.Bounds.Width >= 350);
+        workspace.Width = 1280;
+        window.UpdateLayout();
+        Assert.Equal(widest - 80, list.Bounds.Width);
+        Assert.Equal("Draft", input.Text);
+        Assert.Equal(0, list.SelectedIndex);
+    }, "Vanda Blue");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DividerLeavesBothPanesUsableAtMinimumSizeWithLargerText(bool dark) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var row = list.ContainerFromIndex(0)!;
+            Click(window, row);
+            foreach (var control in window.GetVisualDescendants().OfType<TemplatedControl>())
+                if (control is Button or TextBox or ListBoxItem)
+                    control.FontSize = 18;
+            var divider = window.FindControl<Thumb>("Divider")!;
+            divider.Focus(NavigationMethod.Tab);
+            string[] actions = ["Add orchid", "Archive", "Back up", "Recover", "Rename", "History", "Archive orchid"];
+            foreach (var key in new[] { PhysicalKey.Home, PhysicalKey.End })
+            {
+                Press(window, key);
+                Assert.True(divider.IsFocused);
+                Assert.True(list.Bounds.Height >= row.Bounds.Height);
+                Assert.True(window.FindControl<ScrollViewer>("Profile")!.Bounds.Height >= 120);
+                foreach (var label in actions)
+                {
+                    var action = VisibleButton(window, label);
+                    var end = action.TranslatePoint(new Point(action.Bounds.Width, action.Bounds.Height), window)!.Value;
+                    Assert.True(end.X <= 720 && end.Y <= 600, $"{label} ends at {end}.");
+                }
+            }
+        }, "Vanda Blue", "Vanda Blue");
+
+    [Fact]
+    public Task DividerReportsWidthAndLimitsToAssistiveTechnology() => InCollectionWindow(window =>
+    {
+        var divider = window.FindControl<Thumb>("Divider")!;
+        var peer = ControlAutomationPeer.CreatePeerForElement(divider)!;
+        divider.Focus(NavigationMethod.Tab);
+        Assert.Contains("Left and Right", peer.GetHelpText());
+        Press(window, PhysicalKey.Home);
+        Assert.Contains("240", peer.GetHelpText());
+        Assert.Contains("minimum", peer.GetHelpText());
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Contains("256", peer.GetHelpText());
+        Press(window, PhysicalKey.End);
+        Assert.Contains("520", peer.GetHelpText());
+        Assert.Contains("maximum", peer.GetHelpText());
+    });
+
+    [Fact]
+    public Task DividerRespectsScrollingAwayFromTheSelection() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        Click(window, list.ContainerFromIndex(0)!);
+        Press(window, PhysicalKey.Tab);
+        var scroll = Assert.Single(list.GetVisualDescendants().OfType<ScrollViewer>());
+        scroll.Offset = new Vector(0, 320);
+        window.UpdateLayout();
+        Assert.Equal(320, scroll.Offset.Y);
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Equal(320, scroll.Offset.Y);
+        Assert.Equal(0, list.SelectedIndex);
+    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+
+    [Fact]
+    public Task NarrowingFromTheDividerKeepsTheSelectedRowVisible() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        Press(window, PhysicalKey.End);
+        var row = list.ContainerFromIndex(list.ItemCount - 1)!;
+        Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.Home);
+        Assert.True(window.FindControl<Thumb>("Divider")!.IsFocused);
+        Assert.InRange(row.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - row.Bounds.Height);
+    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+
+    [Fact]
+    public Task ResizingKeepsTheFocusedSearchResultInView() => InCollectionWindow(window =>
+    {
+        var name = window.FindControl<TextBox>("NameInput")!;
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        name.Text = "Draft";
+        search.Text = "anda";
+        window.UpdateLayout();
+        list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        Press(window, PhysicalKey.End);
+        var row = list.ContainerFromIndex(list.ItemCount - 1)!;
+        var selected = list.SelectedItem;
+        // The headless platform does not resize an already mapped window.
+        var workspace = window.FindControl<Grid>("Workspace")!;
+        foreach (var size in new[] { new Size(720, 800), new Size(720, 600), new Size(1280, 600), new Size(1280, 800) })
+        {
+            workspace.Width = size.Width;
+            workspace.Height = size.Height;
+            window.UpdateLayout();
+            Assert.Equal(size, workspace.Bounds.Size);
+            Assert.Equal("Draft", name.Text);
+            Assert.Equal("anda", search.Text);
+            Assert.Same(selected, list.SelectedItem);
+            Assert.True(row.IsFocused);
+            var top = row.TranslatePoint(default, list)!.Value.Y;
+            Assert.InRange(top, 0, list.Bounds.Height - row.Bounds.Height);
+        }
+    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
 
     [Theory]
     [InlineData(1280, 800)]
@@ -2995,10 +3238,11 @@ public sealed class CollectionWindowTests
         var list = window.FindControl<ListBox>("OrchidList")!;
         list.SelectedItem = plant;
         list.ContainerFromItem(plant)!.Focus(NavigationMethod.Tab);
-        window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
-        window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.None);
-        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(window.FindControl<Thumb>("Divider")!.IsFocused);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(VisibleButton(window, "Rename").IsFocused);
+        Press(window, PhysicalKey.Enter);
         var editor = Assert.Single(window.OwnedWindows);
         editor.UpdateLayout();
         return editor;

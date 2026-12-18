@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -8,15 +9,55 @@ public partial class App : Application
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    internal WindowPlacement? InitialPlacement { get; init; }
+    internal MainWindow? Workspace { get; private set; }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow();
+            desktop.MainWindow = Workspace = new MainWindow(InitialPlacement);
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    internal static (string Path, FileStream Lease) LockCollection()
+    // The store reserves collection.db-* against backup destinations.
+    private static string PlacementPath => Path.Combine(DataDirectory(), "collection.db-window.json");
+
+    public static WindowPlacement? LoadPlacement()
+    {
+        try
+        {
+            using var file = File.OpenRead(PlacementPath);
+            if (file.Length <= 4096)
+                return JsonSerializer.Deserialize(file, PlacementJson.Default.WindowPlacement);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Missing or damaged preferences must not block opening the collection.
+        }
+        return null;
+    }
+
+    public static void SavePlacement(WindowPlacement? placement)
+    {
+        if (placement is null)
+            return;
+
+        try
+        {
+            var path = PlacementPath;
+            var temp = path + "." + Path.GetRandomFileName();
+            using (var file = File.Open(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                JsonSerializer.Serialize(file, placement, PlacementJson.Default.WindowPlacement);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A read-only directory should not prevent exit.
+        }
+    }
+
+    private static string DataDirectory()
     {
         var directory = Environment.GetEnvironmentVariable("ORCHIDESKIT_DATA_DIR")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
@@ -24,6 +65,12 @@ public partial class App : Application
         if (!Path.IsPathFullyQualified(directory))
             throw new IOException("The collection directory must be an absolute path.");
 
+        return directory;
+    }
+
+    internal static (string Path, FileStream Lease) LockCollection()
+    {
+        var directory = DataDirectory();
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "collection.db");
         // Recovery can reuse IDs. Hold the handle, not a file-exists flag, for the window's lifetime.

@@ -20,7 +20,7 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 ### Native foundation
 
-The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experience.md#phase-0-verification) as the starting point for the remaining workflows. In the native app, the searchable sidebar takes 27% of the width, bounded to 260–380 DIPs. Selecting a row shows the saved profile beside it. The details column is capped at 620 DIPs so IDs and edit actions stay aligned when values change. The existing field editors and History window remain available during the transition; the combined editor and inline timeline below are still prototype features.
+The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experience.md#phase-0-verification) as the starting point for the remaining workflows. By default the native sidebar takes 27% of the width, bounded to 260–380 DIPs. After adjustment it remembers the preferred proportion. The visible list stays between 240 DIPs and the smaller of 520 DIPs or 44% of the workspace. A temporary limit does not reset the preference. Selecting a row shows the saved profile beside it. The details column is capped at 620 DIPs so IDs and edit actions stay aligned when values change. The existing field editors and History window remain available during the transition; the combined editor and inline timeline below are still prototype features.
 
 ### Desktop window sizing
 
@@ -30,10 +30,10 @@ The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experienc
 | --- | --- |
 | Smallest desktop to design for | **1280×720** before subtracting the taskbar or desktop panels. |
 | First launch | **1280×800** where it fits. Reduce width and height independently so the whole window, including its frame, fits the available work area. |
-| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 in Linux Phase 0 checks. Recheck with native text scaling and on Windows 11 in M1.5-03. |
+| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 on Linux at 1× and 1.5×. With larger controls, Back up and Recover can wrap. Recheck with native text scaling on Windows 11 before closing [M1.5-03](../milestones/01.5-desktop-experience.md#m15-03-verification). |
 
 - Use normal system resizing, snapping, maximizing and restoring. No fixed aspect ratio or app-imposed maximum. A snap region must accommodate the minimum width: half of a 1280-DIP desktop is only 640 DIPs.
-- Keep navigation stable. Let the collector adjust the divider between the orchid list and profile by pointer or keyboard. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
+- Keep navigation stable. Drag the divider or Tab from the list to **Resize orchid list**. Left and Right adjust by 16 DIPs, Home and End go to the limits. Tab continues to profile actions. Expose the width and limits to assistive technology. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
 - Preserve drafts, selected IDs, filters, scroll position and keyboard focus while resizing. On reopening, restore the normal window bounds and maximized state where the window system permits. If a display disappears or scaling changes, keep the window on an available work area.
 
 ### M1.5 workspace and event editor

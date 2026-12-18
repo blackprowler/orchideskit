@@ -4,6 +4,8 @@ A desktop app for tracking a personal orchid collection on Windows 11 and Linux.
 
 Search by name in **My orchids** or **Archive**. Select a row to see the plant’s ID, details and notes beside the list. Choose **History** to review or record events for that plant.
 
+Drag the divider to resize the orchid list, or Tab to **Resize orchid list** and use Left and Right. Home and End take it to its limits. The window remembers its size, position, maximized state and preferred split when you close it.
+
 ## Project plan
 
 To resume work, follow the [active milestone on the roadmap](docs/milestones/README.md#active-milestone) to its handoff. Each milestone has its own plan, backlog, decisions and session history. Completed plans document the workflows to preserve.
@@ -29,7 +31,7 @@ Setup installs the exact SDK from `global.json` into `.dotnet/` and restores loc
 
 Linux needs the [.NET system dependencies](https://learn.microsoft.com/dotnet/core/install/linux) and, to run the UI, X11 or XWayland and fontconfig. SQLite is bundled.
 
-The app creates `collection.db` in `%LOCALAPPDATA%\Orchideskit` on Windows or `$XDG_DATA_HOME/Orchideskit` (normally `~/.local/share/Orchideskit`) on Linux. Set `ORCHIDESKIT_DATA_DIR` to an absolute directory to use a separate collection.
+The app creates `collection.db` in `%LOCALAPPDATA%\Orchideskit` on Windows or `$XDG_DATA_HOME/Orchideskit` (normally `~/.local/share/Orchideskit`) on Linux. Set `ORCHIDESKIT_DATA_DIR` to an absolute directory to use a separate collection. Window preferences live beside the database in `collection.db-window.json`, not in collection backups.
 
 ## Back up and recover
 

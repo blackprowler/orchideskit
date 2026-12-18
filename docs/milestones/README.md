@@ -24,7 +24,7 @@ The collector can record a completed activity once for one or several orchids, r
 - **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
 - **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
 
-The collector approved the [Phase 0 native workspace](01.5-desktop-experience.md#phase-0--workspace-foundation-and-visual-transition). Browsing, finding and adding orchids are complete. The [remaining backlog](01.5-desktop-experience.md#implementation-backlog) starts with resizing and reopening the workspace. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+The collector approved the [Phase 0 native workspace](01.5-desktop-experience.md#phase-0--workspace-foundation-and-visual-transition). Browsing, finding and adding orchids are complete. Resizing and reopening the workspace passed on Linux and await [Windows 11 verification](01.5-desktop-experience.md#handoff). The next independent [Ready story](01.5-desktop-experience.md#implementation-backlog) is Back up and recover from More. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
 ## M2 — Compare blooms over time · Photos planned, scope open
 

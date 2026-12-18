@@ -9,6 +9,12 @@
     <Style Selector="Button:focus:not(:focus-visible)">
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     </Style>
+    <Style Selector="Thumb#Divider">
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Thumb#Divider:pointerover, Thumb#Divider:focus">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
     <Style Selector="TextBlock.detailLabel">
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -22,7 +28,7 @@
     </Grid.ColumnDefinitions>
     <Border Grid.ColumnSpan="2" Padding="16,10,20,10" BorderThickness="0,0,0,1"
             BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
         <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
         <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
           <Canvas Width="64" Height="64">
@@ -41,19 +47,21 @@
         </Border>
         <Button Grid.Column="3" Margin="12,0,0,0" x:Name="SwitchList" Content="Archive" AutomationProperties.Name="View archive"
                 Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-        <Button Grid.Column="5" x:Name="BackupAction" Content="Back up" AutomationProperties.Name="Back up collection"
-                ToolTip.Tip="Back up collection" Click="BackUpCollection" IsEnabled="False"
-                AutomationProperties.HelpText="{Binding #Message.Text}" />
-        <Button Grid.Column="6" x:Name="RecoverAction" Content="Recover" AutomationProperties.Name="Recover collection from backup"
-                ToolTip.Tip="Recover collection from backup" Click="RecoverCollection"
-                AutomationProperties.HelpText="{Binding #Message.Text}">
-          <Button.IsEnabled>
-            <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="#Entry.IsEnabled" />
-              <Binding Path="#BackupAction.IsEnabled" />
-            </MultiBinding>
-          </Button.IsEnabled>
-        </Button>
+        <WrapPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" ItemSpacing="8" LineSpacing="8">
+          <Button x:Name="BackupAction" Content="Back up" AutomationProperties.Name="Back up collection"
+                  ToolTip.Tip="Back up collection" Click="BackUpCollection" IsEnabled="False"
+                  AutomationProperties.HelpText="{Binding #Message.Text}" />
+          <Button x:Name="RecoverAction" Content="Recover" AutomationProperties.Name="Recover collection from backup"
+                  ToolTip.Tip="Recover collection from backup" Click="RecoverCollection"
+                  AutomationProperties.HelpText="{Binding #Message.Text}">
+            <Button.IsEnabled>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="#Entry.IsEnabled" />
+                <Binding Path="#BackupAction.IsEnabled" />
+              </MultiBinding>
+            </Button.IsEnabled>
+          </Button>
+        </WrapPanel>
       </Grid>
     </Border>
 
@@ -131,6 +139,18 @@
       </local:OrchidResults>
     </Grid>
 
+    <Thumb Grid.Row="1" x:Name="Divider" Width="12" HorizontalAlignment="Right" Focusable="True"
+           Cursor="SizeWestEast" DragDelta="DragDivider" KeyDown="OnDividerKeyDown"
+           AutomationProperties.Name="Resize orchid list" ToolTip.Tip="Resize orchid list"
+           AutomationProperties.LiveSetting="Polite">
+      <Thumb.Template>
+        <ControlTemplate>
+          <Border Background="Transparent">
+            <Border Width="4" Height="44" CornerRadius="2" Background="{TemplateBinding Foreground}" />
+          </Border>
+        </ControlTemplate>
+      </Thumb.Template>
+    </Thumb>
     <Border Grid.Row="1" Grid.Column="1" BorderThickness="1,0,0,0" Padding="24,20,12,12"
             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
       <Grid RowDefinitions="Auto,*">
