@@ -215,7 +215,7 @@ public partial class MainWindow : Window
         // Keep a renamed nonmatch only until Back or selection of another result.
         OrchidList.ItemsSource = plants.Where(plant => plant.Id == openProfile?.Id || plant.MatchesName(fragment)).ToArray();
         SearchMessage.Text = OrchidList.ItemCount > 0 ? null
-            : plants.Any() ? "No matches. Try another name or clear the search."
+            : plants.Any() ? "No orchids match this search."
             : _showArchive ? "No archived orchids."
             : _orchids.Count > 0 ? "No active orchids. Choose Archive to find archived plants." : null;
     }
@@ -224,6 +224,16 @@ public partial class MainWindow : Window
     {
         SearchInput.Clear();
         SearchInput.Focus();
+    }
+
+    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+        {
+            e.Handled = true;
+            if (!string.IsNullOrEmpty(SearchInput.Text))
+                SearchInput.Clear();
+        }
     }
 
     private void OnListKeyDown(object? sender, KeyEventArgs e)

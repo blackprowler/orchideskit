@@ -537,6 +537,8 @@ public sealed class CollectionWindowTests
         var input = window.FindControl<TextBox>("NameInput")!;
         var message = window.FindControl<TextBlock>("Message")!;
         Assert.Equal("Add your first orchid to start your collection.", message.Text);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == "Select an orchid to see its details.");
         Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText());
         Assert.Equal(AutomationLiveSetting.Polite, ControlAutomationPeer.CreatePeerForElement(message)!.GetLiveSetting());
     });
@@ -635,32 +637,51 @@ public sealed class CollectionWindowTests
         Assert.Equal([plants[0], plants[3]], list.Items.Cast<Orchid>());
     }, "Vanda Léa", "Cattléya", "Miltonia", "Vanda Léa");
 
-    [Fact]
-    public Task ClearingAMissRestoresTheListWithoutChangingStoredPlants() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ClearingAMissRestoresTheListWithoutChangingStoredPlants(bool dark) =>
         WithIsolatedCollection(async (window, path) =>
         {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
             var saved = new OrchidStore(path).List();
             var list = window.FindControl<ListBox>("OrchidList")!;
             var search = window.FindControl<TextBox>("SearchInput")!;
+            var prompt = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == "Select an orchid to see its details.");
             list.SelectedIndex = 0;
             search.Text = "Cattleya";
             window.UpdateLayout();
             Assert.Empty(list.Items);
             Assert.False(window.FindControl<ScrollViewer>("Profile")!.IsEffectivelyVisible);
             Assert.False(window.FindControl<Button>("ArchiveAction")!.IsEffectivelyVisible);
-            const string hint = "No matches. Try another name or clear the search.";
+            Assert.False(prompt.IsEffectivelyVisible);
+            const string hint = "No orchids match this search.";
             var message = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == hint);
             Assert.Equal(hint, ControlAutomationPeer.CreatePeerForElement(search)!.GetHelpText());
             Assert.Equal(AutomationLiveSetting.Polite, ControlAutomationPeer.CreatePeerForElement(message)!.GetLiveSetting());
             Assert.False(window.FindControl<TextBlock>("Message")!.IsEffectivelyVisible);
 
-            Click(window, VisibleButton(window, "Clear"));
+            var clear = VisibleButton(window, "Clear search");
+            Assert.Equal("Clear search", ControlAutomationPeer.CreatePeerForElement(clear)!.GetName());
+            Assert.Equal(FontWeight.Bold, message.FontWeight);
+            AssertReadable(ColorOf(message.Foreground), ColorOf(window.Background));
+
+            search.FontSize = clear.FontSize = message.FontSize = 24;
+            window.UpdateLayout();
+            Assert.True(clear.Bounds.Top >= search.Bounds.Bottom);
+            Assert.True(clear.Bounds.Right <= search.Bounds.Right);
+            Assert.InRange(message.TranslatePoint(default, window)!.Value.Y, 0, window.Bounds.Height - message.Bounds.Height);
+            Click(window, clear);
             Assert.True(search.IsFocused);
             Assert.True(string.IsNullOrEmpty(search.Text));
             Assert.False(message.IsEffectivelyVisible);
+            Assert.True(prompt.IsEffectivelyVisible);
             Assert.Equal(saved, list.Items.Cast<Orchid>());
             Assert.Equal(saved, new OrchidStore(path).List());
         }, "Vanda", "Miltonia", "Vanda");
@@ -682,6 +703,57 @@ public sealed class CollectionWindowTests
     }, "Vanda");
 
     [Fact]
+    public Task EscapeInSearchClearsOnlyTheFilter() => InCollectionWindow(window =>
+    {
+        var name = window.FindControl<TextBox>("NameInput")!;
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var plants = list.Items.Cast<Orchid>().ToArray();
+        name.Text = "Draft";
+        search.Focus();
+        window.KeyTextInput("missing");
+        Assert.Empty(list.Items);
+
+        Press(window, PhysicalKey.Escape);
+        Assert.True(string.IsNullOrEmpty(search.Text));
+        Assert.Equal(plants, list.Items.Cast<Orchid>());
+        Assert.True(search.IsFocused);
+        list.SelectedIndex = 1;
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal(plants[1], list.SelectedItem);
+        Assert.Equal("Draft", name.Text);
+        Assert.True(search.IsFocused);
+    }, "Vanda", "Miltonia");
+
+    [Fact]
+    public Task AccessibleListFollowsSearchResultsAndFocus() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var collection = ControlAutomationPeer.CreatePeerForElement(list)!;
+        // AT-SPI keeps its last snapshot until the list announces new children.
+        var rows = ReadRows();
+        collection.ChildrenChanged += (_, _) => rows = ReadRows();
+        var plants = list.Items.Cast<Orchid>().ToArray();
+        AssertRows(plants);
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        search.Focus();
+        window.KeyTextInput("blue");
+        window.UpdateLayout();
+        AssertRows([plants[0], plants[2]]);
+        Click(window, list.ContainerFromIndex(1)!);
+        var focused = Assert.Single(rows, peer => peer.HasKeyboardFocus());
+        Assert.Equal($"Vanda Blue, ID {plants[2].Id}", focused.GetName());
+        search.Focus();
+        Press(window, PhysicalKey.Escape);
+        AssertRows(plants);
+
+        AutomationPeer[] ReadRows() => Descendants(collection)
+            .Where(p => p.GetAutomationControlType() == AutomationControlType.ListItem).ToArray();
+        void AssertRows(Orchid[] expected) => Assert.Equal(expected.Select(p => $"{p.Name}, ID {p.Id}"),
+            rows.Select(p => p.GetName()));
+    }, "Vanda Blue", "Miltonia", "Vanda Blue");
+
+    [Fact]
     public Task BackFromProfileKeepsSearchAndTheSameDuplicateFocused() => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
@@ -699,6 +771,56 @@ public sealed class CollectionWindowTests
         Assert.True(list.ContainerFromItem(plants[2])!.IsFocused);
     }, "Vanda", "Miltonia", "Vanda");
 
+    [Fact]
+    public Task BlankAddLeavesTheFilteredCollectionIntact() => WithIsolatedCollection(async (window, path) =>
+    {
+        await WaitForFeedback(window, window.Show);
+        var saved = new OrchidStore(path).List();
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        search.Text = "mil";
+        var input = window.FindControl<TextBox>("NameInput")!;
+        input.Text = "   ";
+        await WaitForFeedback(window, () => Press(window, PhysicalKey.Enter));
+
+        Assert.Equal("Enter an orchid name.", ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText());
+        Assert.True(input.IsFocused);
+        Assert.Equal("mil", search.Text);
+        Assert.Equal(saved[0], Assert.Single(window.FindControl<ListBox>("OrchidList")!.Items));
+        Assert.Equal(saved, new OrchidStore(path).List());
+    }, "Vanda", "Miltonia");
+
+    [Fact]
+    public Task AddingAHiddenDuplicateRevealsItsNewIdAboveScrolledResults() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            var before = new OrchidStore(path).List();
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            search.Text = "mil";
+            window.UpdateLayout();
+            list.ScrollIntoView(list.ItemCount - 1);
+            window.UpdateLayout();
+            Assert.True(list.ContainerFromIndex(0)!.TranslatePoint(default, list)!.Value.Y < 0);
+
+            var input = window.FindControl<TextBox>("NameInput")!;
+            input.Text = "Vanda Blue";
+            await WaitForAdd(input, () => Click(window, VisibleButton(window, "Add orchid")));
+            window.UpdateLayout();
+
+            var saved = new OrchidStore(path).List();
+            Assert.Equal(before, saved.Skip(1));
+            Assert.Equal(before[^1].Name, saved[0].Name);
+            Assert.NotEqual(before[^1].Id, saved[0].Id);
+            Assert.Equal(saved, list.Items.Cast<Orchid>());
+            var first = list.ContainerFromIndex(0)!;
+            Assert.InRange(first.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - first.Bounds.Height);
+            Assert.True(string.IsNullOrEmpty(search.Text));
+            Assert.True(input.IsFocused);
+        }, ["Vanda Blue", .. Enumerable.Repeat("Miltonia", 20)]);
+
     [Theory]
     [InlineData("Vanda Blue", true)]
     [InlineData("Cattleya", false)]
@@ -710,10 +832,7 @@ public sealed class CollectionWindowTests
             search.Text = "van";
             var input = window.FindControl<TextBox>("NameInput")!;
             input.Text = name;
-            var added = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            input.TextChanging += (_, _) => added.TrySetResult();
-            Press(window, PhysicalKey.Enter);
-            await added.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
 
             var saved = new OrchidStore(path).List();
             var list = window.FindControl<ListBox>("OrchidList")!;
@@ -997,10 +1116,10 @@ public sealed class CollectionWindowTests
             Assert.Equal($"{plant.Name}, ID {plant.Id}", focused.GetName());
             Press(window, PhysicalKey.ArrowDown);
         }
-
-        static IEnumerable<AutomationPeer> Descendants(AutomationPeer peer) =>
-            peer.GetChildren().SelectMany(child => Descendants(child).Prepend(child));
     }, Enumerable.Repeat("Vanda Blue", 32).ToArray());
+
+    private static IEnumerable<AutomationPeer> Descendants(AutomationPeer peer) =>
+        peer.GetChildren().SelectMany(child => Descendants(child).Prepend(child));
 
     [Fact]
     public Task HeadingFocusOutlineClearsTheNameAndIdAtMinimumWidth() =>
@@ -2904,6 +3023,7 @@ public sealed class CollectionWindowTests
             if (saving)
             {
                 await WaitForFeedback(window, window.Show);
+                window.FindControl<TextBox>("SearchInput")!.Text = "mil";
                 input.Text = "Vanda";
             }
 
@@ -2926,7 +3046,31 @@ public sealed class CollectionWindowTests
             var feedback = window.FindControl<TextBlock>("Message")!.Text;
             Assert.Contains(nextStep, feedback, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("SQLite", feedback, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(0, window.FindControl<ListBox>("OrchidList")!.ItemCount);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Assert.Empty(list.Items);
+            if (saving)
+            {
+                var search = window.FindControl<TextBox>("SearchInput")!;
+                Assert.Equal("mil", search.Text);
+                Directory.Delete(path);
+                File.Move(path + ".offline", path);
+                Assert.Empty(new OrchidStore(path).List());
+                // Keep the retry pending until the repeated Enter has been delivered.
+                var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+                using var connection = new SqliteConnection(settings.ToString());
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                var retry = WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
+                Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
+                Press(window, PhysicalKey.Enter);
+                transaction.Rollback();
+                await retry;
+                var added = Assert.Single(new OrchidStore(path).List());
+                Assert.Equal("Vanda", added.Name);
+                Assert.Equal(added, Assert.Single(list.Items));
+                Assert.True(string.IsNullOrEmpty(search.Text));
+                Assert.True(input.IsFocused);
+            }
         });
 
     private static void AssertReadable(Color text, Color surface) => AssertContrast(text, surface, 4.5);
@@ -2965,6 +3109,14 @@ public sealed class CollectionWindowTests
             window.UpdateLayout();
             check(window);
         }, names);
+
+    private static async Task WaitForAdd(TextBox input, Action submit)
+    {
+        var added = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        input.TextChanging += (_, _) => added.TrySetResult();
+        submit();
+        await added.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
 
     private static async Task WaitForFeedback(MainWindow window, Action action)
     {
