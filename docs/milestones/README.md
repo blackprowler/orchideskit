@@ -14,9 +14,9 @@ The [M1 plan](01-collection-management.md) tracks story status, acceptance check
 
 ## M1.5 — Desktop experience · Planned
 
-The collector can switch between plants, read a plant’s history and edit several details together without losing her place.
+The collector can record a completed activity once for one or several orchids, review each plant’s history and edit several details together without losing her place.
 
-- **Scope:** [B — Workspace](../design/sketches/b-workspace.webp) is the default. Combine sidebar navigation, a unified profile editor and a timeline. Establish reusable interaction and visual patterns for both themes and narrow windows.
+- **Scope:** [B — Workspace](../design/sketches/b-workspace.webp) is the default. Combine sidebar navigation, a unified profile editor and a timeline. Select plants for each activity without defining groups or locations. Use [Activity](01.5-desktop-experience.md#activity) to review, edit, remove or restore events across plants. Establish reusable interaction and visual patterns for both themes and narrow windows.
 - **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
 - **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
 
