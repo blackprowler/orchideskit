@@ -1260,6 +1260,34 @@ public sealed partial class CollectionWindowTests
         Assert.InRange(row.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - row.Bounds.Height);
     }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ShrinkingBothDimensionsWithDividerFocusedKeepsTheVisibleSelection(bool atTop) => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        Press(window, PhysicalKey.End);
+        if (atTop)
+            for (var i = 0; i < 16; i++)
+                Press(window, PhysicalKey.ArrowUp);
+        Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.ArrowRight);
+        var row = list.ContainerFromIndex(list.SelectedIndex)!;
+        var top = row.TranslatePoint(default, list)!.Value.Y;
+        Assert.InRange(top, 0, list.Bounds.Height - row.Bounds.Height);
+        if (atTop)
+            Assert.True(top < row.Bounds.Height, $"Row starts at {top}.");
+
+        var workspace = window.FindControl<Grid>("Workspace")!;
+        workspace.Width = 720;
+        workspace.Height = 600;
+        window.UpdateLayout();
+        Assert.True(window.FindControl<Thumb>("Divider")!.IsFocused);
+        Assert.Same(row, list.ContainerFromIndex(list.SelectedIndex));
+        Assert.InRange(row.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - row.Bounds.Height);
+    }, Enumerable.Repeat("Vanda Blue", 60).ToArray());
+
     [Fact]
     public Task ResizingKeepsTheFocusedSearchResultInView() => InCollectionWindow(window =>
     {

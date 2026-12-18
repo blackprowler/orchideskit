@@ -3,6 +3,8 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -302,6 +304,87 @@ public sealed partial class CollectionWindowTests
         window.UpdateLayout();
         Assert.Equal(4, face.Bounds.Width);
     }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task SixDotsMarkTheMiddleOfThePaneBoundary(bool dark) => InCollectionWindow(window =>
+    {
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var divider = window.FindControl<Thumb>("Divider")!;
+        var dots = divider.GetVisualDescendants().OfType<Ellipse>().Where(d => d.IsEffectivelyVisible).ToArray();
+        Assert.Equal(6, dots.Length);
+        var split = window.FindControl<Grid>("Workspace")!.ColumnDefinitions[0].ActualWidth;
+        var middle = divider.TranslatePoint(new Rect(divider.Bounds.Size).Center, window)!.Value.Y;
+        var centers = dots.Select(d => d.TranslatePoint(new Rect(d.Bounds.Size).Center, window)!.Value).ToArray();
+        Assert.Equal(6, centers.Distinct().Count());
+        Assert.Equal(2, centers.DistinctBy(p => p.X).Count());
+        Assert.Equal(3, centers.DistinctBy(p => p.Y).Count());
+        Assert.Equal(split, centers.Average(p => p.X));
+        Assert.InRange(centers.Average(p => p.Y), middle - 0.5, middle + 0.5);
+        var surface = ColorOf(window.Background);
+        foreach (var dot in dots)
+        {
+            Assert.InRange(dot.Bounds.Width, 2, 3);
+            Assert.Equal(dot.Bounds.Width, dot.Bounds.Height);
+            AssertContrast(Composite(dot.Fill, surface), surface, 3);
+        }
+        var line = DividerLine(divider);
+        Assert.Equal(1, line.Bounds.Width);
+        Assert.InRange(line.TranslatePoint(default, window)!.Value.X, split - 1, split);
+    }, "Vanda Blue");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task WholeDividerHighlightsForHoverDragAndKeyboardFocus(bool dark) => InCollectionWindow(window =>
+    {
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var divider = window.FindControl<Thumb>("Divider")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var (bar, thumb) = ListScrollbar(list);
+        var width = list.Bounds.Width;
+        var line = DividerLine(divider);
+        var surface = ColorOf(window.Background);
+        var idle = Composite(line.Background, surface);
+
+        void CheckHighlight()
+        {
+            window.UpdateLayout();
+            Assert.Equal(2, line.Bounds.Width);
+            Assert.Equal(divider.Bounds.Height, line.Bounds.Height);
+            var highlight = Composite(line.Background, surface);
+            Assert.NotEqual(idle, highlight);
+            AssertContrast(highlight, surface, 3);
+            Assert.DoesNotContain(divider.GetVisualDescendants().OfType<Ellipse>(), d => d.IsEffectivelyVisible);
+        }
+
+        // Grab the edge of the target alongside the scrollbar, not the painted line.
+        var start = new Point(divider.TranslatePoint(default, window)!.Value.X + 1,
+            thumb.TranslatePoint(default, window)!.Value.Y + 2);
+        window.MouseMove(start);
+        Assert.True(divider.IsPointerOver);
+        Assert.False(bar.IsPointerOver);
+        CheckHighlight();
+        Assert.Equal(width, list.Bounds.Width);
+        window.MouseDown(start, MouseButton.Left);
+        var end = start.WithX(start.X + 40);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        CheckHighlight();
+        window.MouseUp(end, MouseButton.Left);
+        Assert.Equal(width + 40, list.Bounds.Width);
+        Assert.Equal(0, bar.Value);
+        window.MouseMove(default);
+        Assert.Equal(idle, Composite(line.Background, surface));
+
+        Click(window, list.ContainerFromIndex(0)!);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(divider.IsFocused);
+        CheckHighlight();
+    }, Enumerable.Repeat("Vanda Blue", 128).ToArray());
+
+    private static Border DividerLine(Thumb divider) =>
+        Assert.Single(divider.GetVisualDescendants().OfType<Border>(), b => b.Bounds.Height == divider.Bounds.Height);
 
     [Theory]
     [InlineData(false, "#EDE7FB", "#5D3CAF")]

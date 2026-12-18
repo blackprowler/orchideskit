@@ -23,11 +23,12 @@ internal sealed class OrchidResults : ListBox
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        // Wrapping can move a visible row out of view. Don't jump back to a selection
-        // the collector has already scrolled past.
+        // A height change can scroll the list before the preferred split is reapplied.
+        // Check the padded row against the current offset, not its stale screen position,
+        // so we keep a visible selection but don't jump back after scrolling away.
         var row = finalSize != Bounds.Size && SelectedIndex >= 0 ? ContainerFromIndex(SelectedIndex) : null;
-        var top = row?.TranslatePoint(default, this)?.Y;
-        var keepVisible = row != null && (row.IsFocused || (top >= 0 && top < Bounds.Height));
+        var top = row?.Bounds.Y + Padding.Top - Scroll?.Offset.Y;
+        var keepVisible = row != null && (row.IsFocused || (top >= 0 && top < Scroll?.Viewport.Height));
         var size = base.ArrangeOverride(finalSize);
         if (keepVisible)
             row!.BringIntoView();
