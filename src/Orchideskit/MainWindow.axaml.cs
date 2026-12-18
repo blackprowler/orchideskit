@@ -444,7 +444,7 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Tab)
         {
-            e.Handled = RenameAction.Focus(NavigationMethod.Tab);
+            e.Handled = EditDetailsAction.Focus(NavigationMethod.Tab);
         }
     }
 
@@ -525,7 +525,6 @@ public partial class MainWindow : Window
             Sellers = Orchid.SellerNames(_orchids)
         };
         await ShowEditor(editor, plant);
-        (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 
     private async void EditPrice(object? sender, RoutedEventArgs e)
@@ -535,7 +534,6 @@ public partial class MainWindow : Window
 
         var editor = new PriceWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
-        (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 
     private async void EditDate(object? sender, RoutedEventArgs e)
@@ -545,7 +543,6 @@ public partial class MainWindow : Window
 
         var editor = new AcquisitionDateWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
-        (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 
     private async void Classify(object? sender, RoutedEventArgs e)
@@ -555,7 +552,6 @@ public partial class MainWindow : Window
 
         var editor = new ClassificationWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
-        (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 
     private async void OpenHistory(object? sender, RoutedEventArgs e)
@@ -603,7 +599,6 @@ public partial class MainWindow : Window
 
         var editor = new NotesWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
-        (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 
     private async void StartRename(object? sender, RoutedEventArgs e)
@@ -613,9 +608,6 @@ public partial class MainWindow : Window
 
         var editor = new RenameWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
-        // Refreshing the list briefly clears selection and disables Rename.
-        if (Back.IsVisible)
-            RenameAction.Focus();
     }
 
     private async Task ShowEditor(Window editor, Orchid plant)
@@ -627,8 +619,11 @@ public partial class MainWindow : Window
             RefreshResults(Back.IsVisible ? updated : null);
             OrchidList.SelectedItem = updated;
         }
-        if (!Back.IsVisible)
+        // A rename from the list can take the row out of the current search.
+        if (editor is RenameWindow && !Back.IsVisible)
             FocusResult();
+        else
+            EditDetailsAction.Focus(NavigationMethod.Tab);
     }
 
     private string? FirstOrchidHint =>

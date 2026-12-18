@@ -94,6 +94,136 @@ public sealed partial class CollectionWindowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public Task ClassificationBadgeFollowsTheSelectedNameAndId(bool dark) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var store = new OrchidStore(path);
+            store.SaveClassification(store.List()[0].Id, Classification.Hybrid);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            foreach (var plant in store.List())
+            {
+                Click(window, list.ContainerFromItem(plant)!);
+                TextBlock Label(string text) => Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(),
+                    t => t.IsEffectivelyVisible && t.Text == text);
+                var name = Label(plant.Name);
+                var id = Label($"#{plant.Id}");
+                var classification = Label(plant.Classification.ToString());
+                var badge = Assert.IsType<Border>(classification.Parent);
+                Assert.InRange(id.TranslatePoint(default, name)!.Value.X - name.TextLayout.Width, 8, 16);
+                Assert.InRange(badge.TranslatePoint(default, id)!.Value.X - id.Bounds.Width, 8, 16);
+                Assert.InRange(badge.TranslatePoint(new Rect(badge.Bounds.Size).Center, name)!.Value.Y, 0, name.Bounds.Height);
+                Assert.True(badge.CornerRadius.TopLeft > 0);
+                AssertReadable(ColorOf(classification.Foreground), ColorOf(badge.Background));
+                var peer = ControlAutomationPeer.CreatePeerForElement(badge)!;
+                Assert.Equal($"Classification: {plant.Classification}", peer.GetName());
+                Assert.DoesNotContain(Descendants(peer), p => p.GetName() == classification.Text);
+            }
+        }, "Vanda Blue", "Vanda Blue");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CompactProfileKeepsFactsAndActionsBetweenIdentityAndNotes(bool narrow) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = store.List()[0];
+            store.SaveSeller(plant.Id, "Orchid Garden");
+            store.SaveNotes(plant.Id, "Small chip in the blue pot.");
+            if (narrow)
+            {
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+            }
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
+            Rect Label(string text) => Bounds(Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == text));
+            var name = Label(plant.Name);
+            var history = Bounds(VisibleButton(window, "History"));
+            var seller = Label("Bought from");
+            var date = Label("Acquisition date");
+            var price = Label("Purchase price");
+            var edit = Bounds(VisibleButton(window, "Edit details"));
+            var archive = Bounds(VisibleButton(window, "Archive orchid"));
+            // Headless glyphs are wide enough to wrap the actions and even the fact labels.
+            Assert.True(history.Center.Y >= name.Top);
+            if (!narrow)
+                Assert.True(history.Left > name.Right && history.Center.Y <= name.Bottom);
+            Assert.InRange(seller.Top - history.Bottom, narrow ? 16 : 24, narrow ? 24 : 32);
+            Assert.InRange(Label("Orchid Garden").Left - seller.Left, narrow ? 100 : 168, narrow ? 160 : 184);
+            Assert.InRange(date.Top - seller.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
+            Assert.InRange(price.Top - date.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
+            Assert.InRange(edit.Top - price.Bottom, narrow ? 14 : 20, narrow ? 22 : 28);
+            if (narrow && archive.Top > edit.Top)
+                Assert.InRange(archive.Top - edit.Bottom, 8, 12);
+            else
+            {
+                Assert.InRange(archive.Left - edit.Right, narrow ? 8 : 14, narrow ? 12 : 18);
+                Assert.Equal(edit.Top, archive.Top);
+            }
+            Assert.InRange(Label("Notes").Top - archive.Bottom, narrow ? 32 : 44, narrow ? 38 : 50);
+            Assert.True(Label("Small chip in the blue pot.").Bottom <= window.Height);
+        }, "Vanda Blue");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task MinimumProfileKeepsUnspecifiedIdentityAndDirectActionsInReach(bool archived) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            if (archived)
+                store.Archive(plant.Id, "Sold", "2024-04", "At the spring show.");
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            if (archived)
+                Click(window, VisibleButton(window, "Archive"));
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            profile.Resources["PlantTitleSize"] = 32d;
+            profile.Resources["CaptionSize"] = 18d;
+            window.FindControl<Thumb>("Divider")!.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.End);
+            Assert.Contains(archived ? "At the spring show." : "No notes yet.", ProfileText(window));
+            foreach (var value in new[] { plant.Name, $"#{plant.Id}", "Unspecified" })
+            {
+                var label = Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == value);
+                if (value == plant.Name)
+                    Assert.Equal(32, label.FontSize);
+                if (value == "Unspecified")
+                    Assert.Equal(18, label.FontSize);
+                Assert.True(label.Bounds.Width >= label.TextLayout.Width, value);
+                AssertInView(label);
+            }
+            foreach (var command in new[] { "Edit details", "History", archived ? "Restore orchid" : "Archive orchid" })
+            {
+                Press(window, PhysicalKey.Tab);
+                var action = VisibleButton(window, command);
+                Assert.True(action.IsFocused, command);
+                AssertInView(action);
+            }
+
+            void AssertInView(Control control)
+            {
+                var bounds = new Rect(control.TranslatePoint(default, profile)!.Value, control.Bounds.Size);
+                Assert.True(new Rect(profile.Viewport).Contains(bounds), $"{bounds} outside {profile.Viewport}");
+            }
+        }, "Miltonia");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public Task ProfileIconsSupportLabelsWithoutRepeatingTheirNames(bool dark) => InCollectionWindow(window =>
     {
         window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -102,14 +232,14 @@ public sealed partial class CollectionWindowTests
         var surface = ColorOf(profile.GetVisualAncestors().OfType<Border>().First().Background);
         var facts = profile.GetVisualDescendants().OfType<IconPath>()
             .Where(p => p.IsEffectivelyVisible && p.FindAncestorOfType<Button>() == null && p.Data != null).ToArray();
-        Assert.Equal(4, facts.Length);
+        Assert.Equal(3, facts.Length); // Seller, acquisition date and price. Classification is a badge.
         foreach (var icon in facts)
         {
             Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(icon));
             AssertContrast(Composite(icon.Stroke, surface), surface, 3);
         }
 
-        string[] labels = ["History", "Archive orchid", "Edit notes"];
+        string[] labels = ["Edit details", "History", "Archive orchid"];
         foreach (var label in labels)
         {
             var button = VisibleButton(window, label);
@@ -117,28 +247,29 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(label, peer.GetName());
             // Linux AT-SPI also exposes raw peers, including non-control labels.
             Assert.DoesNotContain(Descendants(peer), p => p.GetName() == label);
-            var icon = Assert.Single(button.GetVisualDescendants().OfType<IconPath>());
+            var icons = button.GetVisualDescendants().OfType<IconPath>().ToArray();
+            Assert.Equal(label == "Edit details" ? 2 : 1, icons.Length); // The dropdown also has a chevron.
+            var icon = Assert.Single(icons, p => p.Classes.Contains("lineIcon"));
             Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(icon));
             Assert.True(icon.IsEffectivelyVisible && icon.Data != null && icon.Bounds.Width > 0);
             var text = Assert.Single(button.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == label);
             Assert.True(icon.TranslatePoint(new Point(icon.Bounds.Width, 0), text)!.Value.X < 0);
             AssertContrast(Composite(icon.Stroke, surface), surface, 3);
             AssertReadable(Composite(text.Foreground, surface), surface);
-            var face = Assert.IsType<ContentPresenter>(button.Presenter);
-            if (label != "History")
-                Assert.Equal(surface, Composite(face.BorderBrush, surface));
+            if (label == "Archive orchid")
+                Assert.Equal(surface, Composite(Assert.IsType<ContentPresenter>(button.Presenter).BorderBrush, surface));
         }
     }, "Vanda");
 
     [Theory]
     [InlineData(false, "#5D3CAF")]
     [InlineData(true, "#D5ABFF")]
-    public Task LightweightEditIconFollowsItsLabelAcrossPointerStates(bool dark, string ink) =>
+    public Task LightweightArchiveIconFollowsItsLabelAcrossPointerStates(bool dark, string ink) =>
         InCollectionWindow(window =>
         {
             window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
             Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
-            var button = VisibleButton(window, "Edit notes");
+            var button = VisibleButton(window, "Archive orchid");
             var face = Assert.IsType<ContentPresenter>(button.Presenter);
             var icon = Assert.Single(button.GetVisualDescendants().OfType<IconPath>());
             var label = Assert.Single(button.GetVisualDescendants().OfType<TextBlock>());

@@ -98,7 +98,7 @@ public sealed partial class CollectionWindowTests
 
             Window OpenDialog(string label)
             {
-                Click(window, VisibleButton(window, label));
+                ClickProfileAction(window, label);
                 var dialog = Assert.Single(window.OwnedWindows);
                 dialog.UpdateLayout();
                 return dialog;
@@ -233,7 +233,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
             var list = window.FindControl<ListBox>("OrchidList")!;
             Click(window, list.ContainerFromIndex(0)!);
-            Click(window, VisibleButton(window, "Rename"));
+            ClickProfileAction(window, "Rename");
             var editor = Assert.Single(window.OwnedWindows);
             var second = new MainWindow();
             try
@@ -575,13 +575,28 @@ public sealed partial class CollectionWindowTests
     {
         var more = VisibleButton(window, "More");
         if (keyboard)
-        {
             more.Focus(NavigationMethod.Tab);
+        ChooseMenuItem(window, more, label, keyboard);
+    }
+
+    private static void ClickProfileAction(Window window, string label)
+    {
+        if (label is "History" or "Archive orchid" or "Restore orchid")
+            Click(window, VisibleButton(window, label));
+        else
+            ChooseMenuItem(window, VisibleButton(window, "Edit details"), label, keyboard: false);
+    }
+
+    private static void ChooseMenuItem(Window window, Button button, string label, bool keyboard)
+    {
+        if (keyboard)
+        {
+            Assert.True(button.IsFocused);
             Press(window, PhysicalKey.Space);
         }
         else
-            Click(window, more);
-        var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            Click(window, button);
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
         Assert.True(menu.IsOpen);
         var item = Assert.Single(menu.Items.Cast<MenuItem>(), i => Equals(i.Header, label));
         var popup = TopLevel.GetTopLevel(item)!;
@@ -589,7 +604,7 @@ public sealed partial class CollectionWindowTests
         Assert.True(item.IsEffectivelyEnabled);
         if (keyboard)
         {
-            if (label == "Recover")
+            for (var index = 0; index < menu.Items.IndexOf(item); index++)
                 Press(popup, PhysicalKey.ArrowDown);
             Assert.True(item.IsFocused);
             Press(popup, PhysicalKey.Enter);
@@ -900,6 +915,8 @@ public sealed partial class CollectionWindowTests
             var prompt = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == "Select an orchid to see its details.");
             list.SelectedIndex = 0;
+            window.UpdateLayout();
+            Assert.True(window.FindControl<Button>("ArchiveAction")!.IsEffectivelyVisible);
             search.Text = "Cattleya";
             window.UpdateLayout();
             Assert.Empty(list.Items);
@@ -1289,7 +1306,7 @@ public sealed partial class CollectionWindowTests
             Click(window, list.ContainerFromIndex(1)!);
             if (fromProfile)
                 Press(window, PhysicalKey.Enter);
-            Click(window, VisibleButton(window, "Rename"));
+            ClickProfileAction(window, "Rename");
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = name;
@@ -1468,7 +1485,7 @@ public sealed partial class CollectionWindowTests
                     control.FontSize = 18;
             var divider = window.FindControl<Thumb>("Divider")!;
             divider.Focus(NavigationMethod.Tab);
-            string[] actions = ["Add orchid", "Archive", "More", "Rename", "History", "Archive orchid"];
+            string[] actions = ["Add orchid", "Archive", "More", "Edit details", "History", "Archive orchid"];
             foreach (var key in new[] { PhysicalKey.Home, PhysicalKey.End })
             {
                 Press(window, key);
@@ -1720,16 +1737,16 @@ public sealed partial class CollectionWindowTests
             Click(window, list.ContainerFromIndex(1)!);
             Assert.Contains("Not recorded", ProfileText(window));
             Assert.Equal(first, Positions(plants[1]));
-            var pane = window.FindControl<ScrollViewer>("Profile")!;
-            var midpoint = pane.TranslatePoint(new Point(pane.Bounds.Width / 2, 0), window)!.Value.X;
-            Assert.True(first.Id > midpoint, $"Profile ends at {first.Id}, before the pane midpoint {midpoint}.");
+            var name = window.FindControl<Control>("ProfileHeading")!.GetVisualDescendants().OfType<TextBlock>()
+                .Single(t => t.Text == plants[1].Name);
+            Assert.True(first.Id > name.TranslatePoint(new Point(name.Bounds.Width, 0), window)!.Value.X);
 
             (double Id, double Edit) Positions(Orchid plant)
             {
                 var profile = window.FindControl<ScrollViewer>("Profile")!;
                 var id = Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#{plant.Id}");
                 return (id.TranslatePoint(new Point(id.Bounds.Width, 0), window)!.Value.X,
-                    VisibleButton(window, "Edit seller").TranslatePoint(default, window)!.Value.X);
+                    VisibleButton(window, "Edit details").TranslatePoint(default, window)!.Value.X);
             }
         }, "Vanda Blue", "Vanda Blue");
 
@@ -1756,7 +1773,7 @@ public sealed partial class CollectionWindowTests
         Assert.True(title.Bounds.Width >= title.TextLayout.Width,
             $"Title needs {title.TextLayout.Width} but has {title.Bounds.Width}.");
         var titleBottom = title.TranslatePoint(new Point(0, title.Bounds.Height), window)!.Value.Y;
-        string[] actions = ["Rename", "History", "Archive orchid", "Classify", "Edit seller", "Edit price", "Edit date", "Edit notes"];
+        string[] actions = ["Edit details", "History", "Archive orchid"];
         foreach (var label in actions)
         {
             var action = VisibleButton(window, label);
@@ -1841,7 +1858,7 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("Garden West", ProfileText(window));
             Assert.Contains("Chipped blue pot", ProfileText(window));
             Assert.Equal($"{second.Name}, ID {second.Id}", ControlAutomationPeer.CreatePeerForElement(row)!.GetName());
-            VisibleButton(window, "Rename");
+            VisibleButton(window, "Edit details");
             VisibleButton(window, "History");
             if (useMouse)
                 Click(window, row);
@@ -1935,8 +1952,7 @@ public sealed partial class CollectionWindowTests
             Click(window, list.ContainerFromIndex(1)!);
             Press(window, PhysicalKey.Enter);
             Press(window, PhysicalKey.Tab);
-            Assert.True(VisibleButton(window, "Rename").IsFocused);
-            Press(window, PhysicalKey.Enter);
+            ChooseMenuItem(window, VisibleButton(window, "Edit details"), "Rename", keyboard: true);
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
@@ -1947,7 +1963,7 @@ public sealed partial class CollectionWindowTests
 
             var renamed = saved[1] with { Name = "Vanda Blue" };
             AssertProfile(window, renamed);
-            Assert.True(VisibleButton(window, "Rename").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Click(window, VisibleButton(window, "Back"));
             Assert.True(list.IsEffectivelyVisible);
             Assert.Equal(renamed, list.SelectedItem);
@@ -1959,29 +1975,133 @@ public sealed partial class CollectionWindowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task ProfileRenameKeepsAVisibleFocusCueAfterDismissal(bool dark) =>
-        WithIsolatedCollection(async (window, _) =>
+    public Task EditDetailsReturnsVisibleFocusToTheSelectedProfile(bool dark) =>
+        WithIsolatedCollection(async (window, path) =>
         {
             window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            var plant = new OrchidStore(path).List()[1];
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
-            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromItem(plant)!);
             Press(window, PhysicalKey.Enter);
-            var rename = VisibleButton(window, "Rename");
-            var face = Assert.IsType<ContentPresenter>(rename.Presenter);
+            var edit = VisibleButton(window, "Edit details");
+            var face = edit.GetVisualDescendants().OfType<Border>().First();
             var restingBorder = face.BorderBrush;
             Press(window, PhysicalKey.Tab);
-            Press(window, PhysicalKey.Enter);
-            var editor = Assert.Single(window.OwnedWindows);
-            editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
-            window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
-            await Task.Yield();
+            Assert.True(edit.IsFocused);
+            var menu = Assert.IsType<MenuFlyout>(edit.Flyout);
+            string[] labels = ["Rename", "Classify", "Edit seller", "Edit acquisition date", "Edit price", "Edit notes"];
+            Type[] editors = [typeof(RenameWindow), typeof(ClassificationWindow), typeof(SellerWindow),
+                typeof(AcquisitionDateWindow), typeof(PriceWindow), typeof(NotesWindow)];
+            var items = menu.Items.Cast<MenuItem>().ToArray();
+            Assert.Equal(labels, items.Select(i => i.Header));
+            Assert.Equal(labels, items.Select(i => ControlAutomationPeer.CreatePeerForElement(i)!.GetName()));
+            for (var index = 0; index < items.Length; index++)
+            {
+                Press(window, PhysicalKey.Enter);
+                var popup = TopLevel.GetTopLevel(items[0])!;
+                popup.UpdateLayout();
+                for (var step = 0; step < index; step++)
+                    Press(popup, PhysicalKey.ArrowDown);
+                Assert.True(items[index].IsFocused, labels[index]);
+                Press(popup, PhysicalKey.Enter);
+                Assert.False(menu.IsOpen);
+                var editor = Assert.Single(window.OwnedWindows);
+                Assert.IsType(editors[index], editor);
+                Assert.Equal(plant, editor.DataContext);
+                editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                await Task.Yield();
+                Assert.Empty(window.OwnedWindows);
+                AssertProfile(window, plant);
+                Assert.True(edit.IsFocused);
+                Assert.NotEqual(restingBorder, face.BorderBrush);
+                Assert.True(face.BorderThickness.Left > 0);
+                AssertReadable(Composite(face.BorderBrush, ColorOf(window.Background)), ColorOf(window.Background));
+            }
+        }, "Vanda", "Vanda");
 
-            Assert.True(rename.IsFocused);
-            Assert.NotEqual(restingBorder, face.BorderBrush);
-            Assert.True(face.BorderThickness.Left > 0);
-            AssertReadable(Composite(face.BorderBrush, ColorOf(window.Background)), ColorOf(window.Background));
-        }, "Vanda");
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task DismissingEditDetailsLeavesHistoryAndArchiveActionsInReach(bool archived, bool keyboard) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = store.List()[1];
+            if (archived)
+                store.Archive(plant.Id, "Sold", null, "");
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            if (archived)
+                Click(window, VisibleButton(window, "Archive"));
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(archived ? 0 : 1)!);
+            Press(window, PhysicalKey.Enter);
+            var edit = VisibleButton(window, "Edit details");
+            edit.FontSize = 20;
+            var menu = Assert.IsType<MenuFlyout>(edit.Flyout);
+            foreach (var item in menu.Items.Cast<MenuItem>())
+                item.FontSize = 20;
+            window.UpdateLayout();
+            if (keyboard)
+            {
+                Press(window, PhysicalKey.Tab);
+                Press(window, PhysicalKey.Enter);
+            }
+            else
+                Click(window, edit);
+            Assert.True(menu.IsOpen);
+            var popup = TopLevel.GetTopLevel((MenuItem)menu.Items[0]!)!;
+            popup.UpdateLayout();
+            foreach (var item in menu.Items.Cast<MenuItem>())
+            {
+                var end = item.TranslatePoint(new Point(item.Bounds.Width, item.Bounds.Height), popup)!.Value;
+                Assert.True(end.X <= popup.Bounds.Width && end.Y <= popup.Bounds.Height, item.Header?.ToString());
+            }
+            if (keyboard)
+                Press(popup, PhysicalKey.Escape);
+            else
+                Click(window, edit);
+            Assert.False(menu.IsOpen);
+            Assert.True(edit.IsFocused);
+            AssertProfile(window, plant);
+
+            foreach (var label in new[] { "History", archived ? "Restore orchid" : "Archive orchid" })
+            {
+                var action = VisibleButton(window, label);
+                if (keyboard)
+                {
+                    Press(window, PhysicalKey.Tab);
+                    Assert.True(action.IsFocused);
+                    Press(window, PhysicalKey.Enter);
+                }
+                else
+                    Click(window, action);
+                var dialog = Assert.Single(window.OwnedWindows);
+                Assert.Equal(plant.Id, Assert.IsType<Orchid>(dialog.DataContext).Id);
+                if (label == "History")
+                    await LoadedHistory(dialog);
+                dialog.UpdateLayout();
+                if (keyboard)
+                {
+                    dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                    window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                }
+                else
+                    Click(dialog, VisibleButton(dialog, label == "History" ? "Close" : "Cancel"));
+                await Task.Yield();
+                Assert.Empty(window.OwnedWindows);
+                Assert.True(action.IsFocused);
+                AssertProfile(window, plant);
+            }
+        }, "Vanda", "Vanda");
 
     [Theory]
     [InlineData(true)]
@@ -2012,7 +2132,7 @@ public sealed partial class CollectionWindowTests
             await Task.Yield();
 
             Assert.Empty(window.OwnedWindows);
-            Assert.True(VisibleButton(window, "Edit seller").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Assert.Contains("Maria Silva", ProfileText(window));
             Assert.Equal("Maria Silva", Assert.Single(new OrchidStore(path).List()).Seller);
         }, "Vanda");
@@ -2038,7 +2158,7 @@ public sealed partial class CollectionWindowTests
 
             Assert.Contains(expected.Length == 0 ? "Not recorded" : expected, ProfileText(window));
             Assert.Contains("Blue pot", ProfileText(window));
-            Assert.True(VisibleButton(window, "Edit seller").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Click(window, VisibleButton(window, "Back"));
             var updated = plants[0] with { Seller = expected, Notes = "Blue pot" };
             Assert.Equal(updated, window.FindControl<ListBox>("OrchidList")!.SelectedItem);
@@ -2061,7 +2181,7 @@ public sealed partial class CollectionWindowTests
             var list = window.FindControl<ListBox>("OrchidList")!;
             Click(window, list.ContainerFromIndex(0)!);
             Press(window, PhysicalKey.Enter);
-            Click(window, VisibleButton(window, "Edit seller"));
+            ClickProfileAction(window, "Edit seller");
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             var field = Assert.Single(editor.GetVisualDescendants().OfType<AutoCompleteBox>());
@@ -2137,7 +2257,7 @@ public sealed partial class CollectionWindowTests
             await Task.Yield();
 
             Assert.Empty(window.OwnedWindows);
-            Assert.True(VisibleButton(window, "Edit price").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Assert.Contains("€12.50", ProfileText(window));
             Assert.Equal(1250L, Assert.Single(new OrchidStore(path).List()).PurchasePriceCents);
         }, "Vanda");
@@ -2168,7 +2288,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
 
             Assert.Contains(display, ProfileText(window));
-            Assert.True(VisibleButton(window, "Edit price").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Click(window, VisibleButton(window, "Back"));
             var updated = plants[0] with { Seller = "Maria", Notes = "Blue pot", PurchasePriceCents = expected };
             Assert.Equal(updated, window.FindControl<ListBox>("OrchidList")!.SelectedItem);
@@ -2257,7 +2377,7 @@ public sealed partial class CollectionWindowTests
             await Task.Yield();
 
             Assert.Empty(window.OwnedWindows);
-            Assert.True(VisibleButton(window, "Edit date").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Assert.Contains("March 2022", ProfileText(window));
             Assert.Equal("2022-03", Assert.Single(new OrchidStore(path).List()).AcquisitionDate);
         }, "Vanda");
@@ -2283,7 +2403,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
 
             Assert.Contains(display, ProfileText(window));
-            Assert.True(VisibleButton(window, "Edit date").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Click(window, VisibleButton(window, "Back"));
             var updated = plants[0] with { AcquisitionDate = saved };
             Assert.Equal(updated, window.FindControl<ListBox>("OrchidList")!.SelectedItem);
@@ -2343,7 +2463,7 @@ public sealed partial class CollectionWindowTests
             await Task.Yield();
 
             Assert.Empty(window.OwnedWindows);
-            Assert.True(VisibleButton(window, "Classify").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Assert.Contains("Species", ProfileText(window));
             Assert.Equal(Classification.Species, Assert.Single(store.List()).Classification);
         }, "Vanda");
@@ -2428,7 +2548,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
 
             Assert.Contains(choice.ToString(), ProfileText(window));
-            Assert.True(VisibleButton(window, "Classify").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Click(window, VisibleButton(window, "Back"));
             var updated = plants[0] with { Classification = choice };
             Assert.Equal(updated, window.FindControl<ListBox>("OrchidList")!.SelectedItem);
@@ -2796,7 +2916,6 @@ public sealed partial class CollectionWindowTests
             Assert.True(profile.IsKeyboardFocusWithin);
             Press(window, PhysicalKey.PageDown);
             Assert.True(profile.Offset.Y > 0);
-            TabThroughProfileFields(window);
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "My orchids").IsFocused);
             Press(window, PhysicalKey.Tab);
@@ -2872,7 +2991,7 @@ public sealed partial class CollectionWindowTests
             var archived = Assert.Single(store.ListAll());
             await OpenArchivedPlant(window);
             Assert.Contains("Blue pot", ProfileText(window));
-            Click(window, VisibleButton(window, "Edit notes"));
+            ClickProfileAction(window, "Edit notes");
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             var corrected = archived with { Notes = "Chipped pot" };
@@ -3070,7 +3189,7 @@ public sealed partial class CollectionWindowTests
             var remaining = Assert.IsType<Orchid>(list.Items[1]);
             Click(window, list.ContainerFromIndex(0)!);
             Press(window, PhysicalKey.Enter);
-            Click(window, VisibleButton(window, "Rename"));
+            ClickProfileAction(window, "Rename");
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Blue";
@@ -3105,7 +3224,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
             Click(window, list.ContainerFromItem(mother)!);
             Press(window, PhysicalKey.Enter);
-            Click(window, VisibleButton(window, "Rename"));
+            ClickProfileAction(window, "Rename");
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Blue";
@@ -3400,7 +3519,7 @@ public sealed partial class CollectionWindowTests
         return list;
     }
 
-    private static Task<Window> OpenDate(MainWindow window) => OpenProfileEditor(window, "Edit date");
+    private static Task<Window> OpenDate(MainWindow window) => OpenProfileEditor(window, "Edit acquisition date");
 
     private static Task<Window> OpenPrice(MainWindow window) => OpenProfileEditor(window, "Edit price");
 
@@ -3414,7 +3533,7 @@ public sealed partial class CollectionWindowTests
         window.UpdateLayout();
         Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
         Press(window, PhysicalKey.Enter);
-        Click(window, VisibleButton(window, action));
+        ClickProfileAction(window, action);
         var editor = Assert.Single(window.OwnedWindows);
         editor.UpdateLayout();
         return editor;
@@ -3437,7 +3556,9 @@ public sealed partial class CollectionWindowTests
                 Click(window, list.ContainerFromIndex(index)!);
                 Press(window, PhysicalKey.Enter);
                 AssertProfile(window, plants[index]);
-                Assert.Contains("Classification", ProfileText(window));
+                var badge = window.FindControl<ScrollViewer>("Profile")!.GetVisualDescendants().OfType<TextBlock>()
+                    .Single(t => t.Text == labels[index]).FindAncestorOfType<Border>()!;
+                Assert.Equal($"Classification: {labels[index]}", ControlAutomationPeer.CreatePeerForElement(badge)!.GetName());
                 Assert.Equal([labels[index]], ProfileText(window).Where(t => labels.Contains(t)));
                 Click(window, VisibleButton(window, "Back"));
             }
@@ -3589,17 +3710,20 @@ public sealed partial class CollectionWindowTests
             Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(1)!);
             Press(window, PhysicalKey.Enter);
             Press(window, PhysicalKey.Tab);
-            Assert.True(VisibleButton(window, "Rename").IsFocused);
+            var edit = VisibleButton(window, "Edit details");
+            Assert.True(edit.IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "History").IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(window.FindControl<ScrollViewer>("Profile")!.IsKeyboardFocusWithin);
-            TabThroughProfileFields(window);
-            var edit = VisibleButton(window, "Edit notes");
-            Assert.True(edit.IsFocused);
-            Press(window, PhysicalKey.Enter);
+            for (var step = 0; step < 3; step++)
+            {
+                window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+                window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+            }
+            ChooseMenuItem(window, edit, "Edit notes", keyboard: true);
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
@@ -3645,7 +3769,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
             Click(window, list.ContainerFromIndex(1)!);
             Press(window, PhysicalKey.Enter);
-            Click(window, VisibleButton(window, "Edit notes"));
+            ClickProfileAction(window, "Edit notes");
             var editor = Assert.Single(window.OwnedWindows);
             editor.UpdateLayout();
             var draft = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
@@ -3659,7 +3783,7 @@ public sealed partial class CollectionWindowTests
             var updated = plants[2] with { Notes = notes };
             AssertProfile(window, updated);
             Assert.Contains(notes.Length == 0 ? "No notes yet." : notes, ProfileText(window));
-            Assert.True(VisibleButton(window, "Edit notes").IsFocused);
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Click(window, VisibleButton(window, "Back"));
             Assert.Equal([plants[0], updated], list.Items.Cast<Orchid>());
             Assert.Equal(updated, list.SelectedItem);
@@ -3813,16 +3937,6 @@ public sealed partial class CollectionWindowTests
         window.UpdateLayout();
     }
 
-    private static void TabThroughProfileFields(MainWindow window)
-    {
-        string[] fields = ["Classify", "Edit seller", "Edit price", "Edit date", "Edit notes"];
-        foreach (var label in fields)
-        {
-            Press(window, PhysicalKey.Tab);
-            Assert.True(VisibleButton(window, label).IsFocused, label);
-        }
-    }
-
     private static void AssertFocusedHeading(MainWindow window, Orchid plant)
     {
         var profile = window.FindControl<ScrollViewer>("Profile")!;
@@ -3848,15 +3962,17 @@ public sealed partial class CollectionWindowTests
     public Task RenameOpensWithTheSelectedPlantsNameAndId() => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
-        var rename = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Content is "Rename");
-        Assert.False(rename.IsEffectivelyEnabled);
+        // The hidden profile's scroll presenter is not realized until the first selection.
+        var edit = window.FindControl<DropDownButton>("EditDetailsAction")!;
+        Assert.False(edit.IsEffectivelyEnabled);
 
         list.SelectedIndex = 1;
+        window.UpdateLayout();
+        Assert.Same(edit, VisibleButton(window, "Edit details"));
         var plant = Assert.IsType<Orchid>(list.SelectedItem);
-        Assert.True(rename.IsEffectivelyEnabled && rename.IsEffectivelyVisible);
-        rename.Focus(NavigationMethod.Tab);
-        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert.True(edit.IsEffectivelyEnabled && edit.IsEffectivelyVisible);
+        edit.Focus(NavigationMethod.Tab);
+        ChooseMenuItem(window, edit, "Rename", keyboard: true);
 
         var editor = Assert.Single(window.OwnedWindows);
         editor.UpdateLayout();
@@ -4003,8 +4119,7 @@ public sealed partial class CollectionWindowTests
         Press(window, PhysicalKey.Tab);
         Assert.True(window.FindControl<Thumb>("Divider")!.IsFocused);
         Press(window, PhysicalKey.Tab);
-        Assert.True(VisibleButton(window, "Rename").IsFocused);
-        Press(window, PhysicalKey.Enter);
+        ChooseMenuItem(window, VisibleButton(window, "Edit details"), "Rename", keyboard: true);
         var editor = Assert.Single(window.OwnedWindows);
         editor.UpdateLayout();
         return editor;
