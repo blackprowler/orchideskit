@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -25,6 +26,30 @@ public partial class ArchiveWindow : Window
         else
             Reason.Focus(NavigationMethod.Tab);
     }
+
+    private void OpenCalendar(object? sender, EventArgs e)
+    {
+        var today = DateTime.Today;
+        var text = DateInput.Text?.Trim() ?? "";
+        DateTime? start = Orchid.TryReadDate(text, out var firstDay) && firstDay <= DateOnly.FromDateTime(today)
+            ? firstDay.ToDateTime(TimeOnly.MinValue) : null;
+        ArchiveCalendar.DisplayMode = CalendarMode.Month;
+        ArchiveCalendar.DisplayDateEnd = today;
+        ArchiveCalendar.SelectedDate = text.Length == 10 ? start : null;
+        ArchiveCalendar.DisplayDate = start ?? today;
+        ArchiveCalendar.Focus(NavigationMethod.Tab);
+    }
+
+    private void UseDate(object? sender, RoutedEventArgs e)
+    {
+        if (ArchiveCalendar.SelectedDate is not { } day)
+            return;
+
+        DateInput.Text = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DismissCalendar(sender, e);
+    }
+
+    private void DismissCalendar(object? sender, RoutedEventArgs e) => CalendarButton.Flyout!.Hide();
 
     private async void Save(object? sender, RoutedEventArgs e)
     {

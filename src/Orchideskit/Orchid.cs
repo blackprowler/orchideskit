@@ -46,7 +46,7 @@ public sealed record Orchid(long Id, string Name, string Notes = "", string Sell
     public static bool IsValidEventDate(string? date, DateOnly today) =>
         date is null || (TryReadDate(date, out var firstDay) && firstDay <= today);
 
-    private static bool TryReadDate(string date, out DateOnly firstDay)
+    internal static bool TryReadDate(string date, out DateOnly firstDay)
     {
         // Compare partial dates by the start of the period, but never store a guessed day.
         var fullDate = date.Length switch
