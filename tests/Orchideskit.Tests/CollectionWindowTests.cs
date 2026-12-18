@@ -1176,6 +1176,63 @@ public sealed partial class CollectionWindowTests
     });
 
     [Fact]
+    public Task ScrollingKeepsTheFocusedRowAndDividerClearOfTheThumb() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var divider = window.FindControl<Thumb>("Divider")!;
+        var (bar, thumb) = ListScrollbar(list);
+        var row = list.ContainerFromIndex(4)!;
+        Click(window, row);
+        var rowSize = row.Bounds.Size;
+        var grip = divider.TranslatePoint(new Point(0, divider.Bounds.Height / 2), window)!.Value;
+        var center = row.TranslatePoint(new Point(rowSize.Width / 2, rowSize.Height / 2), window)!.Value;
+        window.MouseWheel(center, new Vector(0, -1));
+        window.UpdateLayout();
+        Assert.True(bar.Value > 0);
+        Assert.True(row.IsFocused);
+        var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(start);
+        window.UpdateLayout();
+        Assert.True(thumb.IsPointerOver);
+        var barLeft = bar.TranslatePoint(default, row)!.Value.X;
+        Assert.True(row.Bounds.Width <= barLeft, $"Focused row ends at {row.Bounds.Width}, scrollbar starts at {barLeft}.");
+        Assert.True(bar.TranslatePoint(new Point(bar.Bounds.Width, 0), window)!.Value.X <= grip.X);
+        Assert.Equal(rowSize, row.Bounds.Size);
+
+        Assert.True(start.Y < grip.Y);
+        var end = start.WithY(grip.Y + 60);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.True(thumb.TranslatePoint(default, window)!.Value.Y > grip.Y);
+        Assert.Equal(grip.X, divider.TranslatePoint(default, window)!.Value.X);
+        Assert.Equal(rowSize, row.Bounds.Size);
+        Assert.True(row.IsFocused);
+    }, Enumerable.Repeat("Cattleya José María ‘Étoile de la Méditerranée’", 128).ToArray());
+
+    [Fact]
+    public Task EndRevealsTheWholeRowWhenSelectionWrapsItsName() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        // Headless fonts have identical regular and semibold metrics. Enlarge the selected
+        // name to reproduce the extra line seen at 720×600 on a 1.5× display.
+        list.Styles.Add(new Style(s => s.OfType<ListBoxItem>().Class(":selected"))
+        {
+            Setters = { new Setter(TemplatedControl.FontSizeProperty, 18d) }
+        });
+        list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        window.UpdateLayout();
+        var last = list.ContainerFromIndex(list.ItemCount - 1)!;
+        var height = last.Bounds.Height;
+        Press(window, PhysicalKey.End);
+        Assert.True(last.IsFocused);
+        Assert.True(last.Bounds.Height > height, $"Row height {height} → {last.Bounds.Height}.");
+        var bottom = last.TranslatePoint(new Point(0, last.Bounds.Height), list)!.Value.Y;
+        Assert.True(bottom <= list.Bounds.Height, $"Row ends at {bottom}, list ends at {list.Bounds.Height}.");
+    }, ["Vanda tricolor", .. Enumerable.Repeat("Vanda Blue", 30)]);
+
+    [Fact]
     public Task DividerRespectsScrollingAwayFromTheSelection() => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
@@ -3362,6 +3419,12 @@ public sealed partial class CollectionWindowTests
     private static Button VisibleButton(Window window, string label) =>
         Assert.Single(window.GetVisualDescendants().OfType<Button>(),
             b => b.IsEffectivelyVisible && Equals(b.Content, label));
+
+    private static (ScrollBar Bar, Thumb Thumb) ListScrollbar(ListBox list)
+    {
+        var bar = Assert.Single(list.GetVisualDescendants().OfType<ScrollBar>(), b => b.IsEffectivelyVisible);
+        return (bar, Assert.Single(bar.GetVisualDescendants().OfType<Thumb>()));
+    }
 
     private static void Click(TopLevel window, Control target)
     {

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -58,7 +59,16 @@ public partial class MainWindow : Window
         Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
         OrchidList.GotFocus += (_, _) => Back.IsVisible = false;
+        if (this.GetPlatformSettings() is { } settings)
+        {
+            UpdateListContrast(settings, settings.GetColorValues());
+            settings.ColorValuesChanged += UpdateListContrast;
+            Closed += (_, _) => settings.ColorValuesChanged -= UpdateListContrast;
+        }
     }
+
+    private void UpdateListContrast(object? sender, PlatformColorValues colors) =>
+        OrchidList.Classes.Set("highContrast", colors.ContrastPreference == ColorContrastPreference.High);
 
     private void MaximizeOnFirstActivation(object? sender, EventArgs e)
     {

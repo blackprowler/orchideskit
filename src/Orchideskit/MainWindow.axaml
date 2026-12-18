@@ -106,6 +106,7 @@
                  AutomationProperties.LiveSetting="Polite"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <local:OrchidResults Grid.Row="1" x:Name="OrchidList" Background="Transparent" Padding="0,6,0,0"
+                           ScrollViewer.AllowAutoHide="False"
                            SelectionChanged="SelectionChanged" DoubleTapped="OnListDoubleTapped"
                            BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
                            AutomationProperties.Name="Collection">
@@ -116,6 +117,38 @@
         <ListBox.Styles>
           <Style Selector="ListBox:not(:empty)">
             <Setter Property="BorderThickness" Value="0,1,0,0" />
+          </Style>
+          <Style Selector="ScrollBar:vertical">
+            <Style Selector="^ /template/ Rectangle#TrackRect">
+              <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^:not(:pointerover) /template/ RepeatButton">
+              <Setter Property="Opacity" Value="0" />
+            </Style>
+            <!-- Only the painted strip changes width. Keep Fluent's full thumb available for dragging. -->
+            <Style Selector="^ /template/ Thumb">
+              <Setter Property="Template">
+                <ControlTemplate>
+                  <Panel Background="Transparent">
+                    <Border Width="4" CornerRadius="4" Background="{DynamicResource ListThumbBrush}" />
+                  </Panel>
+                </ControlTemplate>
+              </Setter>
+            </Style>
+            <Style Selector="^:pointerover /template/ Thumb /template/ Border, ^ /template/ Thumb:pressed /template/ Border">
+              <Setter Property="Width" Value="8" />
+              <Setter Property="Background" Value="{DynamicResource SecondaryTextBrush}" />
+            </Style>
+          </Style>
+          <Style Selector="ListBox.highContrast /template/ ScrollViewer /template/ ScrollBar:vertical">
+            <Style Selector="^ /template/ Thumb /template/ Border">
+              <Setter Property="Width" Value="8" />
+              <Setter Property="Background" Value="{DynamicResource SecondaryTextBrush}" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Thumb /template/ Border, ^ /template/ Thumb:pressed /template/ Border">
+              <Setter Property="Width" Value="12" />
+              <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            </Style>
           </Style>
           <Style Selector="ListBoxItem" x:DataType="local:Orchid">
             <Setter Property="MinHeight" Value="40" />

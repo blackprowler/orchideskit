@@ -244,6 +244,66 @@ public sealed partial class CollectionWindowTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ListThumbGainsContrastWithoutShrinkingItsHitArea(bool dark) => InCollectionWindow(window =>
+    {
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var (_, thumb) = ListScrollbar(list);
+        var face = Assert.Single(thumb.GetVisualDescendants().OfType<Border>());
+        var surface = ColorOf(window.Background);
+        var idle = Composite(face.Background, surface);
+        Assert.Equal(4, face.Bounds.Width);
+        AssertContrast(idle, surface, 3);
+        Assert.True(thumb.Bounds.Width >= 16);
+
+        // Approach from outside the painted strip, still inside the standard drag target.
+        var edge = thumb.TranslatePoint(new Point(2, thumb.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(edge);
+        window.UpdateLayout();
+        Assert.True(thumb.IsPointerOver);
+        Assert.Equal(8, face.Bounds.Width);
+        var active = Composite(face.Background, surface);
+        Assert.True(dark ? Luminance(active) > Luminance(idle) : Luminance(active) < Luminance(idle));
+        window.MouseDown(edge, MouseButton.Left);
+        Assert.Equal(active, Composite(face.Background, surface));
+        window.MouseUp(edge, MouseButton.Left);
+        window.MouseMove(default);
+        window.UpdateLayout();
+        Assert.Equal(4, face.Bounds.Width);
+        Assert.Equal(idle, Composite(face.Background, surface));
+    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task HighContrastKeepsTheListThumbProminentAtRest(bool dark) => InCollectionWindow(window =>
+    {
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var (bar, thumb) = ListScrollbar(list);
+        var face = Assert.Single(thumb.GetVisualDescendants().OfType<Border>());
+        var surface = ColorOf(window.Background);
+        var width = bar.Bounds.Width;
+
+        // The headless platform has no system contrast switch. Exercise the live style change.
+        list.Classes.Set("highContrast", true);
+        window.UpdateLayout();
+        Assert.Equal(8, face.Bounds.Width);
+        AssertContrast(Composite(face.Background, surface), surface, 7);
+        window.MouseMove(thumb.TranslatePoint(new Point(2, 2), window)!.Value);
+        window.UpdateLayout();
+        Assert.Equal(12, face.Bounds.Width);
+        AssertContrast(Composite(face.Background, surface), surface, 7);
+        Assert.Equal(width, bar.Bounds.Width);
+        window.MouseMove(default);
+        list.Classes.Set("highContrast", false);
+        window.UpdateLayout();
+        Assert.Equal(4, face.Bounds.Width);
+    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+
+    [Theory]
     [InlineData(false, "#EDE7FB", "#5D3CAF")]
     [InlineData(true, "#392E56", "#D5ABFF")]
     public Task SelectedPlantAndIdUseTheTintedListPalette(bool dark, string tint, string ink) =>

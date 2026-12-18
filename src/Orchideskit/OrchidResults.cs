@@ -9,6 +9,18 @@ internal sealed class OrchidResults : ListBox
     protected override Type StyleKeyOverride => typeof(ListBox);
     protected override AutomationPeer OnCreateAutomationPeer() => new ResultsPeer(this);
 
+    protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+    {
+        var row = base.CreateContainerForItemOverride(item, index, recycleKey);
+        // Focus scrolls to the old bounds before the semibold name can wrap onto another line.
+        row.SizeChanged += static (sender, e) =>
+        {
+            if (sender is Control { IsFocused: true } focused && e.NewSize.Height > e.PreviousSize.Height)
+                focused.BringIntoView();
+        };
+        return row;
+    }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         // Wrapping can move a visible row out of view. Don't jump back to a selection
