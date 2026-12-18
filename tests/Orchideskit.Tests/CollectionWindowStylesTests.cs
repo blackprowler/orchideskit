@@ -568,6 +568,80 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
+    [InlineData(false, 1280, 800, 18, 14, 1)]
+    [InlineData(false, 720, 600, 19, 14, 1)] // Odd line height exposes a one-pixel baseline shift.
+    [InlineData(true, 720, 600, 22, 17, 1)]
+    [InlineData(true, 720, 600, 18, 14, 1.5)]
+    public Task SwitchingCollectionsKeepsBothLabelsAndTheArchiveIconInPlace(
+        bool dark, int width, int height, double sectionSize, double captionSize, double scale) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Width = width;
+            window.Height = height;
+            Application.Current!.Resources["SectionSize"] = sectionSize;
+            Application.Current.Resources["CaptionSize"] = captionSize;
+            window.SetRenderScaling(scale);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Assert.Equal(new Size(width, height), window.Bounds.Size);
+            var more = VisibleButton(window, "More");
+            var header = more.GetVisualAncestors().OfType<Border>().First();
+            Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
+            TextBlock Label(string text) => Assert.Single(header.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == text);
+
+            (Rect Home, Rect Icon, Rect Archive) Positions(string count)
+            {
+                var home = Label("My orchids");
+                var archive = Label("Archive");
+                var label = Bounds(archive);
+                var icon = Assert.Single(header.GetVisualDescendants().OfType<IconPath>(),
+                    p => p.IsEffectivelyVisible && Bounds(p).Right < label.Left && Bounds(p).Top < label.Bottom);
+                Assert.Equal(sectionSize, home.FontSize);
+                Assert.Equal(sectionSize, archive.FontSize);
+                Assert.Equal(home.FontWeight, archive.FontWeight);
+                Assert.NotEqual(ColorOf(home.Foreground), ColorOf(archive.Foreground));
+                var total = Label(count);
+                Assert.True(total.Bounds.Width >= total.TextLayout.Width);
+                Assert.True(Bounds(total).Right < Bounds(more).Left);
+                return (Bounds(home), Bounds(icon), label);
+            }
+
+            var start = Positions("128");
+            var add = Bounds(VisibleButton(window, "Add orchid"));
+            Assert.True(start.Archive.Right < add.Left || start.Archive.Bottom < add.Top);
+            Assert.True(add.Right < Bounds(more).Left);
+            Click(window, VisibleButton(window, "Archive"));
+            Assert.Equal(start, Positions("0"));
+            VisibleButton(window, "My orchids").Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(start, Positions("128"));
+        }, Enumerable.Repeat("Vanda Blue", 128).ToArray());
+
+    [Fact]
+    public Task LargeNavigationLeavesBothHeaderActionsReadableAtMinimumWidth() => WithIsolatedCollection(async (window, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Application.Current!.Resources["SectionSize"] = 22d;
+        Application.Current.Resources["CaptionSize"] = 17d;
+        await WaitForFeedback(window, window.Show);
+        window.UpdateLayout();
+        Assert.Equal(window.MinWidth, window.Bounds.Width);
+        string[] labels = ["Add orchid", "More"];
+        foreach (var label in labels)
+        {
+            var button = VisibleButton(window, label);
+            var text = Assert.Single(button.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == label);
+            var end = text.TranslatePoint(new Point(text.TextLayout.Width, 0), button)!.Value.X;
+            Assert.True(end <= button.Bounds.Width, $"{label} ends at {end} in a {button.Bounds.Width}-DIP button.");
+            var right = button.TranslatePoint(new Point(button.Bounds.Width, 0), window)!.Value;
+            Assert.True(right.X <= window.Width, $"{label} ends at {right} in {window.Bounds}.");
+        }
+    }, Enumerable.Repeat("Vanda Blue", 128).ToArray());
+
+    [Theory]
     [InlineData(false, "#1B407A")]
     [InlineData(true, "#95CDFF")]
     public Task DuplicateRowsKeepAlignedIdsAndSeparateHoverSelectionAndFocus(bool dark, string focus) =>

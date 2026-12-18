@@ -355,6 +355,8 @@ public partial class MainWindow : Window
         }
 
         CollectionTotal.Text = total.ToString(CultureInfo.CurrentCulture);
+        if (_showArchive)
+            ActiveCountSpace.Text = (_orchids.Count - total).ToString(CultureInfo.CurrentCulture);
         MatchCount.Text = fragment.Length == 0 ? null : matches == 1 ? "1 match" : $"{matches} matches";
         OrchidList.ItemsSource = rows;
         SearchMessage.Text = rows.Count > 0 ? null

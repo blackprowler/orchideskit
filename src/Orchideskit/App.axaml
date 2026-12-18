@@ -12,7 +12,8 @@
       <!-- Keep the command string as Button.Content and decorate it without a second accessible label. -->
       <DataTemplate x:Key="IconAction" x:DataType="x:String">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <Path Classes="lineIcon" Data="{Binding $parent[Button].Tag}" Stroke="{Binding #ActionLabel.Foreground}" />
+          <Path Classes="lineIcon" Data="{Binding $parent[Button].Tag}" Stroke="{Binding #ActionLabel.Foreground}"
+                IsVisible="{Binding $self.Data, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <AccessText x:Name="ActionLabel" Text="{Binding}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
         </StackPanel>
       </DataTemplate>

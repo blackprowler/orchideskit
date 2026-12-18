@@ -11,9 +11,17 @@
     <StreamGeometry x:Key="HistoryIcon">M2 3V8H7 M2 8A8 8 0 1 1 3 15 M10 5V11L14 13</StreamGeometry>
   </Window.Resources>
   <Window.Styles>
-    <Style Selector="Button.navigation, DropDownButton.navigation">
+    <Style Selector="DropDownButton.navigation">
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Padding" Value="6,4" />
+    </Style>
+    <!-- Match CurrentSection's content area, including the space for its underline. -->
+    <Style Selector="Button.navigation">
+      <Setter Property="ContentTemplate" Value="{StaticResource IconAction}" />
+      <Setter Property="FontSize" Value="{DynamicResource SectionSize}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
     <Style Selector="DropDownButton#EditDetailsAction:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
@@ -94,63 +102,67 @@
     </Grid.ColumnDefinitions>
     <Border Grid.ColumnSpan="2" Padding="10,0,16,0" BorderThickness="0,0,0,1"
             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-      <Grid MinHeight="60" ColumnSpacing="8">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" MinWidth="160" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
-        <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
-          <Canvas Width="64" Height="64">
-            <Ellipse Canvas.Left="20" Canvas.Top="11" Width="24" Height="24" Fill="{DynamicResource TopPetalBrush}" />
-            <Ellipse Canvas.Left="10" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
-            <Ellipse Canvas.Left="30" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
-            <Ellipse Canvas.Left="23" Canvas.Top="35" Width="18" Height="18" Fill="{DynamicResource LeafBrush}" />
-            <Ellipse Canvas.Left="27" Canvas.Top="27" Width="10" Height="10" Fill="{DynamicResource FlowerCenterBrush}" />
-          </Canvas>
-        </Viewbox>
-        <Button Grid.Column="1" Classes="navigation" x:Name="ShowMyOrchids" Content="My orchids" IsVisible="False"
-                Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-        <Border Grid.Column="1" x:Name="CurrentSection" HorizontalAlignment="Left" Padding="0,3,0,0"
-                BorderThickness="0,0,0,3" BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
-          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Path Classes="lineIcon" Data="{StaticResource ArchiveIcon}" Stroke="{DynamicResource ActionTextBrush}"
-                  IsVisible="{Binding #ShowMyOrchids.IsVisible}" />
-            <TextBlock x:Name="CollectionTitle" Text="My orchids" Classes="section" VerticalAlignment="Center"
-                       Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
-            <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3">
-              <TextBlock x:Name="CollectionTotal" Text="0" FontWeight="SemiBold" FontSize="{DynamicResource CaptionSize}"
-                         Foreground="{DynamicResource ActionTextBrush}" />
+      <FlexPanel Wrap="Wrap" ColumnSpacing="8" JustifyContent="FlexEnd">
+        <Grid MinHeight="60" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8" Flex.Grow="1">
+          <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
+          <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+            <Canvas Width="64" Height="64">
+              <Ellipse Canvas.Left="20" Canvas.Top="11" Width="24" Height="24" Fill="{DynamicResource TopPetalBrush}" />
+              <Ellipse Canvas.Left="10" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
+              <Ellipse Canvas.Left="30" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
+              <Ellipse Canvas.Left="23" Canvas.Top="35" Width="18" Height="18" Fill="{DynamicResource LeafBrush}" />
+              <Ellipse Canvas.Left="27" Canvas.Top="27" Width="10" Height="10" Fill="{DynamicResource FlowerCenterBrush}" />
+            </Canvas>
+          </Viewbox>
+          <StackPanel Grid.Column="1" x:Name="ShowMyOrchids" Orientation="Horizontal" Spacing="6" IsVisible="False">
+            <Button Classes="navigation" Content="My orchids" Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
+            <!-- Reserve the active count's measured width without showing or announcing it in Archive. -->
+            <Border Padding="10,3" Opacity="0" IsHitTestVisible="False">
+              <AccessText x:Name="ActiveCountSpace" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
+                          AutomationProperties.AccessibilityView="Raw" />
             </Border>
           </StackPanel>
-        </Border>
-        <Button Grid.Column="2" Margin="12,0,0,0" Classes="navigation" Content="Archive" AutomationProperties.Name="View archive"
-                ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource ArchiveIcon}" IsVisible="{Binding !#ShowMyOrchids.IsVisible}"
-                Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-        <Button Grid.Column="3" x:Name="OpenAddAction" Content="Add orchid" HorizontalAlignment="Right"
-                ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
-                Click="OpenAdd" IsEnabled="{Binding #Entry.IsEnabled}" />
-        <DropDownButton Grid.Column="4" Classes="navigation" x:Name="MoreAction" Content="More" HorizontalAlignment="Right"
-                        AutomationProperties.HelpText="{Binding #Message.Text}">
-          <DropDownButton.IsEnabled>
-            <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="#Entry.IsEnabled" />
-              <Binding Path="#BackupAction.IsEnabled" />
-            </MultiBinding>
-          </DropDownButton.IsEnabled>
-          <DropDownButton.Flyout>
-            <MenuFlyout Placement="BottomEdgeAlignedRight">
-              <MenuItem Classes="collection" x:Name="BackupAction" Header="Back up" AutomationProperties.Name="Back up collection"
-                        Click="BackUpCollection" IsEnabled="False" />
-              <MenuItem Classes="collection" Header="Recover" AutomationProperties.Name="Recover collection from backup"
-                        Click="RecoverCollection" />
-            </MenuFlyout>
-          </DropDownButton.Flyout>
-        </DropDownButton>
-      </Grid>
+          <Border Grid.Column="1" x:Name="CurrentSection" HorizontalAlignment="Left" Padding="6,3,6,0"
+                  BorderThickness="0,0,0,3" BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Classes="lineIcon" Data="{StaticResource ArchiveIcon}" Stroke="{DynamicResource ActionTextBrush}"
+                    IsVisible="{Binding #ShowMyOrchids.IsVisible}" />
+              <TextBlock x:Name="CollectionTitle" Text="My orchids" Classes="section" VerticalAlignment="Center"
+                         Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
+              <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14"
+                      Padding="10,3" VerticalAlignment="Center">
+                <TextBlock x:Name="CollectionTotal" Text="0" FontWeight="SemiBold" FontSize="{DynamicResource CaptionSize}"
+                           Foreground="{DynamicResource ActionTextBrush}" />
+              </Border>
+            </StackPanel>
+          </Border>
+          <Button Grid.Column="2" Classes="navigation" Content="Archive" AutomationProperties.Name="View archive"
+                  Tag="{StaticResource ArchiveIcon}" IsVisible="{Binding !#ShowMyOrchids.IsVisible}"
+                  Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8" VerticalAlignment="Center">
+          <Button x:Name="OpenAddAction" Content="Add orchid"
+                  ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
+                  Click="OpenAdd" IsEnabled="{Binding #Entry.IsEnabled}" />
+          <DropDownButton Classes="navigation" x:Name="MoreAction" Content="More"
+                          AutomationProperties.HelpText="{Binding #Message.Text}">
+            <DropDownButton.IsEnabled>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="#Entry.IsEnabled" />
+                <Binding Path="#BackupAction.IsEnabled" />
+              </MultiBinding>
+            </DropDownButton.IsEnabled>
+            <DropDownButton.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Classes="collection" x:Name="BackupAction" Header="Back up" AutomationProperties.Name="Back up collection"
+                          Click="BackUpCollection" IsEnabled="False" />
+                <MenuItem Classes="collection" Header="Recover" AutomationProperties.Name="Recover collection from backup"
+                          Click="RecoverCollection" />
+              </MenuFlyout>
+            </DropDownButton.Flyout>
+          </DropDownButton>
+        </StackPanel>
+      </FlexPanel>
     </Border>
 
     <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="Entry" IsEnabled="False" IsVisible="False" KeyDown="OnAddKeyDown"
