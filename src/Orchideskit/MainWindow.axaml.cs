@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly List<Orchid> _orchids = [];
     private bool _showArchive;
     private bool _addOpen;
+    private bool _addedInRow;
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
 
@@ -293,8 +294,8 @@ public partial class MainWindow : Window
             OrchidList.SelectedItem = null;
             _orchids.Clear();
             _orchids.AddRange(plants);
-            ResetAfterRecovery(NameInput);
-            ResetAfterRecovery(SearchInput);
+            DiscardAddDraft();
+            ClearTextAndUndoHistory(SearchInput);
             RefreshResults();
             Message.Text = "Collection recovered.";
             if (safety is not null)
@@ -311,9 +312,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private static void ResetAfterRecovery(TextBox input)
+    private static void ClearTextAndUndoHistory(TextBox input)
     {
-        // Clear alone leaves the previous collection’s text available through Undo.
+        // Clear alone leaves discarded text available through Undo.
         input.IsUndoEnabled = false;
         input.Clear();
         input.IsUndoEnabled = true;
@@ -646,9 +647,28 @@ public partial class MainWindow : Window
         NameInput.Focus();
     }
 
-    private void CancelAdd(object? sender, RoutedEventArgs e)
+    private void AddNameChanged(object? sender, TextChangingEventArgs e) =>
+        CloseAddAction.Content = _addedInRow && string.IsNullOrEmpty(NameInput.Text) ? "Done" : "Cancel";
+
+    private void DiscardAddDraft()
     {
-        NameInput.Clear();
+        _addedInRow = false;
+        CloseAddAction.Content = "Cancel";
+        ClearTextAndUndoHistory(NameInput);
+    }
+
+    private void OnAddKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+        {
+            e.Handled = true;
+            CloseAdd(sender, e);
+        }
+    }
+
+    private void CloseAdd(object? sender, RoutedEventArgs e)
+    {
+        DiscardAddDraft();
         Message.Text = FirstOrchidHint;
         _addOpen = false;
         UpdateAddVisibility();
@@ -661,6 +681,7 @@ public partial class MainWindow : Window
             return;
 
         Entry.IsEnabled = false;
+        Message.Text = "Saving…";
         var name = NameInput.Text;
         try
         {
@@ -671,8 +692,9 @@ public partial class MainWindow : Window
             else
                 SearchInput.Clear();
             OrchidList.ScrollIntoView(orchid);
+            _addedInRow = true;
             NameInput.Clear();
-            Message.Text = null;
+            Message.Text = $"Added {orchid.Name} #{orchid.Id}.";
         }
         catch (ArgumentException)
         {

@@ -112,7 +112,7 @@
       </Grid>
     </Border>
 
-    <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="Entry" IsEnabled="False" IsVisible="False"
+    <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="Entry" IsEnabled="False" IsVisible="False" KeyDown="OnAddKeyDown"
             Padding="16,12,16,16" BorderThickness="0,0,0,1" Background="{DynamicResource ProfileSurfaceBrush}"
             BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
       <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
@@ -122,12 +122,22 @@
         <TextBlock x:Name="NameLabel" Text="Orchid name" Classes="fieldLabel" />
         <FlexPanel Grid.Row="1" Wrap="Wrap" ColumnSpacing="12" RowSpacing="8" AlignItems="Stretch">
           <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
-                   AutomationProperties.HelpText="{Binding #Message.Text}"
+                   AutomationProperties.HelpText="{Binding #Message.Text}" TextChanging="AddNameChanged"
                    Flex.Basis="380" Flex.Grow="1" VerticalContentAlignment="Center" />
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
                     VerticalAlignment="Stretch" />
-            <Button Content="Cancel" Click="CancelAdd" VerticalAlignment="Stretch" />
+            <Button x:Name="CloseAddAction" Content="Cancel" Click="CloseAdd" VerticalAlignment="Stretch">
+              <Button.ContentTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <!-- Reserve the longer label so typing the next name never moves Add. -->
+                  <Panel AutomationProperties.AccessibilityView="Raw">
+                    <AccessText Text="Cancel" Opacity="0" AutomationProperties.AccessibilityView="Raw" />
+                    <AccessText Text="{Binding}" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                  </Panel>
+                </DataTemplate>
+              </Button.ContentTemplate>
+            </Button>
           </StackPanel>
         </FlexPanel>
       </Grid>

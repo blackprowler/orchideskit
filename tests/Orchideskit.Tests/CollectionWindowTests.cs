@@ -699,6 +699,7 @@ public sealed partial class CollectionWindowTests
             Assert.Same(selected, list.SelectedItem);
             Assert.Equal(saved, new OrchidStore(path).List());
             Assert.True(string.IsNullOrEmpty(OpenAdd(window).Text));
+            Assert.False(name.CanUndo);
         }, "Vanda", "Miltonia");
 
     [Fact]
@@ -958,6 +959,32 @@ public sealed partial class CollectionWindowTests
         Assert.True(search.IsFocused);
     }, "Vanda");
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task EscapeInAddRowDiscardsOnlyTheUnfinishedName(int tabs) => InCollectionWindow(window =>
+    {
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        window.KeyTextInput("van");
+        list.SelectedIndex = 1;
+        var selected = Assert.IsType<Orchid>(list.SelectedItem);
+        var name = OpenAdd(window);
+        window.KeyTextInput("Unfinished Léa");
+        for (var i = 0; i < tabs; i++)
+            Press(window, PhysicalKey.Tab);
+
+        Press(window, PhysicalKey.Escape);
+
+        Assert.False(name.IsEffectivelyVisible);
+        Assert.True(VisibleButton(window, "Add orchid").IsFocused);
+        Assert.Equal("van", search.Text);
+        Assert.Same(selected, list.SelectedItem);
+        Assert.True(string.IsNullOrEmpty(OpenAdd(window).Text));
+        Assert.False(name.CanUndo);
+    }, "Vanda", "Miltonia", "Vanda");
+
     [Fact]
     public Task EscapeInSearchClearsOnlyTheFilter() => InCollectionWindow(window =>
     {
@@ -980,6 +1007,41 @@ public sealed partial class CollectionWindowTests
         Assert.Equal("Draft", name.Text);
         Assert.True(search.IsFocused);
     }, "Vanda", "Miltonia");
+
+    [Fact]
+    public Task CheckingAnArchivedDuplicateRestoresTheUnfinishedNameOnReturn() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var archived = store.Add("Vanda Blue");
+            store.Archive(archived.Id, "Sold", null, "");
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            var name = OpenAdd(window);
+            var cancel = VisibleButton(window, "Cancel");
+            name.FontSize = cancel.FontSize = VisibleButton(window, "Add orchid").FontSize = 20;
+            window.UpdateLayout();
+            const string draft = "Vanda Blue ‘Léa’";
+            window.KeyTextInput(draft);
+
+            Click(window, VisibleButton(window, "Archive"));
+            Assert.False(name.IsEffectivelyVisible);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && Equals(b.Content, "Add orchid"));
+            window.KeyTextInput("blue");
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(0)!);
+            Assert.Contains($"#{archived.Id}", ProfileText(window));
+
+            Click(window, VisibleButton(window, "My orchids"));
+            Assert.True(name.IsEffectivelyVisible);
+            Assert.Equal(draft, name.Text);
+            Assert.True(window.FindControl<TextBox>("SearchInput")!.IsFocused);
+            Assert.True(cancel.TranslatePoint(new Point(cancel.Bounds.Width, 0), window)!.Value.X <= window.Width);
+            Assert.Equal(store.List(), list.Items.Cast<Orchid>());
+        }, "Vanda Blue");
 
     [Fact]
     public Task AccessibleListFollowsSearchResultsAndFocus() => InCollectionWindow(window =>
@@ -1036,7 +1098,7 @@ public sealed partial class CollectionWindowTests
         search.Text = "mil";
         var input = OpenAdd(window);
         input.Text = "   ";
-        await WaitForFeedback(window, () => Press(window, PhysicalKey.Enter));
+        await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
 
         Assert.Equal("Enter an orchid name.", ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText());
         Assert.True(input.IsFocused);
@@ -1044,6 +1106,117 @@ public sealed partial class CollectionWindowTests
         Assert.Equal(saved[0], Assert.Single(window.FindControl<ListBox>("OrchidList")!.Items));
         Assert.Equal(saved, new OrchidStore(path).List());
     }, "Vanda", "Miltonia");
+
+    [Fact]
+    public Task RepeatedAddsConfirmEachSavedNameAndIdInTheSameRow() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var message = window.FindControl<TextBlock>("Message")!;
+            search.Text = "van";
+            var input = OpenAdd(window);
+            const string name = "Vanda Léa";
+            window.KeyTextInput($"  {name}  ");
+            await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
+            CheckSave(2);
+            Assert.Equal("van", search.Text);
+            Assert.Equal("1 match", window.FindControl<TextBlock>("MatchCount")!.Text);
+
+            search.Text = "mil";
+            window.KeyTextInput(name);
+            await WaitForAdd(input, () => Click(window, VisibleButton(window, "Add orchid")));
+            CheckSave(3);
+            Assert.True(string.IsNullOrEmpty(search.Text));
+
+            void CheckSave(int total)
+            {
+                window.UpdateLayout();
+                var saved = new OrchidStore(path).List();
+                Assert.Equal(total, saved.Count);
+                Assert.Equal(name, saved[0].Name);
+                Assert.Equal($"Added {name} #{saved[0].Id}.", message.Text);
+                Assert.True(message.IsEffectivelyVisible);
+                Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText());
+                Assert.Equal($"{total}", window.FindControl<TextBlock>("CollectionTotal")!.Text);
+                Assert.Equal(saved.Where(p => p.MatchesName(search.Text ?? "")), list.Items.Cast<Orchid>());
+                Assert.True(string.IsNullOrEmpty(input.Text));
+                Assert.True(input.IsFocused);
+            }
+        }, "Miltonia");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ClosingAfterTwoAddsOffersDoneUnlessThereIsAnotherDraft(bool draft) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.Width = window.MinWidth;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var input = window.FindControl<TextBox>("NameInput")!;
+            var add = VisibleButton(window, "Add orchid");
+            var position = add.TranslatePoint(default, window);
+            string[] names = ["Vanda", "Miltonia"];
+            foreach (var name in names)
+            {
+                window.KeyTextInput(name);
+                Assert.Equal("Cancel", ControlAutomationPeer.CreatePeerForElement(VisibleButton(window, "Cancel"))!.GetName());
+                await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
+                window.UpdateLayout();
+                var done = VisibleButton(window, "Done");
+                Assert.Equal("Done", ControlAutomationPeer.CreatePeerForElement(done)!.GetName());
+                Assert.DoesNotContain(done.GetVisualDescendants().OfType<Control>(),
+                    child => ControlAutomationPeer.CreatePeerForElement(child)?.GetName() == "Cancel");
+                Assert.Equal(position, add.TranslatePoint(default, window));
+            }
+
+            window.KeyTextInput("Unsaved");
+            if (draft)
+                Click(window, VisibleButton(window, "Cancel"));
+            else
+            {
+                input.SelectAll();
+                Press(window, PhysicalKey.Backspace);
+                Press(window, PhysicalKey.Tab);
+                Press(window, PhysicalKey.Tab);
+                Assert.True(VisibleButton(window, "Done").IsFocused);
+                Press(window, PhysicalKey.Space);
+            }
+
+            Assert.False(input.IsEffectivelyVisible);
+            Assert.True(VisibleButton(window, "Add orchid").IsFocused);
+            Assert.Equal(names.Reverse(), new OrchidStore(path).List().Select(p => p.Name));
+            Assert.True(string.IsNullOrEmpty(OpenAdd(window).Text));
+            Assert.True(VisibleButton(window, "Cancel").IsEffectivelyEnabled);
+        });
+
+    [Fact]
+    public Task LargerAddFeedbackLeavesTheNewRowInView() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            var input = OpenAdd(window);
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var message = window.FindControl<TextBlock>("Message")!;
+            var add = VisibleButton(window, "Add orchid");
+            var close = VisibleButton(window, "Cancel");
+            input.FontSize = message.FontSize = add.FontSize = close.FontSize = 20;
+            window.UpdateLayout();
+            list.ScrollIntoView(list.ItemCount - 1);
+            window.UpdateLayout();
+            window.KeyTextInput("Cattleya José María ‘Étoile de la Méditerranée’");
+            await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
+            window.UpdateLayout();
+
+            Assert.True(message.Bounds.Height > message.FontSize * 2);
+            Assert.True(close.TranslatePoint(new Point(close.Bounds.Width, 0), window)!.Value.X <= window.Width);
+            var first = list.ContainerFromIndex(0)!;
+            Assert.InRange(first.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - first.Bounds.Height);
+        }, [.. Enumerable.Repeat("Vanda", 128)]);
 
     [Fact]
     public Task AddingAHiddenDuplicateRevealsItsNewIdAboveScrolledResults() =>
@@ -3865,7 +4038,7 @@ public sealed partial class CollectionWindowTests
             Directory.CreateDirectory(path);
             if (saving)
             {
-                await WaitForFeedback(window, () => window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None));
+                await WaitForAdd(input, () => window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None));
                 Assert.Equal("Vanda", input.Text);
                 Assert.True(input.IsFocused);
             }
@@ -3894,6 +4067,7 @@ public sealed partial class CollectionWindowTests
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
                 var retry = WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
+                var pending = ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText();
                 Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
                 Press(window, PhysicalKey.Enter);
                 transaction.Rollback();
@@ -3903,6 +4077,9 @@ public sealed partial class CollectionWindowTests
                 Assert.Equal(added, Assert.Single(list.Items));
                 Assert.True(string.IsNullOrEmpty(search.Text));
                 Assert.True(input.IsFocused);
+                Assert.Equal("Saving…", pending);
+                Assert.Equal($"Added {added.Name} #{added.Id}.", ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText());
+                Assert.True(VisibleButton(window, "Done").IsEffectivelyEnabled);
             }
         });
 
@@ -3945,10 +4122,14 @@ public sealed partial class CollectionWindowTests
 
     private static async Task WaitForAdd(TextBox input, Action submit)
     {
-        var added = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        input.TextChanging += (_, _) => added.TrySetResult();
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        input.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == Control.IsEffectivelyEnabledProperty && input.IsEffectivelyEnabled)
+                ready.TrySetResult();
+        };
         submit();
-        await added.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     private static async Task WaitForFeedback(MainWindow window, Action action)
