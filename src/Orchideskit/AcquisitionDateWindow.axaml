@@ -2,12 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.AcquisitionDateWindow" x:DataType="local:Orchid"
-        Title="Edit acquisition date" Width="380" SizeToContent="Height" CanResize="False"
+        Classes="dialog" Title="Edit acquisition date" Width="380" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusDate">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
-    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
     <TextBlock x:Name="DateLabel" Text="{Binding Id, StringFormat='Acquisition date for #{0}'}"
-               FontWeight="SemiBold" TextWrapping="Wrap" />
+               Classes="fieldLabel" />
     <TextBox x:Name="DateInput" Text="{Binding AcquisitionDate, Mode=OneTime}"
              AutomationProperties.LabeledBy="{Binding #DateLabel}"
              AutomationProperties.HelpText="{Binding #Message.Text}" />

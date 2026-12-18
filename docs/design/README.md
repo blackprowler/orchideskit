@@ -28,6 +28,15 @@ Choose **Later · Timeline** for the approved [M1.5-06](../milestones/01.5-deskt
 
 Measure the space left after the sidebar and padding, accounting for text size. At the default split and text size the sketch stacks at 720×600 and 1280×800 and uses two columns at 1600×900 and 1920×1080. Its 62 em threshold is a reference, not a fixed native window width. **Keep below notes** is a comparison control, not an app setting.
 
+### Verified shared styles
+
+[M1.5-V01](../milestones/01.5-desktop-experience.md#m15-v01-verification) applies the samples to the native list, profile and app-owned dialogs. Use these roles from [App.axaml](../../src/Orchideskit/App.axaml) rather than copying colors or fixed text heights:
+
+- Use `Classes="dialog"` on app dialogs for the white or slate reading surface. Use `PlantTitleSize` (26 DIPs, semibold) for the profile name, `section` (18, semibold) for a section or dialog plant name, the default 15 for values, `fieldLabel` (14, semibold) for input labels and `caption` (14) for supporting IDs and hints. Leave room for wrapping. Do not style OS file pickers.
+- Keep a primary action solid (`accent`), secondary actions outlined (plain `Button`) and lightweight actions labeled (`quiet`). For `quiet` or an outlined button with `ContentTemplate="{StaticResource IconAction}"`, put a 20×20 `StreamGeometry` in `Tag` and keep the label in `Content`. The path and `AccessText` are decorative; the button owns the accessible name. Use `Path.lineIcon` beside profile facts.
+- Actions and fields start at 36 DIPs high. Let command rows wrap, keep Cancel visible on failure and leave the field room for at least one line. Keep the 2-DIP field focus outline and the platform keyboard adorner. Change button fill and outline on press without scaling the edge (D59). Keep disabled drafts legible.
+- The collection uses a 40-DIP minimum row, a soft tint and semibold name and ID on selection. Preserve the leading marker separately from focus. At 1× and 1.5× on Linux, selected text measured 6.38:1 light / 6.53:1 dark, the focused notes outline against the field 9.72:1 / 9.68:1 and disabled text 6.25:1 / 6.73:1. Recheck the [contrast targets](#color-by-role) on rendered controls after changing templates.
+
 ### Native foundation
 
 The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experience.md#phase-0-verification) as the starting point for the remaining workflows. By default the native sidebar takes 27% of the width, bounded to 260–380 DIPs. After adjustment it remembers the preferred proportion. The visible list stays between 240 DIPs and the smaller of 520 DIPs or 44% of the workspace. A temporary limit does not reset the preference. Selecting a row shows the saved profile beside it. The details column is capped at 620 DIPs so IDs and edit actions stay aligned when values change. The existing field editors and History window remain available during the transition; the combined editor and inline timeline below are still prototype features.
@@ -82,7 +91,7 @@ These are **opaque reference pairs** from the Orchinest palette and its dark mar
 
 ## Type and imagery
 
-Use the platform UI font. For visual refinement (D51), start at 15 DIPs for body text, 14 for secondary text, 18 for section headings and 26 for the main plant title. Use regular weight for content and semibold for headings and emphasis. Use alignment and weight, not faint text, to make IDs secondary. Allow larger text.
+Use the platform UI font and [shared type roles](#verified-shared-styles) (D51). Use regular weight for content and semibold for headings and emphasis. Use alignment and weight, not faint text, to make IDs secondary. Allow larger text.
 
 If branded fonts are introduced, use Playfair Display 700 for a wordmark or 600 for an occasional display title, and Inter 400/600 for UI. Don’t assume either font is installed or fetch fonts at runtime. Package licensed files locally and verify fallback glyphs and native builds.
 

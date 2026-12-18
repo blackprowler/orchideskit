@@ -2,12 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.PriceWindow" x:DataType="local:Orchid"
-        Title="Edit purchase price" Width="380" SizeToContent="Height" CanResize="False"
+        Classes="dialog" Title="Edit purchase price" Width="380" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusPrice">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
-    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
     <TextBlock x:Name="PriceLabel" Text="{Binding Id, StringFormat='Purchase price (EUR) for #{0}'}"
-               FontWeight="SemiBold" TextWrapping="Wrap" />
+               Classes="fieldLabel" />
     <TextBox x:Name="PriceInput" Text="{Binding PurchasePriceText, Mode=OneTime}"
              AutomationProperties.LabeledBy="{Binding #PriceLabel}"
              AutomationProperties.HelpText="{Binding #Message.Text}" />

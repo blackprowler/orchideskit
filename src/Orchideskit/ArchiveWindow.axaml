@@ -2,18 +2,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.ArchiveWindow" x:DataType="local:Orchid"
-        Title="Archive orchid" Width="420" MinWidth="360" SizeToContent="Height"
+        Classes="dialog" Title="Archive orchid" Width="420" MinWidth="360" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusAction">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
-      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"
+      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Classes="section"
                  MaxLines="2" TextTrimming="CharacterEllipsis" />
-      <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
     </Grid>
     <TextBlock Text="Return this orchid to your active collection?" TextWrapping="Wrap"
                IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <StackPanel Spacing="4" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNull}}">
-      <TextBlock x:Name="ReasonLabel" Text="Reason" FontWeight="SemiBold" />
+      <TextBlock x:Name="ReasonLabel" Text="Reason" Classes="fieldLabel" />
       <ComboBox x:Name="Reason" HorizontalAlignment="Stretch" PlaceholderText="Choose a reason"
                 PlaceholderForeground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                 AutomationProperties.LabeledBy="{Binding #ReasonLabel}" AutomationProperties.HelpText="{Binding #Message.Text}">
@@ -21,9 +21,9 @@
           <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
         </ComboBox.Resources>
       </ComboBox>
-      <TextBlock x:Name="DateLabel" Text="Archive date (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <TextBlock x:Name="DateLabel" Text="Archive date (optional)" Classes="fieldLabel" Margin="0,8,0,0" />
       <TextBlock Text="Use YYYY, YYYY-MM or YYYY-MM-DD." TextWrapping="Wrap"
-                 Foreground="{DynamicResource SecondaryTextBrush}" />
+                 Classes="caption" />
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBox x:Name="DateInput" AutomationProperties.LabeledBy="{Binding #DateLabel}"
                  AutomationProperties.HelpText="{Binding #Message.Text}" />
@@ -46,7 +46,7 @@
           </Button.Flyout>
         </Button>
       </Grid>
-      <TextBlock x:Name="NoteLabel" Text="Archive note (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <TextBlock x:Name="NoteLabel" Text="Archive note (optional)" Classes="fieldLabel" Margin="0,8,0,0" />
       <TextBox x:Name="NoteInput" AutomationProperties.LabeledBy="{Binding #NoteLabel}"
                AcceptsReturn="True" TextWrapping="Wrap" Height="84" />
     </StackPanel>

@@ -582,6 +582,9 @@ public partial class MainWindow : Window
 
         var editor = new RenameWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
+        // Refreshing the list briefly clears selection and disables Rename.
+        if (Back.IsVisible)
+            RenameAction.Focus();
     }
 
     private async Task ShowEditor(Window editor, Orchid plant)

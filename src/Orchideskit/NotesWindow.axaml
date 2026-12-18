@@ -2,12 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.NotesWindow" x:DataType="local:Orchid"
-        Title="Edit notes" Width="440" Height="340" MinWidth="380" MinHeight="300"
+        Classes="dialog" Title="Edit notes" Width="520" Height="340" MinWidth="440" MinHeight="300"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusNotes">
   <Grid x:Name="Entry" Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="12">
     <StackPanel Spacing="4">
-      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-      <TextBlock x:Name="NotesLabel" Text="{Binding Id, StringFormat='Notes for #{0}'}" FontWeight="SemiBold" />
+      <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="NotesLabel" Classes="fieldLabel" Text="{Binding Id, StringFormat='Notes for #{0}'}" />
     </StackPanel>
     <TextBox Grid.Row="1" x:Name="NotesInput" Text="{Binding Notes, Mode=OneTime}"
              AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"

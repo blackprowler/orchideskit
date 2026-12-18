@@ -2,12 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.ClassificationWindow" x:DataType="local:Orchid"
-        Title="Classify orchid" Width="380" SizeToContent="Height" CanResize="False"
+        Classes="dialog" Title="Classify orchid" Width="380" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusChoice">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
-    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
     <TextBlock x:Name="ChoiceLabel" Text="{Binding Id, StringFormat='Classification for #{0}'}"
-               FontWeight="SemiBold" TextWrapping="Wrap" />
+               Classes="fieldLabel" />
     <ListBox x:Name="Choices" SelectionMode="AlwaysSelected" SelectedItem="{Binding Classification, Mode=OneTime}"
              AutomationProperties.LabeledBy="{Binding #ChoiceLabel}" AutomationProperties.HelpText="{Binding #Message.Text}">
       <ListBox.Styles>

@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Orchideskit.Tests;
 
-public sealed class CollectionWindowTests
+public sealed partial class CollectionWindowTests
 {
     [Fact]
     public Task MilestoneOneCollectionRoundTrip() =>

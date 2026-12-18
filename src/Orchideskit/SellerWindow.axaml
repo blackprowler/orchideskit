@@ -2,11 +2,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.SellerWindow" x:DataType="local:Orchid"
-        Title="Edit seller" Width="380" SizeToContent="Height" CanResize="False"
+        Classes="dialog" Title="Edit seller" Width="380" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusSeller">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
-    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-    <TextBlock x:Name="SellerLabel" Text="{Binding Id, StringFormat='Bought from (orchid #{0})'}" FontWeight="SemiBold" />
+    <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <TextBlock x:Name="SellerLabel" Classes="fieldLabel" Text="{Binding Id, StringFormat='Bought from (orchid #{0})'}" />
     <AutoCompleteBox x:Name="SellerInput" Text="{Binding Seller, Mode=OneTime}"
                      FilterMode="ContainsOrdinal" IsTextCompletionEnabled="False" MaxDropDownHeight="180"
                      AutomationProperties.LabeledBy="{Binding #SellerLabel}">

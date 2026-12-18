@@ -2,11 +2,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.RenameWindow" x:DataType="local:Orchid"
-        Title="Rename orchid" Width="380" SizeToContent="Height" CanResize="False"
+        Classes="dialog" Title="Rename orchid" Width="380" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusName">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
     <TextBlock x:Name="NameLabel" Text="{Binding Id, StringFormat='Orchid name for #{0}'}"
-               FontWeight="SemiBold" TextWrapping="Wrap" />
+               Classes="fieldLabel" />
     <TextBox x:Name="NameInput" Text="{Binding Name, Mode=OneTime}"
              AutomationProperties.LabeledBy="{Binding #NameLabel}"
              AutomationProperties.HelpText="{Binding #Message.Text}"

@@ -2,13 +2,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.HistoryWindow" x:DataType="local:Orchid"
-        Title="Orchid history" Width="520" Height="460" MinWidth="380" MinHeight="300"
+        Classes="dialog" Title="Orchid history" Width="520" Height="460" MinWidth="380" MinHeight="300"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="LoadHistory">
   <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="12">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"
+      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Classes="section"
                  MaxLines="2" TextTrimming="CharacterEllipsis" />
-      <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
     </Grid>
     <ListBox Grid.Row="1" x:Name="Entries" AutomationProperties.Name="Orchid history" Background="Transparent"
              SelectionChanged="SelectionChanged" ScrollViewer.AllowAutoHide="False">
@@ -36,7 +36,7 @@
             <StackPanel Grid.Column="1" Spacing="4">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                <TextBlock Grid.Column="1" Text="{Binding DateText}" Foreground="{DynamicResource SecondaryTextBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding DateText}" Classes="caption" />
               </Grid>
               <TextBlock Text="{Binding Fertilizer}" TextWrapping="Wrap"
                          IsVisible="{Binding Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

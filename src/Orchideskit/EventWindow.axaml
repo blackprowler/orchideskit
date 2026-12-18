@@ -2,17 +2,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.EventWindow" x:DataType="local:Orchid"
-        Title="Add event" Width="440" Height="520" MinWidth="360" MinHeight="300"
+        Classes="dialog" Title="Add event" Width="440" Height="520" MinWidth="360" MinHeight="300"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="StartDraft">
   <Grid x:Name="Entry" Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"
+      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Classes="section"
                  MaxLines="2" TextTrimming="CharacterEllipsis" />
-      <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
     </Grid>
     <ScrollViewer Grid.Row="1" AllowAutoHide="False">
       <StackPanel Spacing="4" Margin="4">
-        <TextBlock x:Name="TypeLabel" Text="Event type" FontWeight="SemiBold" />
+        <TextBlock x:Name="TypeLabel" Text="Event type" Classes="fieldLabel" />
         <ComboBox x:Name="Kind" HorizontalAlignment="Stretch" PlaceholderText="Choose an event type"
                   PlaceholderForeground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                   AutomationProperties.LabeledBy="{Binding #TypeLabel}" AutomationProperties.HelpText="{Binding #Message.Text}"
@@ -21,22 +21,22 @@
             <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
           </ComboBox.Resources>
         </ComboBox>
-        <TextBlock x:Name="DateLabel" Text="Event date (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBlock x:Name="DateLabel" Text="Event date (optional)" Classes="fieldLabel" Margin="0,8,0,0" />
         <TextBlock Text="Use YYYY, YYYY-MM or YYYY-MM-DD." TextWrapping="Wrap"
-                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                   Classes="caption" />
         <TextBox x:Name="DateInput" AutomationProperties.LabeledBy="{Binding #DateLabel}"
                  AutomationProperties.HelpText="{Binding #Message.Text}" />
         <StackPanel x:Name="FertilizerFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
-          <TextBlock x:Name="FertilizerLabel" Text="Fertilizer used (optional)" FontWeight="SemiBold" />
+          <TextBlock x:Name="FertilizerLabel" Text="Fertilizer used (optional)" Classes="fieldLabel" />
           <TextBox x:Name="FertilizerInput" AutomationProperties.LabeledBy="{Binding #FertilizerLabel}" />
         </StackPanel>
         <StackPanel x:Name="DivisionFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
-          <TextBlock Text="New child plants (optional)" FontWeight="SemiBold" />
+          <TextBlock Text="New child plants (optional)" Classes="fieldLabel" />
           <TextBlock Text="Add only new plants. Each gets its own ID when you save." TextWrapping="Wrap" />
           <StackPanel x:Name="ChildNames" Spacing="4" />
           <Button x:Name="AddChildButton" Content="Add child" Click="AddChild" />
         </StackPanel>
-        <TextBlock x:Name="NoteLabel" Text="Note (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBlock x:Name="NoteLabel" Text="Note (optional)" Classes="fieldLabel" Margin="0,8,0,0" />
         <TextBox x:Name="NoteInput" AutomationProperties.LabeledBy="{Binding #NoteLabel}"
                  AcceptsReturn="True" TextWrapping="Wrap" Height="84" />
       </StackPanel>

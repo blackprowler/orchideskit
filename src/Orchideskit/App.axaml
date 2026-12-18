@@ -3,7 +3,19 @@
              x:Class="Orchideskit.App">
   <Application.Resources>
     <ResourceDictionary>
-      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+      <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
+      <x:Double x:Key="CaptionSize">14</x:Double>
+      <x:Double x:Key="SectionSize">18</x:Double>
+      <x:Double x:Key="PlantTitleSize">26</x:Double>
+      <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+      <!-- Keep the command string as Button.Content and decorate it without a second accessible label. -->
+      <DataTemplate x:Key="IconAction" x:DataType="x:String">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Path Classes="lineIcon" Data="{Binding $parent[Button].Tag}" Stroke="{Binding #ActionLabel.Foreground}" />
+          <AccessText x:Name="ActionLabel" Text="{Binding}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+        </StackPanel>
+      </DataTemplate>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#F7FAFC" />
@@ -23,7 +35,27 @@
           <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FBBF24" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46556D" />
           <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#6B46C1" Opacity="0.12" />
+          <SolidColorBrush x:Key="ControlEdgeBrush" Color="#808B9D" />
+          <SolidColorBrush x:Key="ActionTextBrush" Color="#5D3CAF" />
+          <SolidColorBrush x:Key="FocusBrush" Color="#1B407A" />
+          <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />
+          <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ActionTextBrush" />
+          <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ActionTextBrush" />
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#758194" />
+          <StaticResource x:Key="AccentButtonBorderBrushDisabled" ResourceKey="ButtonBorderBrushDisabled" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F1EDFB" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E2D9F7" />
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#E5EAF1" />
+          <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="ButtonBackgroundDisabled" />
+          <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="ButtonBackgroundDisabled" />
+          <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="ButtonBorderBrushDisabled" />
+          <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="ButtonBackgroundDisabled" />
+          <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="ButtonBorderBrushDisabled" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#EDE7FB" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#6B46C1" Opacity="0.18" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#6B46C1" Opacity="0.24" />
         </ResourceDictionary>
@@ -45,7 +77,27 @@
           <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FCD34D" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#C4CDDD" />
           <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#202838" />
-          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#C084FC" Opacity="0.15" />
+          <SolidColorBrush x:Key="ControlEdgeBrush" Color="#8995AA" />
+          <SolidColorBrush x:Key="ActionTextBrush" Color="#D5ABFF" />
+          <SolidColorBrush x:Key="FocusBrush" Color="#95CDFF" />
+          <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />
+          <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ActionTextBrush" />
+          <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ActionTextBrush" />
+          <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="ControlEdgeBrush" />
+          <StaticResource x:Key="AccentButtonBorderBrushDisabled" ResourceKey="ButtonBorderBrushDisabled" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#362E4F" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#493B68" />
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#343E50" />
+          <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="ButtonBackgroundDisabled" />
+          <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="ButtonBackgroundDisabled" />
+          <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="ButtonBorderBrushDisabled" />
+          <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="ButtonBackgroundDisabled" />
+          <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="ButtonBorderBrushDisabled" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#392E56" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#C084FC" Opacity="0.20" />
           <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#C084FC" Opacity="0.26" />
         </ResourceDictionary>
@@ -59,6 +111,71 @@
         <ColorPaletteResources x:Key="Dark" Accent="#C084FC" RegionColor="#1A202C" BaseHigh="#F7FAFC" />
       </FluentTheme.Palettes>
     </FluentTheme>
+    <Style Selector=":is(Window)">
+      <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+    </Style>
+    <Style Selector=":is(Window).dialog">
+      <Setter Property="Background" Value="{DynamicResource ProfileSurfaceBrush}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="{DynamicResource SectionSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.caption, TextBlock.fieldLabel">
+      <Setter Property="FontSize" Value="{DynamicResource CaptionSize}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.fieldLabel">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button, DropDownButton">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="FontSize" Value="{DynamicResource CaptionSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Fluent's press scale blurs the single-pixel outline. Keep the color change instead. -->
+    <Style Selector="Button:pressed, DropDownButton:pressed">
+      <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Path.lineIcon">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Stroke" Value="{DynamicResource SecondaryTextBrush}" />
+      <Setter Property="StrokeThickness" Value="1.6" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    </Style>
+    <Style Selector="Button.quiet">
+      <Setter Property="ContentTemplate" Value="{StaticResource IconAction}" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
+    </Style>
+    <!-- Restoring focus after a dialog doesn't always restore the keyboard adorner. -->
+    <Style Selector="Button:focus:not(:focus-visible)">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="TextBox, ComboBox">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlEdgeBrush}" />
+    </Style>
+    <Style Selector="ComboBox:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
     <Style Selector="TextBox">
       <Setter Property="SelectionForegroundBrush" Value="{DynamicResource SystemRegionBrush}" />
     </Style>
