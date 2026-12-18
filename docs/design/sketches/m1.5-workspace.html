@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Orchideskit · Workspace and event editor · M1.5</title>
+<style>
+  :root {
+    color-scheme: light;
+    --desk: #e9edf4; --canvas: #f7fafc; --paper: #fff; --ink: #1a202c; --muted: #46556d;
+    --line: #dce1ea; --border: #808b9d; --hover: #edf0f6; --accent: #6b46c1; --on-accent: #f7fafc;
+    --selected: #ede7fb; --focus: #1b407a; --green: #086754; --mint: #e2f5ee; --error: #a61c37;
+    --petal: #9333ea; --petal-light: #a855f7; --side: #7c3aed; --leaf: #10b981; --center: #fbbf24;
+    font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --desk: #101520; --canvas: #1a202c; --paper: #222b3b; --ink: #f7fafc; --muted: #c4cddd;
+    --line: #3d495b; --border: #8995aa; --hover: #313e52; --accent: #c084fc; --on-accent: #1a202c;
+    --selected: #392e56; --focus: #95cdff; --green: #6eebc3; --mint: #143f3c; --error: #ffabb7;
+    --petal: #a855f7; --petal-light: #c084fc; --side: #9333ea; --leaf: #34d399; --center: #fcd34d;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; color: var(--ink); background: var(--desk); }
+  h1, h2, h3, p, ul, dl, dd, ol { margin: 0; }
+  ul, ol { list-style: none; padding: 0; }
+  h1, h2, h3 { line-height: 1.25; font-weight: 600; }
+  h1 { font-size: 1.76em; letter-spacing: -.025em; }
+  h2 { font-size: 1.32em; letter-spacing: -.015em; }
+  h3 { font-size: 1.07em; }
+  svg { width: 1.28em; height: 1.28em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  button, input, select, textarea { font: inherit; color: inherit; accent-color: var(--accent); }
+  button, input:not([type=checkbox]), select, textarea {
+    padding: .45em .75em; border: 1px solid var(--border); border-radius: 6px; background: var(--paper); min-width: 0;
+  }
+  button { display: inline-flex; gap: .45em; align-items: center; justify-content: center; font-weight: 500; cursor: pointer; }
+  button:disabled { color: var(--muted); cursor: default; opacity: .7; }
+  button:enabled:hover { background: var(--hover); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .plain { border-color: transparent; background: transparent; }
+  .primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+  .primary:enabled:hover { background: color-mix(in srgb, var(--accent) 90%, var(--ink)); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .muted, .id, small { color: var(--muted); }
+  .id { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  small { font-size: .92em; font-weight: 400; }
+  .count { background: var(--hover); color: var(--muted); font-weight: 600; padding: 2px 8px; border-radius: 14px; font-size: .9em; }
+  .scroll { overflow: auto; min-height: 0; scroll-padding: 8px; }
+  .scroll:focus-visible { outline-offset: -2px; }
+  .error { color: var(--error); font-weight: 500; }
+  .icon { padding: .36em; }
+  .link { padding: .3em 0; text-align: left; color: var(--accent); font-weight: 600; }
+
+  /* Review controls are outside the desktop window. */
+  #tools { padding: 12px 3vw; background: var(--paper); border-bottom: 1px solid var(--line); gap: 12px 22px; }
+  #tools strong { margin-right: auto; font-size: 1.05em; }
+  #tools strong span { color: var(--accent); margin-right: 6px; }
+  #tools label, #caption label { cursor: pointer; gap: 4px; }
+  input[type=checkbox] { width: 1.15em; height: 1.15em; }
+  #views { padding: 3px; border-radius: 8px; background: var(--hover); gap: 0; }
+  #views button { padding: 5px 12px; color: var(--muted); }
+  #views [aria-pressed=true] { color: var(--accent); background: var(--paper); box-shadow: 0 1px 4px #0f172a24; font-weight: 600; }
+  #stage { padding: clamp(12px, 4vh, 44px) 2vw 16px; }
+  #frame {
+    container-type: inline-size; width: min(var(--width, 960px), 100%); height: var(--height, 620px);
+    margin: auto; overflow: hidden; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere;
+    box-shadow: 0 0 0 1px #63708a4d, 0 18px 48px -16px #13234838, 0 3px 8px #1323480d;
+  }
+  #frame.large { font-size: 1.25rem; }
+  #caption { justify-content: center; gap: 8px 20px; margin: 22px auto 0; color: var(--muted); font-size: .94rem; }
+  @media (max-width: 500px) { #tools { gap: 6px 12px; } #stage { padding-inline: 0; } }
+
+  /* Workspace */
+  #workspace { display: grid; height: 100%; grid-template: auto minmax(0, 1fr) / 30% minmax(0, 1fr); }
+  #nav { grid-column: 1 / -1; padding: 0 20px 0 12px; gap: 20px; border-bottom: 1px solid var(--line); }
+  #mark { width: 44px; height: 44px; stroke: none; }
+  .dark #mark circle:nth-of-type(-n+3) { opacity: .85; }
+  .dark #mark circle:nth-of-type(4) { opacity: .9; }
+  #home { font-size: 1.19em; font-weight: 600; gap: 5px; }
+  #home .count { font-size: .77em; margin-left: 4px; }
+  #nav > button { padding-inline: .5em; }
+  #nav .plain { padding-block: 1.35em; }
+  #nav #addOrchid { margin-left: auto; }
+  #back, #narrowAdd, #listAdd { display: none; }
+  #sidebar { min-height: 0; display: flex; flex-direction: column; background: var(--canvas); border-right: 1px solid var(--line); }
+  #filter { padding: 16px 16px 12px; }
+  label.field, .label { display: block; font-weight: 600; margin-bottom: 5px; }
+  .search { position: relative; display: flex; align-items: center; color: var(--muted); }
+  .search svg { position: absolute; left: .7em; pointer-events: none; }
+  .search input[type=search] { padding-left: 2.45em; color: var(--ink); }
+  input:not([type=checkbox]), textarea, select { width: 100%; }
+  #size { width: auto; }
+  #plants { flex: 1; padding: 0 8px 8px; }
+  .plant, .target { width: 100%; display: flex; gap: 10px; text-align: left; justify-content: space-between; align-items: center; }
+  .plant { padding: .74em .8em; margin: 1px 0; font-weight: 400; position: relative; }
+  .plant[aria-current=true] { color: var(--accent); background: var(--selected); font-weight: 600; }
+  .plant[aria-current=true]::before { content: ''; position: absolute; width: 3px; height: 55%; left: 0; background: currentColor; border-radius: 2px; }
+  .plant:focus-visible { outline-offset: -2px; }
+  .plant .id { font-size: .94em; }
+  #listActions { padding: 10px 16px; border-top: 1px solid var(--line); }
+  #listActions button { flex: 1; }
+  #profile { padding: 26px 32px; }
+  #identity { gap: 6px 10px; }
+  #identity .id { font-size: 1.1em; }
+  #facts { display: grid; grid-template-columns: auto 1fr; gap: 9px 24px; margin-block: 20px; }
+  dt { display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  #notes, #origin { margin-top: 16px; }
+  #notes p { margin-top: 6px; white-space: pre-wrap; }
+  #historyHead { border-top: 1px solid var(--line); margin: 22px 0 16px; padding-top: 18px; }
+  #history > li { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; padding-bottom: 20px; }
+  #history > li:not(:last-child)::before { content: ''; position: absolute; top: 2.6em; bottom: 0; left: 1.28em; border-left: 1px solid var(--line); }
+  .symbol { width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--selected); }
+  .symbol.green { color: var(--green); background: var(--mint); }
+  .event p { margin-top: 4px; color: var(--muted); white-space: pre-wrap; }
+  #notice:not(:empty) { margin-bottom: 14px; padding: 8px 12px; color: var(--green); background: var(--mint); border-radius: 6px; }
+  #notice summary { cursor: pointer; font-weight: 600; }
+
+  /* Event editor: the recipient list is independent of both name searches. */
+  .editor { display: grid; height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .editor > header { padding: 18px 24px; border-bottom: 1px solid var(--line); }
+  .editor > footer { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 24px; border-top: 1px solid var(--line); }
+  #fields { display: grid; grid-template-columns: 39% minmax(0, 1fr); }
+  #recipients { padding: 22px 24px; background: var(--canvas); border-right: 1px solid var(--line); }
+  #targets { margin: 10px 0 18px; }
+  .target { padding: 10px 0; gap: 6px; border-bottom: 1px solid var(--line); }
+  .target > div, #matches .plant > div { margin-right: auto; }
+  .target small, #matches small { display: block; margin-top: 2px; }
+  #matches { margin-top: 6px; }
+  #details { padding: 22px 28px; }
+  #details > div:not(:first-of-type), #division { margin-top: 16px; }
+  .date { flex-wrap: nowrap; }
+  #today { flex: none; }
+  textarea { display: block; resize: vertical; min-height: 5em; }
+  #problem:not(:empty) { margin: 0 0 16px; }
+  #newPlant > div { padding: 20px 24px; }
+  #newPlant p:not(:empty) { margin-bottom: 12px; }
+  #newPlant input { max-width: 32em; }
+  @container (max-width: 760px) {
+    #workspace { grid-template-columns: 35% minmax(0, 1fr); }
+    #nav { gap: 4px; padding: 0 12px 0 6px; }
+    #nav .plain { padding-block: .9em; }
+    #nav .later svg { display: none; }
+    #profile, #details, #recipients { padding: 16px; }
+    #facts { gap: 8px 12px; margin-block: 16px; }
+    #filter { padding: 12px; }
+    #fields { grid-template-columns: 42% minmax(0, 1fr); }
+    .editor > header, .editor > footer { padding: 10px 16px; }
+    .plant { gap: 6px; padding: .65em .5em; }
+  }
+  @container (max-width: 579px) {
+    #workspace { grid-template-columns: minmax(0, 1fr); }
+    #workspace[data-pane=profile] :is(#sidebar, #home, #nav .later), #workspace[data-pane=list] #profile,
+    #nav #addOrchid, #historyHead button { display: none; }
+    #workspace[data-pane=profile] :is(#back, #narrowAdd), #listAdd { display: inline-flex; }
+    #nav { padding: 6px 10px; justify-content: space-between; gap: 4px; }
+    #nav > button, #nav .plain { padding: .45em .55em; }
+    #home { font-size: 1em; gap: 0; }
+    #mark { width: 32px; height: 32px; }
+    #sidebar { border: 0; }
+    #listActions { padding: 8px; }
+    #plants .plant::after { content: '›'; color: var(--muted); font-size: 1.3em; line-height: 1; }
+    .plant .id { margin-left: auto; }
+    #facts { grid-template-columns: auto minmax(0, 1fr); }
+    #fields { display: block; }
+    #details, #recipients { overflow: visible; }
+    #recipients { border: 0; border-bottom: 1px solid var(--line); }
+    #targets { margin: 4px 0 12px; }
+    .target { padding: 5px 0; }
+    .editor > header, .editor > footer { padding: 8px 12px; }
+    .editor h1 { font-size: 1.35em; }
+  }
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="shop" viewBox="0 0 24 24"><path d="M4 13v8h16v-8M2 9l2-6h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0ZM10 21v-6h4v6"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1"/></symbol>
+  <symbol id="bloom" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 8 0 4 4 0 1 1 2 7 4 4 0 1 1-6 4 4 4 0 1 1-6-4 4 4 0 1 1 2-7Z"/><circle cx="12" cy="12" r="2.3"/></symbol>
+  <symbol id="pot" viewBox="0 0 24 24"><path d="M6 15l1 6h10l1-6M4 12h16v3H4ZM12 12Q10 3 21 3q0 8-9 7M12 10Q11 3 3 4q0 7 9 6"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM9 14q0 3 3 3"/></symbol>
+  <symbol id="branch" viewBox="0 0 24 24"><path d="M12 21v-9M5 5v4l7 4 7-4V5M2 7l3-3 3 3M16 7l3-3 3 3"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path d="M4 3h16v12l-6 6H4ZM14 21v-6h6M8 7h8M8 11h6"/></symbol>
+</svg>
+<header id="tools" class="row" aria-label="Sketch controls">
+  <strong><span>M1.5</span> Desktop preview</strong>
+  <div id="views" class="row" role="group" aria-label="Sample view">
+    <button class="plain" id="showWorkspace" aria-pressed="true">Workspace</button>
+    <button class="plain" id="showEvent" aria-pressed="false">Event editor</button>
+  </div>
+  <select id="size" aria-label="Window size">
+    <option value="960x620">Regular · 960 × 620</option>
+    <option value="380x540">Narrow · 380 × 540</option>
+    <option value="620x500">App default · 620 × 500</option>
+    <option value="380x300">Minimum · 380 × 300</option>
+  </select>
+  <label class="row"><input type="checkbox" id="large">Larger text</label>
+  <label class="row"><input type="checkbox" id="dark">Dark</label>
+  <button id="reset" class="plain"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>Reset</button>
+</header>
+<main id="stage">
+  <div id="frame">
+    <section id="workspace" data-pane="profile" aria-label="My orchids">
+      <header id="nav" class="row">
+        <div id="home" class="row">
+          <svg id="mark" viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <radialGradient id="topPetal"><stop stop-color="var(--petal-light)"/><stop offset="1" stop-color="var(--petal)"/></radialGradient>
+              <radialGradient id="sidePetal"><stop stop-color="var(--side)"/><stop offset="1" stop-color="#6b46c1"/></radialGradient>
+            </defs>
+            <circle cx="32" cy="23" r="12" fill="url(#topPetal)" opacity=".75"/>
+            <circle cx="22" cy="35" r="12" fill="url(#sidePetal)" opacity=".75"/>
+            <circle cx="42" cy="35" r="12" fill="url(#sidePetal)" opacity=".75"/>
+            <circle cx="32" cy="44" r="9" fill="var(--leaf)" opacity=".85"/>
+            <circle cx="32" cy="32" r="5" fill="var(--center)"/>
+          </svg>
+          My orchids <span class="count" id="count"></span>
+        </div>
+        <button disabled class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>Activity</button>
+        <button disabled class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v5H3ZM5 8v12h14V8M10 12h4"/></svg>Archive</button>
+        <button id="addOrchid"><svg aria-hidden="true"><use href="#plus"/></svg>Add orchid</button>
+        <button class="plain" id="back" aria-describedby="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>My orchids</button>
+        <button id="narrowAdd" class="primary"><svg aria-hidden="true"><use href="#plus"/></svg>Add event</button>
+      </header>
+      <aside id="sidebar">
+        <div id="filter">
+          <div class="row between"><label class="field" for="search">Search by name</label><small id="hits" role="status"></small></div>
+          <div class="search"><svg aria-hidden="true"><use href="#find"/></svg><input id="search" type="search" autocomplete="off"></div>
+        </div>
+        <div id="plants" class="scroll" role="group" aria-label="Orchids"></div>
+        <div class="row" id="listActions">
+          <button id="listAdd"><svg aria-hidden="true"><use href="#plus"/></svg>Add orchid</button>
+          <button disabled>Select orchids</button>
+        </div>
+      </aside>
+      <article id="profile" class="scroll" aria-labelledby="name" tabindex="0">
+        <div id="notice" role="status"></div>
+        <div id="plantInfo">
+          <div class="row between">
+            <div class="row" id="identity"><h1 id="name" tabindex="-1"></h1><span id="number" class="id"></span><span class="count" id="classification"></span></div>
+            <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1Zm10-10 5 5"/></svg>Edit profile</button>
+          </div>
+          <div id="origin"></div>
+          <dl id="facts"></dl>
+          <section id="notes"><h3>Notes</h3><p></p></section>
+          <div id="historyHead" class="row between"><h2>History</h2><button class="primary" id="addEvent"><svg aria-hidden="true"><use href="#plus"/></svg>Add event</button></div>
+          <ol id="history"></ol>
+          <p id="noHistory" class="muted">No events yet.</p>
+        </div>
+      </article>
+    </section>
+    <form id="editor" class="editor" hidden autocomplete="off">
+      <header><h1 tabindex="-1">Add event</h1></header>
+      <div id="fields" class="scroll">
+        <section id="recipients" class="scroll">
+          <div class="row"><h2>Orchids</h2><span id="total" class="count" aria-live="polite"></span></div>
+          <ul id="targets"></ul>
+          <label for="findPlant" class="field">Find another orchid</label>
+          <div class="search"><svg aria-hidden="true"><use href="#find"/></svg><input type="search" id="findPlant"></div>
+          <div id="matches" role="group" aria-label="Matching orchids"></div>
+        </section>
+        <section id="details" class="scroll" aria-label="Event details">
+          <p id="problem" class="error" role="alert" tabindex="-1"></p>
+          <div>
+            <label class="field" for="kind">Event type</label>
+            <select id="kind"><option value="">Choose an event type</option><option>Bloom</option><option>Repotting</option><option>Division</option><option>General note</option><option>Fertilizing</option></select>
+          </div>
+          <div>
+            <label class="field" for="date">Event date <small>(optional)</small></label>
+            <div class="row date"><input type="text" id="date" aria-describedby="format"><button type="button" id="today">Today</button></div>
+            <small id="format">YYYY, YYYY-MM or YYYY-MM-DD</small>
+          </div>
+          <div id="product" hidden><label class="field" for="fertilizer">Fertilizer used <small>(optional)</small></label><input id="fertilizer"></div>
+          <p class="muted" id="division" hidden>Save the division first. Then add children from each mother’s history.</p>
+          <div><label class="field" for="noteText">Note <small>(optional)</small></label><textarea rows="4" id="noteText"></textarea></div>
+        </section>
+      </div>
+      <footer><button type="button" id="cancel">Cancel</button><button type="submit" id="save" class="primary"></button></footer>
+    </form>
+    <form id="newPlant" class="editor" hidden autocomplete="off">
+      <header><h1 id="newTitle">Add orchid</h1></header>
+      <div class="scroll">
+        <p id="source"></p>
+        <p id="nameProblem" class="error" role="alert"></p>
+        <label for="newName" class="field">Orchid name</label><input id="newName">
+      </div>
+      <footer><button type="button" id="cancelNew">Cancel</button><button type="submit" id="create" class="primary">Add orchid</button></footer>
+    </form>
+  </div>
+  <div class="row" id="caption">
+    <span>Fictional data · Changes last until reload. Dimmed actions are placeholders.</span>
+    <label class="row"><input type="checkbox" id="fail">Fail next event save</label>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const frame = $('#frame'), workspace = $('#workspace'), editor = $('#editor'), newPlant = $('#newPlant');
+const search = $('#search'), plants = $('#plants'), findPlant = $('#findPlant'), kind = $('#kind');
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function icon(id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#' + id);
+  svg.append(use);
+  return svg;
+}
+function button(text, className, action) {
+  const node = el('button', text, className);
+  node.type = 'button';
+  node.onclick = action;
+  return node;
+}
+function show(view) {
+  for (const page of [workspace, editor, newPlant]) page.hidden = page !== view;
+  $('#showWorkspace').setAttribute('aria-pressed', view === workspace);
+  $('#showEvent').setAttribute('aria-pressed', view === editor);
+}
+$('#size').onchange = e => {
+  const [width, height] = e.target.value.split('x');
+  frame.style.setProperty('--width', width + 'px');
+  frame.style.setProperty('--height', height + 'px');
+};
+$('#dark').onchange = e => document.documentElement.classList.toggle('dark', e.target.checked);
+$('#large').onchange = e => frame.classList.toggle('large', e.target.checked);
+$('#reset').onclick = () => location.reload();
+
+// Disposable sample records. IDs, not names or filtered positions, identify plants.
+const names = ['Phalaenopsis Alba', 'Vanda Sunset', 'Paphiopedilum Maudiae', 'Phalaenopsis Rose',
+  'Vanda Blue', 'Vanda Blue', 'Phalaenopsis Coral', 'Cymbidium Snow', 'Vanda tricolor',
+  'Cattleya José María ‘Étoile de la Méditerranée’', 'Miltonia', 'Dendrobium Nobile'];
+const genera = ['Brassia', 'Cattleya', 'Cymbidium', 'Dendrobium', 'Laelia', 'Miltonia', 'Oncidium', 'Paphiopedilum', 'Phalaenopsis', 'Zygopetalum'];
+const varieties = ['Amber', 'Pearl', 'Ruby', 'Dawn', 'Lemon', 'Ivory', 'Honey', 'Lilac', 'Scarlet', 'Plum', 'Jade', 'Apricot'];
+const collection = Array.from({length: 128}, (_, i) => {
+  const name = names[i] || `${genera[i % 10]} ${varieties[Math.floor((i - names.length) / 10)]}`;
+  const history = Array.from({length: 18}, (_, j) => ({
+    kind: ['Bloom', 'Fertilizing', 'General note', 'Fertilizing', 'Repotting'][(j + i) % 5],
+    date: new Date(Date.UTC(2025, 4 - j * 2, 1 + i % 27)).toISOString().slice(0, 10)
+  }));
+  return {id: 128 - i, name, history, seller: i % 2 ? 'Fern House' : 'Orchid Garden', classification: 'Hybrid'};
+});
+function byId(id) { return collection.find(plant => plant.id === id); }
+const label = plant => `${plant.name} #${plant.id}`;
+const matches = (plant, query) => plant.name.toLowerCase().includes(query.trim().toLowerCase());
+Object.assign(byId(124), {note: 'Small chip in the blue pot.', acquired: '2024-03-18', price: '€35.00', history: [
+  {kind: 'Bloom', date: '2025-05-12', note: 'First three flowers open. A stronger spike than last spring.'},
+  {kind: 'Repotting', date: '2025-02-08', note: 'Fresh bark in the same blue pot.'},
+  {kind: 'Fertilizing', date: '2024-09', fertilizer: 'Orchid Grow', note: 'Half strength.'},
+  {kind: 'Bloom', date: '2024-05-21', note: 'First bloom at home.'}
+]});
+Object.assign(byId(123), {note: 'Two spikes. White basket.', acquired: '2023-08', price: '€28.50'});
+Object.assign(byId(120), {classification: 'Species'});
+collection[10] = {id: 118, name: 'Miltonia', history: []};
+byId(117).history.unshift({kind: 'Division', date: '2025-06-02', children: [116, 115]});
+for (const id of [116, 115]) Object.assign(byId(id), {mother: 117, history: [], seller: ''});
+
+function today() {
+  const now = new Date();
+  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function validDate(date) {
+  if (!date) return true;
+  if (!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(date) || date.startsWith('0000')) return false;
+  const full = date + '-01-01'.slice(date.length - 4);
+  const parsed = new Date(full + 'T00:00:00Z');
+  return !isNaN(parsed) && parsed.toISOString().startsWith(full) && full <= today();
+}
+function displayDate(date) {
+  if (!date) return 'Date unknown';
+  if (date.length === 4) return date;
+  return new Date(date).toLocaleDateString('en-GB', {
+    year: 'numeric', month: 'short', day: date.length === 10 ? 'numeric' : undefined, timeZone: 'UTC'
+  });
+}
+
+// The list stays mounted when the narrow window switches to the profile.
+let current = byId(124);
+const currentRow = () => $('#plants [aria-current=true]');
+function select(plant) {
+  current = plant;
+  for (const row of plants.querySelectorAll('button[data-id]')) {
+    const active = Number(row.dataset.id) === plant?.id;
+    row.setAttribute('aria-current', active);
+    row.tabIndex = active ? 0 : -1;
+  }
+  $('#notice').replaceChildren();
+  $('#profile').scrollTop = 0;
+  $('#plantInfo').hidden = !plant;
+  if (!plant) return;
+  $('#name').textContent = plant.name;
+  $('#number').textContent = '#' + plant.id;
+  $('#name').setAttribute('aria-label', label(plant));
+  $('#classification').hidden = !plant.classification;
+  $('#classification').textContent = plant.classification || '';
+  $('#origin').hidden = !plant.mother;
+  $('#origin').replaceChildren();
+  if (plant.mother) $('#origin').append(relativeLink('Mother', plant.mother));
+  $('#facts').replaceChildren();
+  for (const [symbol, title, value] of [['shop', 'Bought from', plant.seller], ['calendar', 'Acquired', plant.acquired && displayDate(plant.acquired)], ['tag', 'Purchase price', plant.price]]) {
+    if (!value) continue;
+    const term = el('dt');
+    term.append(icon(symbol), title);
+    $('#facts').append(term, el('dd', value));
+  }
+  $('#notes').hidden = !plant.note;
+  $('#notes p').textContent = plant.note || '';
+  $('#history').replaceChildren(...plant.history.map(historyRow));
+  $('#noHistory').hidden = plant.history.length > 0;
+}
+function relativeLink(role, id) {
+  const plant = byId(id);
+  return button(`${role}: ${label(plant)}`, 'plain link', () => reveal(plant));
+}
+function historyRow(entry) {
+  const row = el('li'), stamp = el('span', '', 'symbol'), content = el('div', '', 'event');
+  const symbols = {Bloom: 'bloom', Repotting: 'pot', Fertilizing: 'drop', Division: 'branch', 'General note': 'note'};
+  if (['Repotting', 'Fertilizing'].includes(entry.kind)) stamp.classList.add('green');
+  stamp.append(icon(symbols[entry.kind]));
+  const head = el('div', '', 'row between');
+  head.append(el('strong', entry.kind), el('span', displayDate(entry.date), 'muted'));
+  content.append(head);
+  if (entry.fertilizer) content.append(el('p', entry.fertilizer));
+  if (entry.note) content.append(el('p', entry.note));
+  if (entry.kind === 'Division') {
+    for (const child of entry.children || []) content.append(el('br'), relativeLink('Child', child));
+    content.append(el('br'), button('Add child', 'plain link', e => startPlant(e.target, entry)));
+  }
+  row.append(stamp, content);
+  return row;
+}
+function renderList() {
+  const filtered = collection.filter(plant => matches(plant, search.value));
+  $('#count').textContent = collection.length;
+  $('#hits').textContent = search.value ? `${filtered.length} found` : '';
+  plants.replaceChildren();
+  if (!filtered.length) {
+    plants.append(el('p', 'No orchids match this search.', 'muted'), button('Clear search', 'plain link', () => {
+      search.value = '';
+      renderList();
+      search.focus();
+    }));
+  }
+  for (const plant of filtered) {
+    const row = button('', 'plant plain', e => {
+      const narrow = $('#profile').offsetWidth === 0;
+      if (current !== plant) select(plant);
+      workspace.dataset.pane = 'profile';
+      if (narrow) $('#back').focus(); // Tab reaches Add event, then the scrollable profile.
+      else if (e.detail !== 1) $('#name').focus();
+    });
+    row.dataset.id = plant.id;
+    row.setAttribute('aria-label', `${plant.name}, ID ${plant.id}`);
+    row.append(el('span', plant.name), el('span', '#' + plant.id, 'id'));
+    plants.append(row);
+  }
+  select(filtered.includes(current) ? current : filtered[0]);
+}
+// One Tab stop per result list, even when a short search matches the whole collection.
+plants.onkeydown = $('#matches').onkeydown = e => {
+  if (!e.target.matches('.plant') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const list = e.currentTarget;
+  const next = {ArrowDown: e.target.nextElementSibling, ArrowUp: e.target.previousElementSibling,
+    Home: list.firstElementChild, End: list.lastElementChild}[e.key];
+  if (!next) return;
+  e.preventDefault();
+  if (list === plants) select(byId(Number(next.dataset.id)));
+  else {
+    e.target.tabIndex = -1;
+    next.tabIndex = 0;
+  }
+  next.focus();
+};
+search.oninput = () => { workspace.dataset.pane = 'list'; renderList(); };
+$('#back').onclick = () => {
+  workspace.dataset.pane = 'list';
+  (currentRow() || search).focus();
+};
+function reveal(plant) {
+  if (!matches(plant, search.value)) search.value = '';
+  current = plant;
+  workspace.dataset.pane = 'profile';
+  renderList();
+  currentRow().scrollIntoView({block: 'nearest'});
+  $('#name').focus();
+}
+
+// A fresh Add event starts with just the current orchid. The preview shortcut opens a sample batch.
+let recipients = [], returnTo;
+const quantity = () => `${recipients.length} orchid${recipients.length === 1 ? '' : 's'}`;
+function startEvent(sample, opener) {
+  returnTo = opener;
+  editor.reset();
+  recipients = sample ? [124, 128, 121].map(byId) : [current];
+  if (sample) {
+    kind.value = 'Fertilizing';
+    $('#fertilizer').value = 'Orchid Grow 20-20-20';
+    $('#noteText').value = 'Half strength after watering.';
+  }
+  $('#date').value = today();
+  $('#problem').textContent = '';
+  kind.onchange();
+  renderRecipients();
+  show(editor);
+  for (const section of editor.querySelectorAll('.scroll')) section.scrollTop = 0;
+  $('#editor h1').focus();
+}
+$('#addEvent').onclick = $('#narrowAdd').onclick = e => startEvent(false, e.currentTarget);
+$('#showEvent').onclick = e => { if (editor.hidden) startEvent(true, e.currentTarget); };
+$('#showWorkspace').onclick = () => { show(workspace); if (current) workspace.dataset.pane = 'profile'; };
+kind.onchange = () => {
+  $('#product').hidden = kind.value !== 'Fertilizing';
+  $('#division').hidden = kind.value !== 'Division';
+};
+$('#today').onclick = () => { $('#date').value = today(); };
+function plantText(plant) {
+  const text = el('div', plant.name);
+  if (plant.note || plant.seller) text.append(el('small', plant.note || plant.seller));
+  return text;
+}
+function renderRecipients() {
+  $('#total').textContent = recipients.length;
+  $('#save').textContent = recipients.length ? 'Save to ' + quantity() : 'Save event';
+  $('#targets').replaceChildren();
+  if (!recipients.length) $('#targets').append(el('li', 'Choose at least one orchid.', 'muted'));
+  for (const plant of recipients) {
+    const row = el('li', '', 'target');
+    const remove = button('', 'plain icon', () => {
+      recipients = recipients.filter(other => other !== plant);
+      renderRecipients();
+      findPlant.focus();
+    });
+    remove.append(icon('cross'));
+    remove.setAttribute('aria-label', `Remove ${label(plant)} from event`);
+    row.append(plantText(plant), el('span', '#' + plant.id, 'id'), remove);
+    $('#targets').append(row);
+  }
+  renderMatches();
+}
+function renderMatches() {
+  const results = $('#matches');
+  results.replaceChildren();
+  if (!findPlant.value.trim()) return;
+  for (const plant of collection) {
+    if (!matches(plant, findPlant.value) || recipients.includes(plant)) continue;
+    const add = button('', 'plant plain', () => {
+      recipients.push(plant);
+      findPlant.value = '';
+      renderRecipients();
+      findPlant.focus();
+    });
+    add.tabIndex = results.childElementCount ? -1 : 0;
+    add.setAttribute('aria-label', `Add ${label(plant)} to event. ${plant.note || plant.seller || ''}`);
+    add.append(plantText(plant), el('span', '#' + plant.id, 'id'), icon('plus'));
+    results.append(add);
+  }
+  if (!results.childElementCount) results.append(el('p', 'No other orchids match this search.', 'muted'));
+}
+findPlant.oninput = renderMatches;
+// Searching or editing text must never trigger the form's default Save button.
+editor.onkeydown = e => {
+  if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  if (e.target === findPlant) $('#matches button[tabindex="0"]')?.focus();
+};
+function problem(message) {
+  $('#problem').textContent = message;
+  $('#problem').focus();
+}
+editor.onsubmit = e => {
+  e.preventDefault();
+  if (editor.hidden) return;
+  const date = $('#date').value.trim();
+  if (!recipients.length) return problem('Choose at least one orchid before saving.');
+  if (!kind.value) return problem('Choose an event type.');
+  if (!validDate(date)) return problem('Enter a valid date no later than today or leave it blank.');
+  if ($('#fail').checked) {
+    $('#fail').checked = false;
+    return problem('Couldn’t save the event. Nothing changed. Try saving again.');
+  }
+  for (const plant of recipients) {
+    plant.history.unshift({kind: kind.value, date, note: $('#noteText').value,
+      fertilizer: kind.value === 'Fertilizing' ? $('#fertilizer').value.trim() : ''});
+    plant.history.sort((a, b) => b.date.localeCompare(a.date));
+  }
+  show(workspace);
+  if (recipients.includes(current)) select(current);
+  else reveal(recipients[0]);
+  workspace.dataset.pane = 'profile';
+  const receipt = el('details');
+  receipt.append(el('summary', `${kind.value} saved to ${quantity()}.`));
+  for (const plant of recipients) receipt.append(el('p', label(plant)));
+  $('#notice').append(receipt);
+  receipt.firstChild.focus();
+};
+
+// Name-only adds also let us try linking a child from one particular division.
+let division;
+function startPlant(opener, entry) {
+  returnTo = opener;
+  division = entry;
+  $('#newTitle').textContent = $('#create').textContent = entry ? 'Add child' : 'Add orchid';
+  $('#source').textContent = entry ? `Mother: ${label(current)} · ${displayDate(entry.date)}` : '';
+  $('#newName').value = entry ? current.name : '';
+  $('#nameProblem').textContent = '';
+  show(newPlant);
+  $('#newName').focus();
+  $('#newName').select();
+}
+$('#addOrchid').onclick = $('#listAdd').onclick = e => startPlant(e.currentTarget);
+newPlant.onsubmit = e => {
+  e.preventDefault();
+  const name = $('#newName').value.trim();
+  if (!name) {
+    $('#nameProblem').textContent = 'Enter an orchid name.';
+    $('#newName').focus();
+    return;
+  }
+  const plant = {id: collection[0].id + 1, name, history: []};
+  if (division) {
+    plant.mother = current.id;
+    (division.children ??= []).push(plant.id);
+  }
+  collection.unshift(plant);
+  show(workspace);
+  reveal(plant);
+};
+function cancel() {
+  show(workspace);
+  (returnTo.offsetWidth ? returnTo : currentRow()?.offsetWidth ? currentRow() : $('#name')).focus();
+}
+$('#cancel').onclick = $('#cancelNew').onclick = cancel;
+frame.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.isComposing || !workspace.hidden) return;
+  if (e.target === findPlant && findPlant.value) return; // Native search clearing.
+  e.preventDefault();
+  cancel();
+});
+renderList();
+</script>
+</body>
+</html>

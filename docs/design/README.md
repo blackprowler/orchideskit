@@ -18,6 +18,15 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 [Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
 
+### M1.5 workspace and event editor
+
+[Open the offline sketches](sketches/m1.5-workspace.html) in a browser. Switch between **Workspace** and **Event editor**, then choose **Regular** or **Narrow**. The size menu also includes the app’s current default and minimum. Change size, text or theme with a draft open. The preview uses fictional records in memory; **Reset** or reload discards all changes. Dimmed actions aren’t part of these sketches.
+
+- **Workspace** starts on the chipped-pot `Vanda Blue` #124. Compare #123. At regular width, arrows change the profile and Enter or double-click focuses its heading. At narrow width, open a row and use **My orchids** to return to the same search and row.
+- **Add event** starts with one plant. **Event editor** in the preview bar opens a three-plant fertilizing example instead. Check the recipients, try **Fail next event save**, retry and expand the confirmation to see which IDs changed. For a division, try **Add child** in one mother’s history after saving.
+
+These are proposals for the [collector review](../milestones/01.5-desktop-experience.md#first-design-review), not approved interaction rules.
+
 ## Collection layout
 
 - **Header:** a compact mark beside “My orchids”, with the count secondary. No banner. Use one prominent action for the current task; keep alternatives such as Cancel visually quieter.
