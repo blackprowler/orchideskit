@@ -319,8 +319,8 @@ public partial class MainWindow : Window
     {
         _showArchive = !_showArchive;
         CollectionTitle.Text = _showArchive ? "Archive" : "My orchids";
-        SwitchList.Content = _showArchive ? "Active" : "Archive";
-        AutomationProperties.SetName(SwitchList, _showArchive ? "View active orchids" : "View archive");
+        Grid.SetColumn(CurrentSection, _showArchive ? 2 : 1);
+        ShowMyOrchids.IsVisible = _showArchive;
         Entry.IsVisible = !_showArchive;
         Message.Text = !_showArchive && _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
         SearchInput.Clear();

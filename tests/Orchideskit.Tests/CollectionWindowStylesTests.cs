@@ -387,6 +387,115 @@ public sealed partial class CollectionWindowTests
         Assert.Single(divider.GetVisualDescendants().OfType<Border>(), b => b.Bounds.Height == divider.Bounds.Height);
 
     [Theory]
+    [InlineData(false, "#FFFFFF", "#6B46C1")]
+    [InlineData(true, "#202838", "#C084FC")]
+    public Task UnderlineFollowsTheCurrentCollectionWithoutReorderingSections(bool dark, string surface, string accent) =>
+        InCollectionWindow(window =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var more = VisibleButton(window, "More");
+            var header = more.GetVisualAncestors().OfType<Border>().First();
+            Assert.Equal(Color.Parse(surface), ColorOf(header.Background));
+            Assert.NotEqual(ColorOf(window.Background), ColorOf(header.Background));
+            Assert.DoesNotContain(header.GetVisualDescendants().OfType<Button>(), b => b.Content is "Activity");
+
+            void Check(bool archived)
+            {
+                Assert.Null(list.SelectedItem);
+                var other = VisibleButton(window, archived ? "My orchids" : "Archive");
+                var title = Assert.Single(header.GetVisualDescendants().OfType<TextBlock>(),
+                    t => t.IsEffectivelyVisible && t.Text == (archived ? "Archive" : "My orchids"));
+                var line = Assert.Single(header.GetVisualDescendants().OfType<Border>(),
+                    b => b.IsEffectivelyVisible && b.BorderThickness.Bottom >= 3);
+                Assert.Equal(Color.Parse(accent), ColorOf(line.BorderBrush));
+                AssertContrast(ColorOf(line.BorderBrush), ColorOf(header.Background), 3);
+                AssertReadable(ColorOf(title.Foreground), ColorOf(header.Background));
+                Assert.Contains(title, line.GetVisualDescendants());
+                Assert.Equal(1, AutomationProperties.GetHeadingLevel(title));
+                Assert.Contains(line.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == (archived ? "0" : "2"));
+                Control left = archived ? other : line;
+                Control right = archived ? line : other;
+                Assert.True(left.TranslatePoint(new Point(left.Bounds.Width, 0), right)!.Value.X <= 0);
+                Assert.True(right.TranslatePoint(new Point(right.Bounds.Width, 0), more)!.Value.X < 0);
+                Assert.True(more.IsEffectivelyEnabled);
+            }
+
+            Check(false);
+            Application.Current!.Resources["SectionSize"] = 22d;
+            Application.Current.Resources["CaptionSize"] = 17d;
+            window.UpdateLayout();
+            Click(window, VisibleButton(window, "Archive"));
+            Check(true);
+            VisibleButton(window, "My orchids").Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+            Check(false);
+            Assert.True(window.FindControl<TextBox>("SearchInput")!.IsFocused);
+        }, "Vanda Blue", "Vanda Blue");
+
+    [Theory]
+    [InlineData(false, "#1B407A")]
+    [InlineData(true, "#95CDFF")]
+    public Task DuplicateRowsKeepAlignedIdsAndSeparateHoverSelectionAndFocus(bool dark, string focus) =>
+        InCollectionWindow(window =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var divider = window.FindControl<Thumb>("Divider")!;
+            var selected = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
+            var other = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(1));
+            var face = Assert.IsType<ContentPresenter>(selected.Presenter);
+            var hover = Assert.IsType<ContentPresenter>(other.Presenter);
+            selected.FontSize = other.FontSize = 18;
+            Application.Current!.Resources["CaptionSize"] = 17d;
+            var surface = ColorOf(window.Background);
+            foreach (var key in new[] { PhysicalKey.Home, PhysicalKey.End })
+            {
+                divider.Focus(NavigationMethod.Tab);
+                Press(window, key);
+                Click(window, other);
+                Press(window, PhysicalKey.ArrowUp);
+                window.MouseMove(other.TranslatePoint(new Point(20, 10), window)!.Value);
+                window.UpdateLayout();
+                Assert.True(selected.IsFocused && selected.IsSelected && other.IsPointerOver);
+                var tint = Composite(face.Background, surface);
+                var highlight = Composite(hover.Background, surface);
+                Assert.NotEqual(surface, highlight);
+                Assert.NotEqual(tint, highlight);
+                Assert.Equal(Color.Parse(focus), ColorOf(face.BorderBrush));
+                AssertContrast(ColorOf(face.BorderBrush), tint, 3);
+                var marker = Assert.Single(selected.GetVisualDescendants().OfType<Border>(), b => b.Bounds.Width == 3);
+                Assert.Equal(20, marker.Bounds.Height);
+                Assert.InRange(marker.TranslatePoint(default, selected)!.Value.X, 0, 4);
+                Assert.NotEqual(ColorOf(face.BorderBrush), ColorOf(marker.Background));
+                AssertContrast(ColorOf(marker.Background), tint, 3);
+
+                foreach (var row in new[] { selected, other })
+                {
+                    var text = row.GetVisualDescendants().OfType<TextBlock>().ToArray();
+                    Assert.Equal(["Vanda Blue", row == selected ? "#124" : "#123"], text.Select(t => t.Text));
+                    Assert.Equal(22, text[0].TranslatePoint(default, window)!.Value.X);
+                    var end = text[1].TranslatePoint(new Point(text[1].Bounds.Width, 0), row)!.Value.X;
+                    Assert.Equal(row.Bounds.Width - 14, end);
+                    Assert.Equal(17, text[1].FontSize);
+                    Assert.True(text[1].Bounds.Width >= text[1].TextLayout.Width);
+                    foreach (var part in text)
+                    {
+                        Assert.Equal(row == selected ? FontWeight.SemiBold : FontWeight.Normal, part.FontWeight);
+                        AssertReadable(ColorOf(part.Foreground), row == selected ? tint : highlight);
+                    }
+                }
+                Press(window, PhysicalKey.Tab);
+                Assert.True(divider.IsFocused && marker.IsEffectivelyVisible && selected.IsSelected);
+                Assert.Equal(tint, Composite(face.Background, surface));
+                Assert.NotEqual(Color.Parse(focus), (face.BorderBrush as ISolidColorBrush)?.Color);
+            }
+        }, [.. Enumerable.Repeat("Cattleya José María ‘Étoile de la Méditerranée’", 122), "Vanda Blue", "Vanda Blue"]);
+
+    [Theory]
     [InlineData(false, "#EDE7FB", "#5D3CAF")]
     [InlineData(true, "#392E56", "#D5ABFF")]
     public Task SelectedPlantAndIdUseTheTintedListPalette(bool dark, string tint, string ink) =>

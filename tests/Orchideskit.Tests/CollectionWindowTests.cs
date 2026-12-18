@@ -2166,7 +2166,7 @@ public sealed partial class CollectionWindowTests
             Click(window, VisibleButton(window, "Back"));
             Assert.Equal("aNd", search.Text);
             Assert.Equal(plants[2].Id, Assert.IsType<Orchid>(list.SelectedItem).Id);
-            Click(window, VisibleButton(window, "Active"));
+            Click(window, VisibleButton(window, "My orchids"));
             Assert.Equal(store.List(), list.Items.Cast<Orchid>());
         }, "Vanda", "Miltonia", "Vanda");
 
@@ -2470,7 +2470,7 @@ public sealed partial class CollectionWindowTests
             Assert.True(profile.Offset.Y > 0);
             TabThroughProfileFields(window);
             Press(window, PhysicalKey.Tab);
-            Assert.True(VisibleButton(window, "Active").IsFocused);
+            Assert.True(VisibleButton(window, "My orchids").IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "More").IsFocused);
             Press(window, PhysicalKey.Tab);
@@ -2522,7 +2522,7 @@ public sealed partial class CollectionWindowTests
             await restoring;
             window.UpdateLayout();
             Assert.Empty(list.Items);
-            Click(window, VisibleButton(window, "Active"));
+            Click(window, VisibleButton(window, "My orchids"));
             Assert.Equal(plant, Assert.Single(list.Items));
             Click(window, list.ContainerFromIndex(0)!);
             Press(window, PhysicalKey.Enter);
@@ -2581,7 +2581,7 @@ public sealed partial class CollectionWindowTests
                 Click(reopened, VisibleButton(reopened, "Restore orchid"));
                 await SubmitEditor(Assert.Single(reopened.OwnedWindows));
                 reopened.UpdateLayout();
-                Click(reopened, VisibleButton(reopened, "Active"));
+                Click(reopened, VisibleButton(reopened, "My orchids"));
                 var restored = corrected with { Archive = null };
                 Assert.Equal(restored, Assert.Single(reopened.FindControl<ListBox>("OrchidList")!.Items));
                 Assert.Equal(restored, Assert.Single(store.ListAll()));
