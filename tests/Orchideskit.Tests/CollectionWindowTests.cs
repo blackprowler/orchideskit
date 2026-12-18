@@ -672,6 +672,31 @@ public sealed partial class CollectionWindowTests
     [Theory]
     [InlineData(720)]
     [InlineData(1280)]
+    [InlineData(1645)]
+    public Task AddRowFillsTheWidthBetweenItsLabelAndTrailingActions(int width) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.Width = width;
+            await WaitForFeedback(window, window.Show);
+            var input = OpenAdd(window);
+            Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
+            var label = Bounds(window.FindControl<TextBlock>("NameLabel")!);
+            var field = Bounds(input);
+            var cancel = Bounds(VisibleButton(window, "Cancel"));
+            var add = Bounds(VisibleButton(window, "Add orchid"));
+
+            Assert.Equal(Bounds(window.FindControl<TextBlock>("SearchLabel")!).Left, label.Left);
+            Assert.Equal(label.Left, window.Bounds.Width - add.Right);
+            Assert.InRange(field.Left - label.Right, 8, 12);
+            Assert.InRange(cancel.Left - field.Right, 8, 12);
+            Assert.InRange(add.Left - cancel.Right, 8, 12);
+            foreach (var item in new[] { label, cancel, add })
+                Assert.InRange(item.Center.Y - field.Center.Y, -1, 1);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(720)]
+    [InlineData(1280)]
     public Task HeaderAddOpensOneRowAndCancelReturnsToTheSameSearch(int width) =>
         WithIsolatedCollection(async (window, path) =>
         {
@@ -702,8 +727,11 @@ public sealed partial class CollectionWindowTests
             Assert.True(name.TranslatePoint(new Point(name.Bounds.Width, 0), add)!.Value.X < 0);
             window.KeyTextInput("Not saved");
             Press(window, PhysicalKey.Tab);
-            Assert.True(add.IsFocused);
+            Assert.True(VisibleButton(window, "Cancel").IsFocused);
             Press(window, PhysicalKey.Tab);
+            Assert.True(add.IsFocused);
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+            window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
             Assert.True(VisibleButton(window, "Cancel").IsFocused);
             Press(window, PhysicalKey.Space);
 
@@ -716,6 +744,27 @@ public sealed partial class CollectionWindowTests
             Assert.True(string.IsNullOrEmpty(OpenAdd(window).Text));
             Assert.False(name.CanUndo);
         }, "Vanda", "Miltonia");
+
+    [Fact]
+    public Task ResizingWithALongNameKeepsAddAlignedWithTheHeader() => InCollectionWindow(window =>
+    {
+        var name = OpenAdd(window);
+        var workspace = window.FindControl<Grid>("Workspace")!;
+        var more = VisibleButton(window, "More");
+        var add = VisibleButton(window, "Add orchid");
+        const string draft = "Cattleya José María ‘Étoile de la Méditerranée’";
+        workspace.Width = window.MinWidth;
+        window.UpdateLayout();
+        window.KeyTextInput(draft);
+        foreach (var width in new[] { window.MinWidth, window.Width, window.MinWidth })
+        {
+            workspace.Width = width;
+            window.UpdateLayout();
+            Assert.Equal(draft, name.Text);
+            Assert.True(name.IsFocused);
+            Assert.Equal(more.Bounds.Width, add.TranslatePoint(new Point(add.Bounds.Width, 0), more)!.Value.X);
+        }
+    }, "Vanda");
 
     [Fact]
     public Task OrchidNameStaysLabelledWhileTyping() => InCollectionWindow(window =>
@@ -964,8 +1013,9 @@ public sealed partial class CollectionWindowTests
         var name = OpenAdd(window);
         name.Text = "Draft";
         Press(window, PhysicalKey.Tab);
-        Press(window, PhysicalKey.Tab);
         Assert.True(VisibleButton(window, "Cancel").IsFocused);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(VisibleButton(window, "Add orchid").IsFocused);
         Press(window, PhysicalKey.Tab);
         var search = window.FindControl<TextBox>("SearchInput")!;
         Assert.True(search.IsFocused);
@@ -1196,7 +1246,6 @@ public sealed partial class CollectionWindowTests
             {
                 input.SelectAll();
                 Press(window, PhysicalKey.Backspace);
-                Press(window, PhysicalKey.Tab);
                 Press(window, PhysicalKey.Tab);
                 Assert.True(VisibleButton(window, "Done").IsFocused);
                 Press(window, PhysicalKey.Space);

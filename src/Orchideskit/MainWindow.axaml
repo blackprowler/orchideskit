@@ -60,6 +60,9 @@
       <Setter Property="Margin" Value="0,24,0,0" />
       <Setter Property="Padding" Value="0,21,0,0" />
     </Style>
+    <Style Selector="Border#Entry Button">
+      <Setter Property="Padding" Value="9,6" />
+    </Style>
     <ContainerQuery Name="workspace" Query="max-width:899">
       <Style Selector="Border#ProfileSurface">
         <Setter Property="Padding" Value="24,22,12,12" />
@@ -151,34 +154,31 @@
     </Border>
 
     <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="Entry" IsEnabled="False" IsVisible="False" KeyDown="OnAddKeyDown"
-            Padding="16,12,16,16" BorderThickness="0,0,0,1" Background="{DynamicResource ProfileSurfaceBrush}"
+            Padding="16,12" BorderThickness="0,0,0,1" Background="{DynamicResource ProfileSurfaceBrush}"
             BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-      <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" MaxWidth="760" />
-        </Grid.ColumnDefinitions>
-        <TextBlock x:Name="NameLabel" Text="Orchid name" Classes="fieldLabel" />
-        <FlexPanel Grid.Row="1" Wrap="Wrap" ColumnSpacing="12" RowSpacing="8" AlignItems="Stretch">
-          <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
+      <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" JustifyContent="FlexEnd">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Flex.Basis="380" Flex.Grow="1">
+          <TextBlock x:Name="NameLabel" Text="Orchid name" Classes="fieldLabel" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
                    AutomationProperties.HelpText="{Binding #Message.Text}" TextChanging="AddNameChanged"
-                   Flex.Basis="380" Flex.Grow="1" VerticalContentAlignment="Center" />
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
-                    VerticalAlignment="Stretch" />
-            <Button x:Name="CloseAddAction" Content="Cancel" Click="CloseAdd" VerticalAlignment="Stretch">
-              <Button.ContentTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <!-- Reserve the longer label so typing the next name never moves Add. -->
-                  <Panel AutomationProperties.AccessibilityView="Raw">
-                    <AccessText Text="Cancel" Opacity="0" AutomationProperties.AccessibilityView="Raw" />
-                    <AccessText Text="{Binding}" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-                  </Panel>
-                </DataTemplate>
-              </Button.ContentTemplate>
-            </Button>
-          </StackPanel>
-        </FlexPanel>
-      </Grid>
+                   VerticalContentAlignment="Center" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Name="CloseAddAction" Content="Cancel" Click="CloseAdd" VerticalAlignment="Stretch">
+            <Button.ContentTemplate>
+              <DataTemplate x:DataType="x:String">
+                <!-- Reserve the longer label so Done and Cancel leave the field the same width. -->
+                <Panel AutomationProperties.AccessibilityView="Raw">
+                  <AccessText Text="Cancel" Opacity="0" AutomationProperties.AccessibilityView="Raw" />
+                  <AccessText Text="{Binding}" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                </Panel>
+              </DataTemplate>
+            </Button.ContentTemplate>
+          </Button>
+          <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
+                  VerticalAlignment="Stretch" />
+        </StackPanel>
+      </FlexPanel>
     </Border>
 
     <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12">
