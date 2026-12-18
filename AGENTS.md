@@ -12,9 +12,12 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 ## Milestone work
 
-- Start with the [active milestone: M1.5 — Desktop experience](docs/milestones/01.5-desktop-experience.md#handoff). Each milestone owns its backlog, decisions and session log. [M1](docs/milestones/01-collection-management.md) is complete; use it for historical decisions and behavior to preserve.
-- Before coding, read the requested story, its dependencies, relevant decisions and latest handoff. If asked to continue without a story ID, resume work in progress or choose the first Ready story. If neither exists, follow the active handoff for planning. A planning request is not permission to implement. Clarify unresolved product choices with the user rather than guessing.
-- Work only on the agreed scope. Update the story state, verified checkboxes and session log in the same change set. Record decisions with reasons, blockers and the next concrete step so a new session can resume without chat history. Follow the plan's Done criteria and the checks below.
+- **Start at the [roadmap’s active milestone](docs/milestones/README.md#active-milestone).** Follow its link to the latest handoff. The roadmap alone identifies the active milestone. If it is missing or ambiguous, ask rather than guessing from file order.
+- **Plan each milestone in its own document** under `docs/milestones/`. Include scope, backlog, story IDs and dependencies, observable acceptance checks, Done criteria, completion review, decision log, session log and handoff. Link to earlier decisions by ID instead of copying them.
+- **Stay within the agreed scope.** Planning or approving a plan never authorizes implementation. Without a story ID, resume `In progress` or take the first `Ready` story. If neither exists, follow the handoff for planning only. Before coding, read the chosen story, its dependencies, relevant decisions and latest handoff. Clarify unresolved product choices with the user.
+- **Keep the plan current.** In the same change set, update story state, check only verified outcomes and append a session entry. Log decisions and scope changes with reasons. Preserve deferred story IDs and record the target milestone or mark it undecided. Update the handoff with blockers and the next concrete step.
+- **Review before closing.** When all in-scope stories meet the plan’s Done criteria and the checks below, review the complete workflows and record the results. Resolve blocking gaps before marking the milestone Done. Preserve completed plans, decisions and verification history.
+- **Transition through the roadmap.** Update milestone statuses and point the single active link to the next agreed plan’s `#handoff`, or state that none is active. Do not hard-code the current milestone in these rules.
 
 ## Required TDD loop
 

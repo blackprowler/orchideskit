@@ -2,6 +2,10 @@
 
 Orchideskit helps a collector identify each orchid and remember what happened to it over time. The collection stays on the collector’s computer, on Windows 11 or Linux.
 
+## Active milestone
+
+[M1.5 — Desktop experience](01.5-desktop-experience.md#handoff) — open the handoff for the next task.
+
 ## M1 — A usable orchid collection · Done
 
 The collector can start with just the name on a tag, tell two plants with the same name apart and find either one again.
@@ -12,7 +16,7 @@ The collector can start with just the name on a tag, tell two plants with the sa
 
 The [M1 plan](01-collection-management.md) records completed stories, acceptance checks and verification results.
 
-## M1.5 — Desktop experience · Active planning
+## M1.5 — Desktop experience · Planning
 
 The collector can record a completed activity once for one or several orchids, review each plant’s history and edit several details together without losing her place.
 
@@ -20,7 +24,7 @@ The collector can record a completed activity once for one or several orchids, r
 - **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
 - **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
 
-Resume at the [M1.5 handoff](01.5-desktop-experience.md#handoff). The [backlog](01.5-desktop-experience.md#backlog) starts with the collector’s design review. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+The [M1.5 backlog](01.5-desktop-experience.md#backlog) starts with the collector’s design review. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
 ## M2 — Compare blooms over time · Photos planned, scope open
 

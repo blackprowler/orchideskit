@@ -1,6 +1,6 @@
 # Milestone 1 — A usable orchid collection
 
-**Done.** [Product roadmap](README.md) · [Continue with the M1.5 handoff](01.5-desktop-experience.md#handoff)
+**Done.** [Product roadmap](README.md) · [Active milestone](README.md#active-milestone)
 
 For the desktop redesign and multi-plant event recording, see the [M1.5 decisions from D29 onward](01.5-desktop-experience.md#decision-log) and [M1.5 session log](01.5-desktop-experience.md#session-log).
 
