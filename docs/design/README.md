@@ -30,7 +30,7 @@ The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experienc
 | --- | --- |
 | Smallest desktop to design for | **1280×720** before subtracting the taskbar or desktop panels. |
 | First launch | **1280×800** where it fits. Reduce width and height independently so the whole window, including its frame, fits the available work area. |
-| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 on Linux at 1× and 1.5×. With larger controls, Back up and Recover can wrap. Recheck with native text scaling on Windows 11 before closing [M1.5-03](../milestones/01.5-desktop-experience.md#m15-03-verification). |
+| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 on Linux at 1× and 1.5×. **More** keeps Back up and Recover accessible from either list without selecting an orchid. Recheck with native text scaling on Windows 11 before closing [M1.5-03](../milestones/01.5-desktop-experience.md#m15-03-verification). |
 
 - Use normal system resizing, snapping, maximizing and restoring. No fixed aspect ratio or app-imposed maximum. A snap region must accommodate the minimum width: half of a 1280-DIP desktop is only 640 DIPs.
 - Keep navigation stable. Drag the divider or Tab from the list to **Resize orchid list**. Left and Right adjust by 16 DIPs, Home and End go to the limits. Tab continues to profile actions. Expose the width and limits to assistive technology. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.

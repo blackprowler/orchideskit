@@ -153,7 +153,7 @@ public partial class MainWindow : Window
             if (Entry.IsEnabled)
                 NameInput.Focus();
             else if (_damagedPath is not null)
-                RecoverAction.Focus(NavigationMethod.Tab);
+                MoreAction.Focus(NavigationMethod.Tab);
         }
     }
 
@@ -174,8 +174,8 @@ public partial class MainWindow : Window
         {
             _damagedPath = path;
             // Keep the normal busy-state binding for when the collection reopens.
-            RecoverAction.SetCurrentValue(IsEnabledProperty, true);
-            Message.Text = "The collection appears damaged. Choose Recover to open a backup and keep the damaged file separately.";
+            MoreAction.SetCurrentValue(IsEnabledProperty, true);
+            Message.Text = "The collection appears damaged. Choose More → Recover to open a backup and keep the damaged file separately.";
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
@@ -223,7 +223,7 @@ public partial class MainWindow : Window
         finally
         {
             BackupAction.IsEnabled = true;
-            BackupAction.Focus();
+            MoreAction.Focus(NavigationMethod.Tab);
         }
     }
 
@@ -252,7 +252,7 @@ public partial class MainWindow : Window
 
     private async void RecoverCollection(object? sender, RoutedEventArgs e)
     {
-        if ((_store is null && _damagedPath is null) || !RecoverAction.IsEffectivelyEnabled)
+        if ((_store is null && _damagedPath is null) || !MoreAction.IsEffectivelyEnabled)
             return;
 
         Workspace.IsEnabled = false;
@@ -279,7 +279,8 @@ public partial class MainWindow : Window
             OrchidList.SelectedItem = null;
             _orchids.Clear();
             _orchids.AddRange(plants);
-            SearchInput.Clear();
+            ResetAfterRecovery(NameInput);
+            ResetAfterRecovery(SearchInput);
             RefreshResults();
             Message.Text = "Collection recovered.";
             if (safety is not null)
@@ -292,8 +293,16 @@ public partial class MainWindow : Window
         finally
         {
             Workspace.IsEnabled = true;
-            RecoverAction.Focus(NavigationMethod.Tab);
+            MoreAction.Focus(NavigationMethod.Tab);
         }
+    }
+
+    private static void ResetAfterRecovery(TextBox input)
+    {
+        // Clear alone leaves the previous collection’s text available through Undo.
+        input.IsUndoEnabled = false;
+        input.Clear();
+        input.IsUndoEnabled = true;
     }
 
     private void SwitchCollection(object? sender, RoutedEventArgs e)

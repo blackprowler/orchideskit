@@ -9,6 +9,12 @@
     <Style Selector="Button:focus:not(:focus-visible)">
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     </Style>
+    <Style Selector="MenuItem.collection /template/ Border#PART_LayoutRoot">
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="MenuItem.collection:focus /template/ Border#PART_LayoutRoot">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
     <Style Selector="Thumb#Divider">
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
@@ -47,21 +53,23 @@
         </Border>
         <Button Grid.Column="3" Margin="12,0,0,0" x:Name="SwitchList" Content="Archive" AutomationProperties.Name="View archive"
                 Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-        <WrapPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" ItemSpacing="8" LineSpacing="8">
-          <Button x:Name="BackupAction" Content="Back up" AutomationProperties.Name="Back up collection"
-                  ToolTip.Tip="Back up collection" Click="BackUpCollection" IsEnabled="False"
-                  AutomationProperties.HelpText="{Binding #Message.Text}" />
-          <Button x:Name="RecoverAction" Content="Recover" AutomationProperties.Name="Recover collection from backup"
-                  ToolTip.Tip="Recover collection from backup" Click="RecoverCollection"
-                  AutomationProperties.HelpText="{Binding #Message.Text}">
-            <Button.IsEnabled>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="#Entry.IsEnabled" />
-                <Binding Path="#BackupAction.IsEnabled" />
-              </MultiBinding>
-            </Button.IsEnabled>
-          </Button>
-        </WrapPanel>
+        <DropDownButton Grid.Column="4" x:Name="MoreAction" Content="More" HorizontalAlignment="Right"
+                        AutomationProperties.HelpText="{Binding #Message.Text}">
+          <DropDownButton.IsEnabled>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="#Entry.IsEnabled" />
+              <Binding Path="#BackupAction.IsEnabled" />
+            </MultiBinding>
+          </DropDownButton.IsEnabled>
+          <DropDownButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Classes="collection" x:Name="BackupAction" Header="Back up" AutomationProperties.Name="Back up collection"
+                        Click="BackUpCollection" IsEnabled="False" />
+              <MenuItem Classes="collection" Header="Recover" AutomationProperties.Name="Recover collection from backup"
+                        Click="RecoverCollection" />
+            </MenuFlyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
       </Grid>
     </Border>
 

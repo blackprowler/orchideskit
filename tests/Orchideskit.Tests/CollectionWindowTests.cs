@@ -62,13 +62,14 @@ public sealed class CollectionWindowTests
             Click(window, VisibleButton(window, "Archive"));
             var backup = path + ".backup.db";
             window.PickBackupPath = _ => Task.FromResult<string?>(backup);
-            var backupButton = VisibleButton(window, "Back up");
-            Click(window, backupButton);
-            await WaitForBackup(backupButton);
+            ChooseMore(window, "Back up");
+            await WaitForBackup(VisibleButton(window, "More"));
             Assert.True(File.Exists(backup));
             store.Add("Not in the backup");
             window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
-            var confirm = OpenDialog("Recover");
+            ChooseMore(window, "Recover");
+            var confirm = Assert.Single(window.OwnedWindows);
+            confirm.UpdateLayout();
             VisibleButton(confirm, "Replace collection").Focus();
             await SubmitEditor(confirm);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -124,21 +125,87 @@ public sealed class CollectionWindowTests
             }
         });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task MoreOffersCollectionCommandsWithoutASelection(bool archive) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            if (archive)
+                Click(window, VisibleButton(window, "Archive"));
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Assert.Null(list.SelectedItem);
+            var more = VisibleButton(window, "More");
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && b.Content is "Back up" or "Recover");
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+            window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+            Assert.True(more.IsFocused);
+            Press(window, PhysicalKey.Enter);
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            Assert.True(menu.IsOpen);
+            var items = menu.Items.Cast<MenuItem>().ToArray();
+            Assert.Equal(["Back up", "Recover"], items.Select(i => i.Header));
+            Assert.Equal(["Back up collection", "Recover collection from backup"],
+                items.Select(i => ControlAutomationPeer.CreatePeerForElement(i)!.GetName()));
+            var popup = TopLevel.GetTopLevel(items[0])!;
+            popup.UpdateLayout();
+            Assert.All(items, item => Assert.True(item.IsEffectivelyEnabled && item.IsEffectivelyVisible));
+            Press(popup, PhysicalKey.Escape);
+            Assert.False(menu.IsOpen);
+            Assert.True(more.IsFocused);
+            Assert.Null(list.SelectedItem);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task MoreMenuClearlyMarksTheFocusedCommand(bool dark) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            await WaitForFeedback(window, window.Show);
+            var more = VisibleButton(window, "More");
+            more.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+            var items = Assert.IsType<MenuFlyout>(more.Flyout).Items.Cast<MenuItem>().ToArray();
+            var popup = TopLevel.GetTopLevel(items[0])!;
+            foreach (var item in items)
+                item.FontSize = 18;
+            popup.UpdateLayout();
+            foreach (var item in items)
+            {
+                Assert.True(item.IsFocused);
+                var face = item.GetVisualDescendants().OfType<Border>().First();
+                Assert.True(face.BorderThickness.Left > 0 && face.BorderBrush is not null,
+                    $"Missing focus outline on {item.Header} ({face.Name}, {face.BorderThickness}, {face.BorderBrush}).");
+                var background = Composite(face.Background, ColorOf(window.Background));
+                AssertContrast(Composite(face.BorderBrush, background), background, 3);
+                AssertReadable(ColorOf(item.Foreground), background);
+                var outline = face.BorderBrush;
+                Press(popup, PhysicalKey.ArrowDown);
+                Assert.NotEqual(outline, face.BorderBrush);
+            }
+            Press(popup, PhysicalKey.Escape);
+        });
+
     [Fact]
     public Task RecoveryErrorLeavesAWholeRowReachableAtMinimumSize() =>
         WithIsolatedCollection(async (window, path) =>
         {
-            await WaitForFeedback(window, window.Show);
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
-            // Exercise the toolbar's wrap threshold with wider text metrics like Linux at 150%.
-            foreach (var button in window.GetVisualDescendants().OfType<WrapPanel>().SelectMany(panel => panel.Children).OfType<Button>())
+            await WaitForFeedback(window, window.Show);
+            foreach (var button in window.GetVisualDescendants().OfType<Button>())
                 button.FontSize = 15;
             window.UpdateLayout();
             window.PickRecoveryPath = () => Task.FromResult<string?>(path + ".missing");
-            var dialogOwner = VisibleButton(window, "Recover");
-            dialogOwner.Focus();
-            Press(window, PhysicalKey.Space);
+            var dialogOwner = VisibleButton(window, "More");
+            ChooseMore(window, "Recover", keyboard: true);
             var confirmation = Assert.Single(window.OwnedWindows);
             confirmation.UpdateLayout();
             Click(confirmation, VisibleButton(confirmation, "Replace collection"));
@@ -172,7 +239,7 @@ public sealed class CollectionWindowTests
             {
                 await WaitForFeedback(second, second.Show);
                 second.UpdateLayout();
-                Assert.False(VisibleButton(second, "Recover").IsEffectivelyEnabled);
+                Assert.False(VisibleButton(second, "More").IsEffectivelyEnabled);
                 Assert.False(VisibleButton(second, "Add orchid").IsEffectivelyEnabled);
                 Assert.Contains("already open", second.FindControl<TextBlock>("Message")!.Text);
             }
@@ -190,7 +257,7 @@ public sealed class CollectionWindowTests
             {
                 await WaitForFeedback(reopened, reopened.Show);
                 reopened.UpdateLayout();
-                Assert.True(VisibleButton(reopened, "Recover").IsEffectivelyEnabled);
+                Assert.True(VisibleButton(reopened, "More").IsEffectivelyEnabled);
                 Assert.Equal("Vanda Blue", Assert.Single(new OrchidStore(path).List()).Name);
             }
             finally
@@ -207,17 +274,17 @@ public sealed class CollectionWindowTests
             window.UpdateLayout();
             var picker = new TaskCompletionSource<string?>();
             window.PickRecoveryPath = () => picker.Task;
-            var recover = VisibleButton(window, "Recover");
-            Click(window, recover);
-            Assert.False(recover.IsEffectivelyEnabled);
+            var more = VisibleButton(window, "More");
+            ChooseMore(window, "Recover");
+            Assert.False(more.IsEffectivelyEnabled);
             Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
-            Assert.False(VisibleButton(window, "Back up").IsEffectivelyEnabled);
+            Assert.False(more.Flyout!.IsOpen);
             window.Close();
             var stayedOpen = window.IsVisible;
             picker.SetResult(null);
             await Task.Yield();
             Assert.True(stayedOpen);
-            Assert.True(recover.IsEffectivelyEnabled);
+            Assert.True(more.IsEffectivelyEnabled);
             Assert.True(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
         });
 
@@ -234,16 +301,18 @@ public sealed class CollectionWindowTests
             var damaged = File.ReadAllBytes(path);
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
-            var recover = VisibleButton(window, "Recover");
-            Assert.True(recover.IsEffectivelyEnabled);
-            Assert.False(VisibleButton(window, "Back up").IsEffectivelyEnabled);
+            var more = VisibleButton(window, "More");
+            Assert.True(more.IsFocused);
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            var backupItem = Assert.Single(menu.Items.Cast<MenuItem>(), i => Equals(i.Header, "Back up"));
+            Assert.False(backupItem.IsEnabled);
             Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
-            Assert.Contains("Recover", window.FindControl<TextBlock>("Message")!.Text);
+            Assert.Contains("More → Recover", window.FindControl<TextBlock>("Message")!.Text);
 
             Window Confirm(string source)
             {
                 window.PickRecoveryPath = () => Task.FromResult<string?>(source);
-                Click(window, recover);
+                ChooseMore(window, "Recover");
                 var dialog = Assert.Single(window.OwnedWindows);
                 dialog.UpdateLayout();
                 Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
@@ -259,7 +328,7 @@ public sealed class CollectionWindowTests
             dialog = Confirm(invalid);
             Click(dialog, VisibleButton(dialog, "Replace collection"));
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            while (!recover.IsEffectivelyEnabled)
+            while (!more.IsEffectivelyEnabled)
                 await Task.Delay(10, timeout.Token);
             Assert.StartsWith("Couldn’t recover", window.FindControl<TextBlock>("Message")!.Text);
             Assert.Equal(damaged, File.ReadAllBytes(path));
@@ -267,7 +336,7 @@ public sealed class CollectionWindowTests
 
             dialog = Confirm(backup);
             Click(dialog, VisibleButton(dialog, "Replace collection"));
-            while (!window.OwnedWindows.Any() && !recover.IsEffectivelyEnabled)
+            while (!window.OwnedWindows.Any() && !more.IsEffectivelyEnabled)
                 await Task.Delay(10, timeout.Token);
             var receipt = Assert.Single(window.OwnedWindows);
             receipt.UpdateLayout();
@@ -276,7 +345,7 @@ public sealed class CollectionWindowTests
             Assert.Equal(damaged, File.ReadAllBytes(saved));
             Click(receipt, VisibleButton(receipt, "Close"));
             window.UpdateLayout();
-            Assert.True(VisibleButton(window, "Back up").IsEffectivelyEnabled);
+            Assert.True(more.IsEffectivelyEnabled && backupItem.IsEnabled);
             Assert.True(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
             Assert.Equal(original, Assert.Single(window.FindControl<ListBox>("OrchidList")!.Items));
             Assert.Equal([original], new OrchidStore(path).List());
@@ -295,9 +364,9 @@ public sealed class CollectionWindowTests
             File.WriteAllText(path, "Damaged SQLite header");
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
-            var recover = VisibleButton(window, "Recover");
+            var more = VisibleButton(window, "More");
             window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
-            Click(window, recover);
+            ChooseMore(window, "Recover");
             var confirm = Assert.Single(window.OwnedWindows);
             confirm.UpdateLayout();
             if (condition == "healthy")
@@ -312,7 +381,7 @@ public sealed class CollectionWindowTests
             var original = File.ReadAllBytes(path);
             Click(confirm, VisibleButton(confirm, "Replace collection"));
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            while (!recover.IsEffectivelyEnabled && !window.OwnedWindows.Any())
+            while (!more.IsEffectivelyEnabled && !window.OwnedWindows.Any())
                 await Task.Delay(10, timeout.Token);
             Assert.Empty(window.OwnedWindows);
             Assert.StartsWith("Couldn’t recover", window.FindControl<TextBlock>("Message")!.Text);
@@ -335,7 +404,7 @@ public sealed class CollectionWindowTests
             var original = File.ReadAllBytes(path);
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
-            Assert.False(VisibleButton(window, "Recover").IsEffectivelyEnabled);
+            Assert.False(VisibleButton(window, "More").IsEffectivelyEnabled);
             Assert.Equal(original, File.ReadAllBytes(path));
         }, "Vanda");
 
@@ -345,20 +414,22 @@ public sealed class CollectionWindowTests
         {
             var backup = path + ".copy.db";
             var recovered = new OrchidStore(backup).Add("Vanda");
-            await WaitForFeedback(window, window.Show);
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            var name = window.FindControl<TextBox>("NameInput")!;
+            window.KeyTextInput("Old draft");
             var search = window.FindControl<TextBox>("SearchInput")!;
-            search.Text = "Léa";
+            search.Focus();
+            window.KeyTextInput("Léa");
             window.UpdateLayout();
             var list = window.FindControl<ListBox>("OrchidList")!;
             list.SelectedIndex = 0;
             var original = Assert.IsType<Orchid>(list.SelectedItem);
-            var button = VisibleButton(window, "Recover");
-            Assert.Equal("Recover collection from backup", ControlAutomationPeer.CreatePeerForElement(button)!.GetName());
+            Assert.Equal(original.Id, recovered.Id);
+            var button = VisibleButton(window, "More");
             window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
-            button.Focus();
-            Press(window, PhysicalKey.Space);
+            ChooseMore(window, "Recover", keyboard: true);
             var dialog = Assert.Single(window.OwnedWindows);
             dialog.UpdateLayout();
             Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
@@ -368,10 +439,11 @@ public sealed class CollectionWindowTests
             window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             Assert.True(button.IsFocused);
             Assert.Same(original, list.SelectedItem);
+            Assert.Equal("Old draft", name.Text);
             Assert.Equal("Léa", search.Text);
             Assert.Equal([original], new OrchidStore(path).List());
 
-            Click(window, button);
+            ChooseMore(window, "Recover");
             dialog = Assert.Single(window.OwnedWindows);
             dialog.UpdateLayout();
             Click(dialog, VisibleButton(dialog, "Replace collection"));
@@ -380,14 +452,18 @@ public sealed class CollectionWindowTests
                 await Task.Delay(10, timeout.Token);
             var receipt = Assert.Single(window.OwnedWindows);
             receipt.UpdateLayout();
+            Assert.Contains("More → Recover", receipt.FindControl<TextBlock>("Prompt")!.Text);
             var safety = Assert.Single(receipt.GetVisualDescendants().OfType<TextBox>());
             Assert.True(safety.IsReadOnly);
             Assert.True(File.Exists(safety.Text));
             Assert.Equal([original], new OrchidStore(safety.Text).List());
             Click(receipt, VisibleButton(receipt, "Close"));
             Assert.True(button.IsFocused);
+            Assert.True(string.IsNullOrEmpty(name.Text));
             Assert.True(string.IsNullOrEmpty(search.Text));
+            Assert.False(name.CanUndo || search.CanUndo);
             Assert.Null(list.SelectedItem);
+            Assert.False(window.FindControl<ScrollViewer>("Profile")!.IsVisible);
             Assert.Equal(recovered, Assert.Single(list.Items));
             Assert.Equal([recovered], new OrchidStore(path).List());
         }, "Léa");
@@ -398,11 +474,11 @@ public sealed class CollectionWindowTests
         {
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
-            var button = VisibleButton(window, "Recover");
+            var button = VisibleButton(window, "More");
             var message = window.FindControl<TextBlock>("Message")!;
             string? source = null;
             window.PickRecoveryPath = () => Task.FromResult(source);
-            Click(window, button);
+            ChooseMore(window, "Recover");
             Assert.Equal("Recovery cancelled.", message.Text);
             source = path + ".bad";
             File.WriteAllText(source, "Not a database");
@@ -418,7 +494,7 @@ public sealed class CollectionWindowTests
 
             async Task WaitForRecovery()
             {
-                Click(window, button);
+                ChooseMore(window, "Recover");
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 while (!button.IsEffectivelyEnabled)
                     await Task.Delay(10, timeout.Token);
@@ -433,8 +509,7 @@ public sealed class CollectionWindowTests
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
             window.UpdateLayout();
-            var button = VisibleButton(window, "Back up");
-            Assert.Equal("Back up collection", ControlAutomationPeer.CreatePeerForElement(button)!.GetName());
+            var button = VisibleButton(window, "More");
             var message = window.FindControl<TextBlock>("Message")!;
             var list = window.FindControl<ListBox>("OrchidList")!;
             list.SelectedIndex = 0;
@@ -445,16 +520,15 @@ public sealed class CollectionWindowTests
                 Assert.Equal($"Orchideskit-{DateTime.Today:yyyy-MM-dd}.db", options.SuggestedFileName);
                 return Task.FromResult(destination);
             };
-            button.Focus();
-            Press(window, PhysicalKey.Space);
+            ChooseMore(window, "Back up", keyboard: true);
             Assert.Equal("Backup cancelled.", message.Text);
             destination = Path.Combine(path, "missing.db");
-            Click(window, button);
+            ChooseMore(window, "Back up");
             await WaitForBackup(button);
             Assert.StartsWith("Couldn’t back up", message.Text);
             Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(button)!.GetHelpText());
             destination = path + ".copy.db";
-            Click(window, button);
+            ChooseMore(window, "Back up");
             await WaitForBackup(button);
             Assert.Equal("Backup saved.", message.Text);
             Assert.Same(plant, list.SelectedItem);
@@ -471,10 +545,10 @@ public sealed class CollectionWindowTests
             var previous = new OrchidStore(destination);
             var plant = previous.Add("Previous");
             window.PickBackupPath = _ => Task.FromResult<string?>(destination);
-            var button = VisibleButton(window, "Back up");
+            var button = VisibleButton(window, "More");
             async Task<Window> Confirm()
             {
-                Click(window, button);
+                ChooseMore(window, "Back up");
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 while (!button.IsEnabled && !window.OwnedWindows.Any())
                     await Task.Delay(10, timeout.Token);
@@ -495,6 +569,34 @@ public sealed class CollectionWindowTests
             Assert.Equal("Backup saved.", window.FindControl<TextBlock>("Message")!.Text);
             Assert.Equal("Vanda", Assert.Single(previous.List()).Name);
         }, "Vanda");
+
+    private static void ChooseMore(Window window, string label, bool keyboard = false)
+    {
+        var more = VisibleButton(window, "More");
+        if (keyboard)
+        {
+            more.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Space);
+        }
+        else
+            Click(window, more);
+        var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+        Assert.True(menu.IsOpen);
+        var item = Assert.Single(menu.Items.Cast<MenuItem>(), i => Equals(i.Header, label));
+        var popup = TopLevel.GetTopLevel(item)!;
+        popup.UpdateLayout();
+        Assert.True(item.IsEffectivelyEnabled);
+        if (keyboard)
+        {
+            if (label == "Recover")
+                Press(popup, PhysicalKey.ArrowDown);
+            Assert.True(item.IsFocused);
+            Press(popup, PhysicalKey.Enter);
+        }
+        else
+            Click(popup, item);
+        Assert.False(menu.IsOpen);
+    }
 
     private static async Task WaitForBackup(Button button)
     {
@@ -1040,7 +1142,7 @@ public sealed class CollectionWindowTests
                     control.FontSize = 18;
             var divider = window.FindControl<Thumb>("Divider")!;
             divider.Focus(NavigationMethod.Tab);
-            string[] actions = ["Add orchid", "Archive", "Back up", "Recover", "Rename", "History", "Archive orchid"];
+            string[] actions = ["Add orchid", "Archive", "More", "Rename", "History", "Archive orchid"];
             foreach (var key in new[] { PhysicalKey.Home, PhysicalKey.End })
             {
                 Press(window, key);
@@ -2143,7 +2245,7 @@ public sealed class CollectionWindowTests
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "Active").IsFocused);
             Press(window, PhysicalKey.Tab);
-            Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "More").IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(window.FindControl<TextBox>("SearchInput")!.IsFocused);
             Press(window, PhysicalKey.Tab);
@@ -3036,7 +3138,7 @@ public sealed class CollectionWindowTests
         Assert.Single(window.GetVisualDescendants().OfType<Button>(),
             b => b.IsEffectivelyVisible && Equals(b.Content, label));
 
-    private static void Click(Window window, Control target)
+    private static void Click(TopLevel window, Control target)
     {
         var center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
         window.MouseDown(center, MouseButton.Left);
@@ -3044,7 +3146,7 @@ public sealed class CollectionWindowTests
         window.UpdateLayout();
     }
 
-    private static void Press(Window window, PhysicalKey key)
+    private static void Press(TopLevel window, PhysicalKey key)
     {
         window.KeyPressQwerty(key, RawInputModifiers.None);
         window.KeyReleaseQwerty(key, RawInputModifiers.None);
@@ -3284,7 +3386,7 @@ public sealed class CollectionWindowTests
             {
                 await WaitForFeedback(window, window.Show);
                 Assert.False(input.IsEffectivelyEnabled);
-                Assert.False(window.FindControl<Button>("RecoverAction")!.IsEffectivelyEnabled);
+                Assert.False(VisibleButton(window, "More").IsEffectivelyEnabled);
             }
 
             var feedback = window.FindControl<TextBlock>("Message")!.Text;

@@ -35,7 +35,7 @@ public partial class ReplaceBackupWindow : Window
         Title = "Collection recovered";
         Prompt.Text = damaged
             ? "The damaged file was kept here for possible repair. It is not a usable backup:"
-            : "To undo this recovery, choose Recover and open this safety backup of your previous collection:";
+            : "To undo this recovery, choose More → Recover and open this safety backup of your previous collection:";
         SafetyPath.IsVisible = true;
         SafetyPath.Text = path;
         ConfirmAction.IsVisible = false;
