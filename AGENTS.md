@@ -10,6 +10,11 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 - `App.axaml.cs` selects the data directory. `MainWindow.axaml` and its code-behind own presentation and input, not business rules or SQL. Keep blocking I/O off the UI thread.
 - Keep paths and APIs portable. Use compiled bindings and check native publishing when changing dependencies.
 
+## Subagents and context
+
+- Use subagents when broad searches, independent investigations or lengthy logs would crowd the main context window. Handle small, targeted tasks directly.
+- Give each subagent a focused question and ask for concise findings with file paths and line numbers where useful. Verify key findings and review any edits without repeating the investigation.
+
 ## Milestone work
 
 - **Start at the [roadmap’s active milestone](docs/milestones/README.md#active-milestone).** Follow its link to the latest handoff. The roadmap alone identifies the active milestone. If it is missing or ambiguous, ask rather than guessing from file order.
