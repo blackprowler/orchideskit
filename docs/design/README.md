@@ -8,7 +8,7 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 ## Desktop direction
 
-**B — Workspace is the default for [M1.5](../milestones/01.5-desktop-experience.md).** Keep the collection in reach while the selected plant’s details, notes and timeline take priority. Use one profile editor rather than a row of field-specific commands. The workspace must also work in a narrow window and look finished without any photographs.
+**B — Workspace is the default for [M1.5](../milestones/01.5-desktop-experience.md).** Keep the collection in reach while the selected plant’s details, notes and timeline take priority. Use one profile editor rather than a row of field-specific commands. Keep the list and profile together as the window resizes. The workspace should look finished without any photographs.
 
 | Reference | Role | Timing |
 | --- | --- | --- |
@@ -18,12 +18,26 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 [Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
 
+### Desktop window sizing
+
+[M1.5 decision D32](../milestones/01.5-desktop-experience.md#decision-log) distinguishes the desktop from the app window. Use device-independent pixels (DIPs) after display scaling.
+
+| Measure | Target |
+| --- | --- |
+| Smallest desktop to design for | **1280×720** before subtracting the taskbar or desktop panels. |
+| First launch | **1280×800** where it fits. Reduce width and height independently so the whole window, including its frame, fits the available work area. |
+| Minimum window | **720 DIPs** wide. **600 DIPs** high worked in the P01 preview with larger text; confirm the height in the native app. |
+
+- Use normal system resizing, snapping, maximizing and restoring. No fixed aspect ratio or app-imposed maximum. A snap region must accommodate the minimum width: half of a 1280-DIP desktop is only 640 DIPs.
+- Keep navigation stable. Let the collector adjust the divider between the orchid list and profile by pointer or keyboard. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
+- Preserve drafts, selected IDs, filters, scroll position and keyboard focus while resizing. On reopening, restore the normal window bounds and maximized state where the window system permits. If a display disappears or scaling changes, keep the window on an available work area.
+
 ### M1.5 workspace and event editor
 
-[Open the offline sketches](sketches/m1.5-workspace.html) in a browser. Switch between **Workspace** and **Event editor**, then choose **Regular** or **Narrow**. The size menu also includes the app’s current default and minimum. Change size, text or theme with a draft open. The preview uses fictional records in memory; **Reset** or reload discards all changes. Dimmed actions aren’t part of these sketches.
+[Open the offline sketches](sketches/m1.5-workspace.html) in a browser. **Fit available space** follows the browser as you resize it. Choose a preset or **Custom** to test an exact width and height independently. The footer shows the rendered size. If the chosen size or the 720×600 minimum exceeds the available space, scroll the preview rather than shrinking the text. The preview uses fictional records in memory; **Reset** or reload discards all changes. Dimmed actions are placeholders.
 
-- **Workspace** starts on the chipped-pot `Vanda Blue` #124. Compare #123. At regular width, arrows change the profile and Enter or double-click focuses its heading. At narrow width, open a row and use **My orchids** to return to the same search and row.
-- **Add event** starts with one plant. **Event editor** in the preview bar opens a three-plant fertilizing example instead. Check the recipients, try **Fail next event save**, retry and expand the confirmation to see which IDs changed. For a division, try **Add child** in one mother’s history after saving.
+- **Workspace** starts on the chipped-pot `Vanda Blue` #124. Compare #123. Up and Down change the profile; Enter or double-click focuses its heading. Drag the divider or Tab to it and use Left and Right. Home and End take it to its limits. The preview remembers the split until reset. History moves beside the details when there’s room and below them otherwise. The list stays visible.
+- **Add event** starts with one plant. **Event editor** in the preview bar opens a three-plant fertilizing example instead. Change size, text or theme with a draft open. Check the recipients, try **Fail next event save**, retry and expand the confirmation to see which IDs changed. For a division, try **Add child** in one mother’s history after saving.
 
 These are proposals for the [collector review](../milestones/01.5-desktop-experience.md#first-design-review), not approved interaction rules.
 

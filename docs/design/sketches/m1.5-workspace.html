@@ -23,7 +23,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; color: var(--ink); background: var(--desk); }
+  body { margin: 0; color: var(--ink); background: var(--desk); display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; }
   h1, h2, h3, p, ul, dl, dd, ol { margin: 0; }
   ul, ol { list-style: none; padding: 0; }
   h1, h2, h3 { line-height: 1.25; font-weight: 600; }
@@ -55,7 +55,7 @@
   .link { padding: .3em 0; text-align: left; color: var(--accent); font-weight: 600; }
 
   /* Review controls are outside the desktop window. */
-  #tools { padding: 12px 3vw; background: var(--paper); border-bottom: 1px solid var(--line); gap: 12px 22px; }
+  #tools { padding: 9px 16px; background: var(--paper); border-bottom: 1px solid var(--line); gap: 6px 16px; }
   #tools strong { margin-right: auto; font-size: 1.05em; }
   #tools strong span { color: var(--accent); margin-right: 6px; }
   #tools label, #caption label { cursor: pointer; gap: 4px; }
@@ -63,18 +63,21 @@
   #views { padding: 3px; border-radius: 8px; background: var(--hover); gap: 0; }
   #views button { padding: 5px 12px; color: var(--muted); }
   #views [aria-pressed=true] { color: var(--accent); background: var(--paper); box-shadow: 0 1px 4px #0f172a24; font-weight: 600; }
-  #stage { padding: clamp(12px, 4vh, 44px) 2vw 16px; }
+  #size { width: auto; }
+  #custom input { width: 6em; padding-inline: .5em; }
+  /* Keep test dimensions exact. Only the stage scrolls when the preview outgrows the browser. */
+  #stage { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: auto; padding: 12px clamp(0px, 50vw - 360px, 16px) 4px; }
   #frame {
-    container-type: inline-size; width: min(var(--width, 960px), 100%); height: var(--height, 620px);
-    margin: auto; overflow: hidden; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere;
-    box-shadow: 0 0 0 1px #63708a4d, 0 18px 48px -16px #13234838, 0 3px 8px #1323480d;
+    container-type: inline-size; width: 100%; height: 100%; min-width: 720px; min-height: 600px;
+    margin: auto; overflow: hidden; border-radius: 10px; background: var(--paper); overflow-wrap: anywhere;
+    box-shadow: 0 0 0 1px #63708a4d, 0 3px 8px #1323480d;
   }
   #frame.large { font-size: 1.25rem; }
-  #caption { justify-content: center; gap: 8px 20px; margin: 22px auto 0; color: var(--muted); font-size: .94rem; }
-  @media (max-width: 500px) { #tools { gap: 6px 12px; } #stage { padding-inline: 0; } }
+  #caption { justify-content: center; gap: 4px 20px; padding: 6px 12px; color: var(--muted); font-size: .94rem; }
+  #dimensions { font-variant-numeric: tabular-nums; font-weight: 600; }
 
   /* Workspace */
-  #workspace { display: grid; height: 100%; grid-template: auto minmax(0, 1fr) / 30% minmax(0, 1fr); }
+  #workspace { display: grid; height: 100%; grid-template: auto minmax(0, 1fr) / var(--list-width, 260px) 12px minmax(0, 1fr); }
   #nav { grid-column: 1 / -1; padding: 0 20px 0 12px; gap: 20px; border-bottom: 1px solid var(--line); }
   #mark { width: 44px; height: 44px; stroke: none; }
   .dark #mark circle:nth-of-type(-n+3) { opacity: .85; }
@@ -84,15 +87,20 @@
   #nav > button { padding-inline: .5em; }
   #nav .plain { padding-block: 1.35em; }
   #nav #addOrchid { margin-left: auto; }
-  #back, #narrowAdd, #listAdd { display: none; }
-  #sidebar { min-height: 0; display: flex; flex-direction: column; background: var(--canvas); border-right: 1px solid var(--line); }
+  #sidebar { min-height: 0; display: flex; flex-direction: column; background: var(--canvas); }
+  #divider {
+    display: grid; place-items: center; cursor: col-resize; touch-action: none; user-select: none;
+    background: linear-gradient(to right, var(--canvas) 5px, var(--line) 5px 6px, var(--paper) 6px);
+  }
+  #divider::after { content: ''; width: 4px; height: 44px; border-radius: 2px; background: var(--border); }
+  #divider:is(:hover, :focus-visible, :active)::after { background: var(--accent); }
+  #divider:focus-visible { outline-offset: -2px; }
   #filter { padding: 16px 16px 12px; }
   label.field, .label { display: block; font-weight: 600; margin-bottom: 5px; }
   .search { position: relative; display: flex; align-items: center; color: var(--muted); }
   .search svg { position: absolute; left: .7em; pointer-events: none; }
   .search input[type=search] { padding-left: 2.45em; color: var(--ink); }
-  input:not([type=checkbox]), textarea, select { width: 100%; }
-  #size { width: auto; }
+  #frame input, textarea, #frame select { width: 100%; }
   #plants { flex: 1; padding: 0 8px 8px; }
   .plant, .target { width: 100%; display: flex; gap: 10px; text-align: left; justify-content: space-between; align-items: center; }
   .plant { padding: .74em .8em; margin: 1px 0; font-weight: 400; position: relative; }
@@ -102,7 +110,7 @@
   .plant .id { font-size: .94em; }
   #listActions { padding: 10px 16px; border-top: 1px solid var(--line); }
   #listActions button { flex: 1; }
-  #profile { padding: 26px 32px; }
+  #profile { container: profile / inline-size; padding: 26px 32px; }
   #identity { gap: 6px 10px; }
   #identity .id { font-size: 1.1em; }
   #facts { display: grid; grid-template-columns: auto 1fr; gap: 9px 24px; margin-block: 20px; }
@@ -114,32 +122,38 @@
   #history > li:not(:last-child)::before { content: ''; position: absolute; top: 2.6em; bottom: 0; left: 1.28em; border-left: 1px solid var(--line); }
   .symbol { width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--selected); }
   .symbol.green { color: var(--green); background: var(--mint); }
-  .event p { margin-top: 4px; color: var(--muted); white-space: pre-wrap; }
+  .event p { margin-top: 4px; max-width: 78ch; color: var(--muted); white-space: pre-wrap; }
+  /* Let the available profile width, not the preset, decide where history fits. */
+  @container profile (min-width: 62em) {
+    #plantInfo { display: grid; grid-template-columns: 2fr 3fr; gap: 32px; }
+    #summary { position: sticky; top: 0; align-self: start; }
+    #timeline { border-left: 1px solid var(--line); padding-left: 32px; }
+    #historyHead { border: 0; margin-top: 0; padding-top: 0; }
+  }
   #notice:not(:empty) { margin-bottom: 14px; padding: 8px 12px; color: var(--green); background: var(--mint); border-radius: 6px; }
   #notice summary { cursor: pointer; font-weight: 600; }
 
   /* Event editor: the recipient list is independent of both name searches. */
-  .editor { display: grid; height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .editor > header { padding: 18px 24px; border-bottom: 1px solid var(--line); }
-  .editor > footer { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 24px; border-top: 1px solid var(--line); }
-  #fields { display: grid; grid-template-columns: 39% minmax(0, 1fr); }
-  #recipients { padding: 22px 24px; background: var(--canvas); border-right: 1px solid var(--line); }
+  .editor { display: grid; height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; --edge: max(24px, 50cqw - 37em); }
+  .editor > header { padding: 18px var(--edge); border-bottom: 1px solid var(--line); }
+  .editor > footer { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 12px var(--edge); border-top: 1px solid var(--line); }
+  #fields { display: grid; grid-template-columns: max(39%, 50% - 8em) minmax(0, 1fr); }
+  #recipients { padding: 22px 24px 22px var(--edge); background: var(--canvas); border-right: 1px solid var(--line); }
   #targets { margin: 10px 0 18px; }
   .target { padding: 10px 0; gap: 6px; border-bottom: 1px solid var(--line); }
   .target > div, #matches .plant > div { margin-right: auto; }
   .target small, #matches small { display: block; margin-top: 2px; }
   #matches { margin-top: 6px; }
-  #details { padding: 22px 28px; }
+  #details { padding: 22px var(--edge) 22px 28px; }
   #details > div:not(:first-of-type), #division { margin-top: 16px; }
   .date { flex-wrap: nowrap; }
   #today { flex: none; }
   textarea { display: block; resize: vertical; min-height: 5em; }
   #problem:not(:empty) { margin: 0 0 16px; }
-  #newPlant > div { padding: 20px 24px; }
+  #newPlant { --edge: max(24px, 50cqw - 16em); }
+  #newPlant > div { padding: 20px var(--edge); }
   #newPlant p:not(:empty) { margin-bottom: 12px; }
-  #newPlant input { max-width: 32em; }
   @container (max-width: 760px) {
-    #workspace { grid-template-columns: 35% minmax(0, 1fr); }
     #nav { gap: 4px; padding: 0 12px 0 6px; }
     #nav .plain { padding-block: .9em; }
     #nav .later svg { display: none; }
@@ -149,28 +163,6 @@
     #fields { grid-template-columns: 42% minmax(0, 1fr); }
     .editor > header, .editor > footer { padding: 10px 16px; }
     .plant { gap: 6px; padding: .65em .5em; }
-  }
-  @container (max-width: 579px) {
-    #workspace { grid-template-columns: minmax(0, 1fr); }
-    #workspace[data-pane=profile] :is(#sidebar, #home, #nav .later), #workspace[data-pane=list] #profile,
-    #nav #addOrchid, #historyHead button { display: none; }
-    #workspace[data-pane=profile] :is(#back, #narrowAdd), #listAdd { display: inline-flex; }
-    #nav { padding: 6px 10px; justify-content: space-between; gap: 4px; }
-    #nav > button, #nav .plain { padding: .45em .55em; }
-    #home { font-size: 1em; gap: 0; }
-    #mark { width: 32px; height: 32px; }
-    #sidebar { border: 0; }
-    #listActions { padding: 8px; }
-    #plants .plant::after { content: '›'; color: var(--muted); font-size: 1.3em; line-height: 1; }
-    .plant .id { margin-left: auto; }
-    #facts { grid-template-columns: auto minmax(0, 1fr); }
-    #fields { display: block; }
-    #details, #recipients { overflow: visible; }
-    #recipients { border: 0; border-bottom: 1px solid var(--line); }
-    #targets { margin: 4px 0 12px; }
-    .target { padding: 5px 0; }
-    .editor > header, .editor > footer { padding: 8px 12px; }
-    .editor h1 { font-size: 1.35em; }
   }
 </style>
 </head>
@@ -194,19 +186,27 @@
     <button class="plain" id="showWorkspace" aria-pressed="true">Workspace</button>
     <button class="plain" id="showEvent" aria-pressed="false">Event editor</button>
   </div>
-  <select id="size" aria-label="Window size">
-    <option value="960x620">Regular · 960 × 620</option>
-    <option value="380x540">Narrow · 380 × 540</option>
-    <option value="620x500">App default · 620 × 500</option>
-    <option value="380x300">Minimum · 380 × 300</option>
-  </select>
+  <div class="row">
+    <select id="size" aria-label="Window size">
+      <option value="fit">Fit available space</option>
+      <option value="720x600">Minimum · 720 × 600</option>
+      <option value="1280x800">Default · 1280 × 800</option>
+      <option value="1600x900">1600 × 900</option>
+      <option value="1920x1080">1920 × 1080</option>
+      <option value="custom">Custom</option>
+    </select>
+    <div id="custom" class="row" hidden>
+      <input type="number" id="width" aria-label="Window width" min="720" required> ×
+      <input type="number" id="height" aria-label="Window height" min="600" required>
+    </div>
+  </div>
   <label class="row"><input type="checkbox" id="large">Larger text</label>
   <label class="row"><input type="checkbox" id="dark">Dark</label>
   <button id="reset" class="plain"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>Reset</button>
 </header>
 <main id="stage">
   <div id="frame">
-    <section id="workspace" data-pane="profile" aria-label="My orchids">
+    <section id="workspace" aria-label="My orchids">
       <header id="nav" class="row">
         <div id="home" class="row">
           <svg id="mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -225,8 +225,6 @@
         <button disabled class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>Activity</button>
         <button disabled class="plain later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v5H3ZM5 8v12h14V8M10 12h4"/></svg>Archive</button>
         <button id="addOrchid"><svg aria-hidden="true"><use href="#plus"/></svg>Add orchid</button>
-        <button class="plain" id="back" aria-describedby="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>My orchids</button>
-        <button id="narrowAdd" class="primary"><svg aria-hidden="true"><use href="#plus"/></svg>Add event</button>
       </header>
       <aside id="sidebar">
         <div id="filter">
@@ -235,23 +233,28 @@
         </div>
         <div id="plants" class="scroll" role="group" aria-label="Orchids"></div>
         <div class="row" id="listActions">
-          <button id="listAdd"><svg aria-hidden="true"><use href="#plus"/></svg>Add orchid</button>
           <button disabled>Select orchids</button>
         </div>
       </aside>
+      <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="sidebar"
+           aria-label="Orchid list width" title="Drag or use Left and Right to resize the orchid list"></div>
       <article id="profile" class="scroll" aria-labelledby="name" tabindex="0">
         <div id="notice" role="status"></div>
         <div id="plantInfo">
-          <div class="row between">
-            <div class="row" id="identity"><h1 id="name" tabindex="-1"></h1><span id="number" class="id"></span><span class="count" id="classification"></span></div>
-            <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1Zm10-10 5 5"/></svg>Edit profile</button>
+          <div id="summary">
+            <div class="row between">
+              <div class="row" id="identity"><h1 id="name" tabindex="-1"></h1><span id="number" class="id"></span><span class="count" id="classification"></span></div>
+              <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1Zm10-10 5 5"/></svg>Edit profile</button>
+            </div>
+            <div id="origin"></div>
+            <dl id="facts"></dl>
+            <section id="notes"><h3>Notes</h3><p></p></section>
           </div>
-          <div id="origin"></div>
-          <dl id="facts"></dl>
-          <section id="notes"><h3>Notes</h3><p></p></section>
-          <div id="historyHead" class="row between"><h2>History</h2><button class="primary" id="addEvent"><svg aria-hidden="true"><use href="#plus"/></svg>Add event</button></div>
-          <ol id="history"></ol>
-          <p id="noHistory" class="muted">No events yet.</p>
+          <section id="timeline">
+            <div id="historyHead" class="row between"><h2>History</h2><button class="primary" id="addEvent"><svg aria-hidden="true"><use href="#plus"/></svg>Add event</button></div>
+            <ol id="history"></ol>
+            <p id="noHistory" class="muted">No events yet.</p>
+          </section>
         </div>
       </article>
     </section>
@@ -293,11 +296,12 @@
       <footer><button type="button" id="cancelNew">Cancel</button><button type="submit" id="create" class="primary">Add orchid</button></footer>
     </form>
   </div>
-  <div class="row" id="caption">
-    <span>Fictional data · Changes last until reload. Dimmed actions are placeholders.</span>
-    <label class="row"><input type="checkbox" id="fail">Fail next event save</label>
-  </div>
 </main>
+<footer class="row" id="caption">
+  <span id="dimensions" aria-label="Preview size"></span>
+  <span>Fictional data · Changes last until reload. Dimmed actions are placeholders.</span>
+  <label class="row"><input type="checkbox" id="fail">Fail next event save</label>
+</footer>
 <script>
 'use strict';
 const $ = selector => document.querySelector(selector);
@@ -330,10 +334,62 @@ function show(view) {
   $('#showEvent').setAttribute('aria-pressed', view === editor);
 }
 $('#size').onchange = e => {
-  const [width, height] = e.target.value.split('x');
-  frame.style.setProperty('--width', width + 'px');
-  frame.style.setProperty('--height', height + 'px');
+  const size = e.target.value;
+  const [width, height] = size === 'custom' ? [frame.clientWidth, frame.clientHeight] : size.split('x');
+  $('#custom').hidden = size !== 'custom';
+  $('#width').value = size === 'fit' ? '' : width;
+  $('#height').value = size === 'fit' ? '' : height;
+  frame.style.width = size === 'fit' ? '' : width + 'px';
+  frame.style.height = size === 'fit' ? '' : height + 'px';
 };
+for (const input of [$('#width'), $('#height')]) {
+  input.oninput = () => { if (input.validity.valid) frame.style[input.id] = input.value + 'px'; };
+  input.onchange = () => {
+    if (!input.validity.valid) input.value = input.min;
+    frame.style[input.id] = input.value + 'px';
+  };
+}
+
+// Keep the chosen proportion even when the current window needs to clamp it.
+const divider = $('#divider');
+let listShare;
+function layoutList(requestedWidth) {
+  const width = frame.clientWidth;
+  const min = 240, max = Math.min(520, Math.floor(width * .44));
+  const preferred = listShare ? width * listShare : Math.max(260, Math.min(380, width * .27));
+  const actual = Math.max(min, Math.min(max, Math.round(requestedWidth ?? preferred)));
+  if (requestedWidth !== undefined) listShare = actual / width;
+  workspace.style.setProperty('--list-width', actual + 'px');
+  divider.setAttribute('aria-valuemin', min);
+  divider.setAttribute('aria-valuemax', max);
+  divider.setAttribute('aria-valuenow', actual);
+  divider.setAttribute('aria-valuetext', `${actual} pixels`);
+}
+divider.onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  e.preventDefault(); // Keep keyboard focus in the current pane during a drag.
+  divider.setPointerCapture(e.pointerId);
+  const start = $('#sidebar').offsetWidth - e.clientX;
+  divider.onpointermove = move => { if (move.pointerId === e.pointerId) layoutList(start + move.clientX); };
+};
+divider.onlostpointercapture = () => { divider.onpointermove = null; };
+divider.onkeydown = e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const width = $('#sidebar').offsetWidth;
+  const next = {ArrowLeft: width - 16, ArrowRight: width + 16, Home: 0, End: frame.clientWidth}[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  layoutList(next);
+};
+new ResizeObserver(() => {
+  layoutList();
+  $('#dimensions').textContent = `${frame.clientWidth} × ${frame.clientHeight}`;
+  // Reveal controls cut off by a shorter pane, not a heading the reader scrolled past.
+  const focus = document.activeElement, pane = focus.closest('.scroll');
+  if (pane && focus.getBoundingClientRect().bottom > pane.getBoundingClientRect().bottom) {
+    focus.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  }
+}).observe(frame);
 $('#dark').onchange = e => document.documentElement.classList.toggle('dark', e.target.checked);
 $('#large').onchange = e => frame.classList.toggle('large', e.target.checked);
 $('#reset').onclick = () => location.reload();
@@ -386,9 +442,13 @@ function displayDate(date) {
   });
 }
 
-// The list stays mounted when the narrow window switches to the profile.
+// Keep the list mounted while selection changes or an editor is open.
 let current = byId(124);
 const currentRow = () => $('#plants [aria-current=true]');
+// Rows can wrap differently after a divider drag or a resize while editing.
+new ResizeObserver(() => {
+  if (!workspace.hidden) currentRow()?.scrollIntoView({block: 'nearest', container: 'nearest'});
+}).observe(plants);
 function select(plant) {
   current = plant;
   for (const row of plants.querySelectorAll('button[data-id]')) {
@@ -455,11 +515,8 @@ function renderList() {
   }
   for (const plant of filtered) {
     const row = button('', 'plant plain', e => {
-      const narrow = $('#profile').offsetWidth === 0;
       if (current !== plant) select(plant);
-      workspace.dataset.pane = 'profile';
-      if (narrow) $('#back').focus(); // Tab reaches Add event, then the scrollable profile.
-      else if (e.detail !== 1) $('#name').focus();
+      if (e.detail !== 1) $('#name').focus();
     });
     row.dataset.id = plant.id;
     row.setAttribute('aria-label', `${plant.name}, ID ${plant.id}`);
@@ -483,15 +540,10 @@ plants.onkeydown = $('#matches').onkeydown = e => {
   }
   next.focus();
 };
-search.oninput = () => { workspace.dataset.pane = 'list'; renderList(); };
-$('#back').onclick = () => {
-  workspace.dataset.pane = 'list';
-  (currentRow() || search).focus();
-};
+search.oninput = renderList;
 function reveal(plant) {
   if (!matches(plant, search.value)) search.value = '';
   current = plant;
-  workspace.dataset.pane = 'profile';
   renderList();
   currentRow().scrollIntoView({block: 'nearest'});
   $('#name').focus();
@@ -517,9 +569,9 @@ function startEvent(sample, opener) {
   for (const section of editor.querySelectorAll('.scroll')) section.scrollTop = 0;
   $('#editor h1').focus();
 }
-$('#addEvent').onclick = $('#narrowAdd').onclick = e => startEvent(false, e.currentTarget);
+$('#addEvent').onclick = e => startEvent(false, e.currentTarget);
 $('#showEvent').onclick = e => { if (editor.hidden) startEvent(true, e.currentTarget); };
-$('#showWorkspace').onclick = () => { show(workspace); if (current) workspace.dataset.pane = 'profile'; };
+$('#showWorkspace').onclick = () => show(workspace);
 kind.onchange = () => {
   $('#product').hidden = kind.value !== 'Fertilizing';
   $('#division').hidden = kind.value !== 'Division';
@@ -598,7 +650,6 @@ editor.onsubmit = e => {
   show(workspace);
   if (recipients.includes(current)) select(current);
   else reveal(recipients[0]);
-  workspace.dataset.pane = 'profile';
   const receipt = el('details');
   receipt.append(el('summary', `${kind.value} saved to ${quantity()}.`));
   for (const plant of recipients) receipt.append(el('p', label(plant)));
@@ -619,7 +670,7 @@ function startPlant(opener, entry) {
   $('#newName').focus();
   $('#newName').select();
 }
-$('#addOrchid').onclick = $('#listAdd').onclick = e => startPlant(e.currentTarget);
+$('#addOrchid').onclick = e => startPlant(e.currentTarget);
 newPlant.onsubmit = e => {
   e.preventDefault();
   const name = $('#newName').value.trim();
@@ -639,7 +690,7 @@ newPlant.onsubmit = e => {
 };
 function cancel() {
   show(workspace);
-  (returnTo.offsetWidth ? returnTo : currentRow()?.offsetWidth ? currentRow() : $('#name')).focus();
+  returnTo.focus();
 }
 $('#cancel').onclick = $('#cancelNew').onclick = cancel;
 frame.addEventListener('keydown', e => {
