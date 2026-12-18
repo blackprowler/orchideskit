@@ -79,7 +79,7 @@
             <TextBlock x:Name="CollectionTitle" Text="My orchids" Classes="section" VerticalAlignment="Center"
                        Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
             <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3">
-              <TextBlock Text="{Binding #OrchidList.ItemCount}" FontWeight="SemiBold" FontSize="{DynamicResource CaptionSize}"
+              <TextBlock x:Name="CollectionTotal" Text="0" FontWeight="SemiBold" FontSize="{DynamicResource CaptionSize}"
                          Foreground="{DynamicResource ActionTextBrush}" />
             </Border>
           </StackPanel>
@@ -124,14 +124,23 @@
                    IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    Text="Opening collection…" />
         <StackPanel Spacing="4" IsEnabled="{Binding #Entry.IsEnabled}">
-          <TextBlock x:Name="SearchLabel" Text="Search by name" Classes="fieldLabel" />
-          <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
-            <TextBox x:Name="SearchInput" AutomationProperties.LabeledBy="{Binding #SearchLabel}"
-                     Flex.Basis="112" Flex.Grow="1" AutomationProperties.HelpText="{Binding #SearchMessage.Text}"
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock x:Name="SearchLabel" Text="Search by name" Classes="fieldLabel" />
+            <TextBlock Grid.Column="1" x:Name="MatchCount" Classes="caption" AutomationProperties.LiveSetting="Polite"
+                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Grid>
+          <Grid>
+            <TextBox x:Name="SearchInput" Padding="36,4" VerticalContentAlignment="Center"
+                     AutomationProperties.LabeledBy="{Binding #SearchLabel}" AutomationProperties.HelpText="{Binding #SearchMessage.Text}"
                      TextChanging="SearchChanged" KeyDown="OnSearchKeyDown" />
-            <Button Content="Clear search" Click="ClearSearch"
-                    IsEnabled="{Binding #SearchInput.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </FlexPanel>
+            <Path x:Name="Magnifier" Classes="lineIcon" Margin="10,0,0,0"
+                  Data="M15 8.5A6.5 6.5 0 1 1 2 8.5A6.5 6.5 0 1 1 15 8.5 M13 13L18 18" />
+            <Button HorizontalAlignment="Right" Margin="2" Width="32" MinHeight="32" Padding="0" BorderBrush="Transparent"
+                    AutomationProperties.Name="Clear search" ToolTip.Tip="Clear search" Click="ClearSearch"
+                    IsVisible="{Binding #SearchInput.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M5 5L15 15 M5 15L15 5" />
+            </Button>
+          </Grid>
         </StackPanel>
       </StackPanel>
       <TextBlock Grid.Row="1" x:Name="SearchMessage" Margin="8,0,4,0" TextWrapping="Wrap" FontWeight="Bold"

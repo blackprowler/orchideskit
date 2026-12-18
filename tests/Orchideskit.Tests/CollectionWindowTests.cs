@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using IconPath = Avalonia.Controls.Shapes.Path;
 
 namespace Orchideskit.Tests;
 
@@ -740,6 +741,67 @@ public sealed partial class CollectionWindowTests
         Assert.Equal([plants[0], plants[3]], list.Items.Cast<Orchid>());
     }, "Vanda Léa", "Cattléya", "Miltonia", "Vanda Léa");
 
+    [Fact]
+    public Task SearchShowsMatchesBesideTheLabelWithoutChangingTheCollectionTotal() => InCollectionWindow(window =>
+    {
+        var header = window.FindControl<Border>("CurrentSection")!;
+        var total = Assert.Single(header.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "128");
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        var label = window.FindControl<TextBlock>("SearchLabel")!;
+        search.Text = "Vanda Blue";
+        window.UpdateLayout();
+        Assert.Equal("128", total.Text);
+        var matches = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.IsEffectivelyVisible && t.Text == "2 matches");
+        var position = matches.TranslatePoint(default, label)!.Value;
+        Assert.True(position.X >= label.Bounds.Width && position.Y < label.Bounds.Height);
+        Assert.Equal(AutomationLiveSetting.Polite, ControlAutomationPeer.CreatePeerForElement(matches)!.GetLiveSetting());
+
+        search.Text = "Sunset";
+        Assert.Equal("1 match", matches.Text);
+        search.Text = "missing";
+        Assert.Equal("0 matches", matches.Text);
+        Assert.Equal("128", total.Text);
+        Assert.True(window.FindControl<TextBlock>("SearchMessage")!.IsEffectivelyVisible);
+        search.Clear();
+        Assert.False(matches.IsEffectivelyVisible);
+        Assert.Equal("128", total.Text);
+    }, [.. Enumerable.Repeat("Cattleya", 125), "Vanda Blue", "Vanda Sunset", "Vanda Blue"]);
+
+    [Fact]
+    public Task InlineClearIsReachableByTabOnlyWithSearchText() => InCollectionWindow(window =>
+    {
+        var search = window.FindControl<TextBox>("SearchInput")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var plants = list.Items.Cast<Orchid>().ToArray();
+        search.Focus();
+        Assert.Empty(VisibleClearButtons(window));
+        var magnifier = window.FindControl<IconPath>("Magnifier");
+        Assert.NotNull(magnifier);
+        Assert.True(magnifier.IsEffectivelyVisible);
+        Assert.False(magnifier.IsHitTestVisible);
+        Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(magnifier));
+        var text = Assert.Single(search.GetVisualDescendants().OfType<TextPresenter>());
+        Assert.True(magnifier.TranslatePoint(new Point(magnifier.Bounds.Width, 0), text)!.Value.X <= 0);
+
+        window.KeyTextInput("blue");
+        window.UpdateLayout();
+        var clear = Assert.Single(VisibleClearButtons(window));
+        Assert.True(text.TranslatePoint(new Point(text.Bounds.Width, 0), clear)!.Value.X <= 0);
+        var cross = Assert.Single(clear.GetVisualDescendants().OfType<IconPath>());
+        var center = cross.TranslatePoint(new Point(cross.Bounds.Width / 2, cross.Bounds.Height / 2), clear)!.Value;
+        Assert.Equal(clear.Bounds.Width / 2, center.X, 1);
+        Assert.Equal(clear.Bounds.Height / 2, center.Y, 1);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(clear.IsFocused);
+        Press(window, PhysicalKey.Space);
+        Assert.True(search.IsFocused);
+        Assert.False(clear.IsEffectivelyVisible);
+        Assert.Equal(plants, list.Items.Cast<Orchid>());
+        Press(window, PhysicalKey.Tab);
+        Assert.True(list.IsKeyboardFocusWithin);
+    }, "Vanda Blue", "Miltonia");
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -770,15 +832,24 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(AutomationLiveSetting.Polite, ControlAutomationPeer.CreatePeerForElement(message)!.GetLiveSetting());
             Assert.False(window.FindControl<TextBlock>("Message")!.IsEffectivelyVisible);
 
-            var clear = VisibleButton(window, "Clear search");
+            var clear = Assert.Single(VisibleClearButtons(window));
             Assert.Equal("Clear search", ControlAutomationPeer.CreatePeerForElement(clear)!.GetName());
             Assert.Equal(FontWeight.Bold, message.FontWeight);
             AssertReadable(ColorOf(message.Foreground), ColorOf(window.Background));
 
             search.FontSize = clear.FontSize = message.FontSize = 24;
+            Application.Current!.Resources["CaptionSize"] = 17d;
             window.UpdateLayout();
-            Assert.True(clear.Bounds.Top >= search.Bounds.Bottom);
-            Assert.True(clear.Bounds.Right <= search.Bounds.Right);
+            var label = window.FindControl<TextBlock>("SearchLabel")!;
+            var matches = window.FindControl<TextBlock>("MatchCount")!;
+            foreach (var caption in new[] { label, matches })
+            {
+                Assert.True(caption.Bounds.Width >= caption.TextLayout.Width);
+                Assert.True(caption.Bounds.Height >= caption.TextLayout.Height);
+            }
+            var position = clear.TranslatePoint(default, search)!.Value;
+            Assert.InRange(position.X, search.Bounds.Width / 2, search.Bounds.Width - clear.Bounds.Width);
+            Assert.InRange(position.Y, 0, search.Bounds.Height - clear.Bounds.Height);
             Assert.InRange(message.TranslatePoint(default, window)!.Value.Y, 0, window.Bounds.Height - message.Bounds.Height);
             Click(window, clear);
             Assert.True(search.IsFocused);
@@ -2157,6 +2228,8 @@ public sealed partial class CollectionWindowTests
             window.KeyTextInput("aNd");
             window.UpdateLayout();
             Assert.Equal(allArchived ? 2 : 1, list.ItemCount);
+            Assert.Contains(window.FindControl<Border>("CurrentSection")!.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.Text == (allArchived ? "3" : "2"));
             Click(window, list.ContainerFromIndex(list.ItemCount - 1)!);
             Press(window, PhysicalKey.Enter);
             AssertProfile(window, plants[2]);
@@ -2749,6 +2822,9 @@ public sealed partial class CollectionWindowTests
             await SubmitEditor(editor);
             window.UpdateLayout();
             Assert.Contains("Blue", ProfileText(window));
+            Assert.Equal(2, list.ItemCount);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == "1 match");
 
             Click(window, list.ContainerFromItem(remaining)!);
             await Task.Yield();
@@ -3443,6 +3519,10 @@ public sealed partial class CollectionWindowTests
     private static IEnumerable<string?> ProfileText(MainWindow window) =>
         window.FindControl<ScrollViewer>("Profile")!.GetVisualDescendants().OfType<TextBlock>()
             .Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
+
+    private static IEnumerable<Button> VisibleClearButtons(Window window) =>
+        window.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == "Clear search");
 
     private static Button VisibleButton(Window window, string label) =>
         Assert.Single(window.GetVisualDescendants().OfType<Button>(),

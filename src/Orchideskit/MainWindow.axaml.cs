@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -333,11 +334,27 @@ public partial class MainWindow : Window
     private void RefreshResults(Orchid? openProfile = null)
     {
         var fragment = SearchInput.Text ?? "";
-        var plants = _orchids.Where(plant => (plant.Archive is not null) == _showArchive);
-        // Keep a renamed nonmatch only until Back or selection of another result.
-        OrchidList.ItemsSource = plants.Where(plant => plant.Id == openProfile?.Id || plant.MatchesName(fragment)).ToArray();
-        SearchMessage.Text = OrchidList.ItemCount > 0 ? null
-            : plants.Any() ? "No orchids match this search."
+        var total = 0;
+        var matches = 0;
+        var rows = new List<Orchid>();
+        foreach (var plant in _orchids)
+        {
+            if ((plant.Archive is not null) != _showArchive)
+                continue;
+            total++;
+            if (plant.MatchesName(fragment))
+                matches++;
+            else if (plant.Id != openProfile?.Id)
+                continue;
+            // Keep a renamed nonmatch for navigation, but don't count it as a match.
+            rows.Add(plant);
+        }
+
+        CollectionTotal.Text = total.ToString(CultureInfo.CurrentCulture);
+        MatchCount.Text = fragment.Length == 0 ? null : matches == 1 ? "1 match" : $"{matches} matches";
+        OrchidList.ItemsSource = rows;
+        SearchMessage.Text = rows.Count > 0 ? null
+            : total > 0 ? "No orchids match this search."
             : _showArchive ? "No archived orchids."
             : _orchids.Count > 0 ? "No active orchids. Choose Archive to find archived plants." : null;
     }
