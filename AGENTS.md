@@ -12,8 +12,8 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 ## Milestone work
 
-- Use [Milestone 1 — Collection management](docs/milestones/01-collection-management.md) as the shared backlog, decision log and session handoff. A planning request is not permission to implement.
-- Before coding, read the requested story, its dependencies, relevant decisions and latest handoff. If asked to continue without a story ID, resume work in progress or choose the first Ready story. Clarify unresolved product choices with the user rather than guessing.
+- Start with the [active milestone: M1.5 — Desktop experience](docs/milestones/01.5-desktop-experience.md#handoff). Each milestone owns its backlog, decisions and session log. [M1](docs/milestones/01-collection-management.md) is complete; use it for historical decisions and behavior to preserve.
+- Before coding, read the requested story, its dependencies, relevant decisions and latest handoff. If asked to continue without a story ID, resume work in progress or choose the first Ready story. If neither exists, follow the active handoff for planning. A planning request is not permission to implement. Clarify unresolved product choices with the user rather than guessing.
 - Work only on the agreed scope. Update the story state, verified checkboxes and session log in the same change set. Record decisions with reasons, blockers and the next concrete step so a new session can resume without chat history. Follow the plan's Done criteria and the checks below.
 
 ## Required TDD loop

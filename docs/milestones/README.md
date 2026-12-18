@@ -10,9 +10,9 @@ The collector can start with just the name on a tag, tell two plants with the sa
 - **Why first:** With more than 100 orchids and no personal numbering system, the collector needs to know which plant a record belongs to before building a history around it.
 - **Builds on:** The original app already saves each plant with its own ID, even when names repeat.
 
-The [M1 plan](01-collection-management.md) tracks story status, acceptance checks, decisions and session handoffs.
+The [M1 plan](01-collection-management.md) records completed stories, acceptance checks and verification results.
 
-## M1.5 — Desktop experience · Planned
+## M1.5 — Desktop experience · Active planning
 
 The collector can record a completed activity once for one or several orchids, review each plant’s history and edit several details together without losing her place.
 
@@ -20,7 +20,7 @@ The collector can record a completed activity once for one or several orchids, r
 - **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
 - **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
 
-The [M1.5 plan](01.5-desktop-experience.md) describes the first design review. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+Resume at the [M1.5 handoff](01.5-desktop-experience.md#handoff). The [backlog](01.5-desktop-experience.md#backlog) starts with the collector’s design review. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
 ## M2 — Compare blooms over time · Photos planned, scope open
 
