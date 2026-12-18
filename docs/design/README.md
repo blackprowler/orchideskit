@@ -96,6 +96,8 @@ These are **opaque reference pairs** from the Orchinest palette and its dark mar
 
 Use the platform UI font and [shared type roles](#verified-shared-styles) (D51). Use regular weight for content and semibold for headings and emphasis. Use alignment and weight, not faint text, to make IDs secondary. Allow larger text.
 
+**Linux target (D65):** Use [grayscale antialiasing](../milestones/01.5-desktop-experience.md#m15-v04c-typography-comparison) to remove colored letter edges without changing the font. Leave Windows rendering unchanged pending a native Windows 11 comparison.
+
 If branded fonts are introduced, use Playfair Display 700 for a wordmark or 600 for an occasional display title, and Inter 400/600 for UI. Don’t assume either font is installed or fetch fonts at runtime. Package licensed files locally and verify fallback glyphs and native builds.
 
 | For light backgrounds | For dark backgrounds |
