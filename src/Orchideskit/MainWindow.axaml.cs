@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 
 namespace Orchideskit;
 
@@ -238,6 +239,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnListDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Control source && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { IsSelected: true })
+        {
+            e.Handled = true;
+            FocusProfile();
+        }
+    }
+
     private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         DivisionLinks.Children.Clear();
@@ -265,7 +275,24 @@ public partial class MainWindow : Window
     {
         Profile.ScrollToHome();
         Back.IsVisible = true;
-        Back.Focus(NavigationMethod.Tab);
+        ProfileHeading.Focus(NavigationMethod.Tab);
+    }
+
+    private void OnHeadingKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        // Keep the existing Enter-to-return and Tab-to-first-action paths from the heading.
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            BackToCollection(sender, e);
+        }
+        else if (e.Key == Key.Tab)
+        {
+            e.Handled = RenameAction.Focus(NavigationMethod.Tab);
+        }
     }
 
     private void ShowDivisions(Orchid plant)

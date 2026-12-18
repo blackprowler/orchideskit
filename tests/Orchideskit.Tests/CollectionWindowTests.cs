@@ -932,6 +932,100 @@ public sealed class CollectionWindowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public Task BrowseScrolledDuplicatesAndReturnFromTheHeading(bool useMouse) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var first = store.Add("Vanda Blue");
+            store.SaveSeller(first.Id, "Garden East");
+            var second = store.Add(first.Name);
+            store.SaveSeller(second.Id, "Garden West");
+            store.SaveNotes(second.Id, "Chipped blue pot");
+            for (var i = 0; i < 30; i++)
+                store.Add("Vanda Alba");
+            var saved = store.List();
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var scroll = Assert.Single(list.GetVisualDescendants().OfType<ScrollViewer>());
+            list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.End);
+            AssertProfile(window, first);
+            Assert.Contains("Garden East", ProfileText(window));
+            Assert.DoesNotContain("Chipped blue pot", ProfileText(window));
+            var offset = scroll.Offset;
+            Assert.True(offset.Y > 0);
+            var row = list.ContainerFromIndex(list.ItemCount - 2)!;
+            if (useMouse)
+                Click(window, row);
+            else
+                Press(window, PhysicalKey.ArrowUp);
+
+            Assert.True(row.IsFocused);
+            AssertProfile(window, second);
+            Assert.Contains("Garden West", ProfileText(window));
+            Assert.Contains("Chipped blue pot", ProfileText(window));
+            Assert.Equal($"{second.Name}, ID {second.Id}", ControlAutomationPeer.CreatePeerForElement(row)!.GetName());
+            VisibleButton(window, "Rename");
+            VisibleButton(window, "History");
+            if (useMouse)
+                Click(window, row);
+            else
+                Press(window, PhysicalKey.Enter);
+
+            AssertFocusedHeading(window, second);
+            Assert.Empty(window.OwnedWindows);
+            if (useMouse)
+                Click(window, VisibleButton(window, "Back"));
+            else
+                Press(window, PhysicalKey.Enter);
+            Assert.True(row.IsFocused);
+            AssertProfile(window, second);
+            Assert.Equal(offset, scroll.Offset);
+            Assert.Equal(saved, store.List());
+        });
+
+    [Fact]
+    public Task ScrollingExposesEachFocusedDuplicateInTheAccessibleList() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var collection = ControlAutomationPeer.CreatePeerForElement(list)!;
+        Click(window, list.ContainerFromIndex(0)!);
+        foreach (var plant in list.Items.Cast<Orchid>())
+        {
+            var focused = Assert.Single(Descendants(collection), item => item.HasKeyboardFocus());
+            Assert.Equal($"{plant.Name}, ID {plant.Id}", focused.GetName());
+            Press(window, PhysicalKey.ArrowDown);
+        }
+
+        static IEnumerable<AutomationPeer> Descendants(AutomationPeer peer) =>
+            peer.GetChildren().SelectMany(child => Descendants(child).Prepend(child));
+    }, Enumerable.Repeat("Vanda Blue", 32).ToArray());
+
+    [Fact]
+    public Task HeadingFocusOutlineClearsTheNameAndIdAtMinimumWidth() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.Width = window.MinWidth;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromIndex(0)!);
+            Press(window, PhysicalKey.Enter);
+
+            var heading = Assert.IsAssignableFrom<Control>(window.FocusManager!.GetFocusedElement());
+            var labels = heading.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            Assert.Equal(2, labels.Length);
+            foreach (var label in labels)
+            {
+                var left = label.TranslatePoint(default, heading)!.Value.X;
+                Assert.InRange(left, 4, heading.Bounds.Width - label.Bounds.Width - 4);
+            }
+        }, "Cattleya José María ‘Étoile de la Méditerranée’");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public Task BackRestoresTheRowAndNextProfileUsesTheNewSelection(bool useMouse) => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
@@ -940,7 +1034,7 @@ public sealed class CollectionWindowTests
         Press(window, PhysicalKey.Enter);
         AssertProfile(window, older);
         var back = VisibleButton(window, "Back");
-        Assert.True(back.IsFocused);
+        AssertFocusedHeading(window, older);
         Assert.Equal($"{older.Name}, ID {older.Id}", ControlAutomationPeer.CreatePeerForElement(back)!.GetHelpText());
         if (useMouse)
             Click(window, back);
@@ -1693,7 +1787,7 @@ public sealed class CollectionWindowTests
             Press(window, PhysicalKey.Tab);
             Assert.True(window.FindControl<ListBox>("OrchidList")!.IsKeyboardFocusWithin);
             Press(window, PhysicalKey.Enter);
-            Assert.True(VisibleButton(window, "Back").IsFocused);
+            AssertFocusedHeading(window, plant);
         }, "Vanda");
 
     [Fact]
@@ -2603,6 +2697,17 @@ public sealed class CollectionWindowTests
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, label).IsFocused, label);
         }
+    }
+
+    private static void AssertFocusedHeading(MainWindow window, Orchid plant)
+    {
+        var profile = window.FindControl<ScrollViewer>("Profile")!;
+        var heading = Assert.Single(profile.GetVisualDescendants().OfType<Control>(), c => c.IsFocused);
+        var labels = heading.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible);
+        Assert.Equal([plant.Name, $"#{plant.Id}"], labels.Select(t => t.Text));
+        var peer = ControlAutomationPeer.CreatePeerForElement(heading)!;
+        Assert.Equal(1, peer.GetHeadingLevel());
+        Assert.Equal($"{plant.Name}, ID {plant.Id}", peer.GetName());
     }
 
     private static void AssertProfile(MainWindow window, Orchid plant)

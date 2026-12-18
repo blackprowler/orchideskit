@@ -87,8 +87,13 @@
                  AutomationProperties.LiveSetting="Polite"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <ListBox Grid.Row="1" x:Name="OrchidList" Background="Transparent" SelectionChanged="SelectionChanged"
+               DoubleTapped="OnListDoubleTapped"
                BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="0,6,0,0"
                AutomationProperties.Name="Collection">
+        <!-- On Linux, AT-SPI misses focus changes for some virtualized rows as they scroll into view. -->
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
         <ListBox.Styles>
           <Style Selector="ListBox:not(:empty)">
             <Setter Property="BorderThickness" Value="0,1,0,0" />
@@ -143,7 +148,7 @@
               </MultiBinding>
             </AutomationProperties.HelpText>
           </Button>
-          <Button Content="Rename" Click="StartRename"
+          <Button x:Name="RenameAction" Content="Rename" Click="StartRename"
                   IsEnabled="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <Button Content="History" Click="OpenHistory" FontWeight="SemiBold" />
           <Button x:Name="ArchiveAction" Content="Archive orchid" Click="ChangeArchive" />
@@ -153,9 +158,16 @@
                       AutomationProperties.Name="Orchid details"
                       DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
           <StackPanel Spacing="16" Margin="0,0,12,12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="26" FontWeight="SemiBold" />
-              <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
+            <Grid x:Name="ProfileHeading" ColumnDefinitions="*,Auto" ColumnSpacing="16"
+                  Focusable="True" IsTabStop="False" KeyDown="OnHeadingKeyDown" AutomationProperties.HeadingLevel="1">
+              <AutomationProperties.Name>
+                <MultiBinding StringFormat="{}{0}, ID {1}">
+                  <Binding Path="Name" />
+                  <Binding Path="Id" />
+                </MultiBinding>
+              </AutomationProperties.Name>
+              <TextBlock Margin="4,0,0,0" Text="{Binding Name}" TextWrapping="Wrap" FontSize="26" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Margin="0,0,4,0" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
                          FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
             </Grid>
             <StackPanel x:Name="DivisionLinks" Spacing="4" />
