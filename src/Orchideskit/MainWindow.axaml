@@ -23,14 +23,32 @@
       <Setter Property="Padding" Value="6,3" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
-    <Style Selector="DropDownButton#EditDetailsAction:focus">
+    <Style Selector="DropDownButton:flyout-open">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+    </Style>
+    <Style Selector="DropDownButton:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
     </Style>
-    <Style Selector="MenuItem.collection /template/ Border#PART_LayoutRoot">
-      <Setter Property="BorderThickness" Value="2" />
-    </Style>
-    <Style Selector="MenuItem.collection:focus /template/ Border#PART_LayoutRoot">
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Style Selector="MenuFlyoutPresenter.collection">
+      <Style.Resources>
+        <Thickness x:Key="MenuFlyoutScrollerMargin">5</Thickness>
+      </Style.Resources>
+      <Setter Property="MinWidth" Value="240" />
+      <Setter Property="Background" Value="{DynamicResource ProfileSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuEdgeBrush}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Style Selector="^ MenuItem">
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      </Style>
+      <Style Selector="^ MenuItem:selected:not(:pressed) /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+      </Style>
+      <Style Selector="^ MenuItem:focus:not(.hover)">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+      </Style>
     </Style>
     <Style Selector="Thumb#Divider /template/ Ellipse">
       <Setter Property="Margin" Value="1" />
@@ -153,10 +171,10 @@
               </MultiBinding>
             </DropDownButton.IsEnabled>
             <DropDownButton.Flyout>
-              <MenuFlyout Placement="BottomEdgeAlignedRight">
-                <MenuItem Classes="collection" x:Name="BackupAction" Header="Back up" AutomationProperties.Name="Back up collection"
+              <MenuFlyout FlyoutPresenterClasses="collection" Placement="BottomEdgeAlignedRight" VerticalOffset="5">
+                <MenuItem x:Name="BackupAction" Header="Back up" AutomationProperties.Name="Back up collection"
                           Click="BackUpCollection" IsEnabled="False" />
-                <MenuItem Classes="collection" Header="Recover" AutomationProperties.Name="Recover collection from backup"
+                <MenuItem Header="Recover" AutomationProperties.Name="Recover collection from backup"
                           Click="RecoverCollection" />
               </MenuFlyout>
             </DropDownButton.Flyout>
@@ -408,13 +426,13 @@
               <DropDownButton x:Name="EditDetailsAction" Content="Edit details" ContentTemplate="{StaticResource IconAction}"
                               Tag="{StaticResource EditIcon}" IsEnabled="{Binding #Profile.IsVisible}">
                 <DropDownButton.Flyout>
-                  <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                    <MenuItem Classes="collection" Header="Rename" Click="StartRename" />
-                    <MenuItem Classes="collection" Header="Classify" Click="Classify" />
-                    <MenuItem Classes="collection" Header="Edit seller" Click="EditSeller" />
-                    <MenuItem Classes="collection" Header="Edit acquisition date" Click="EditDate" />
-                    <MenuItem Classes="collection" Header="Edit price" Click="EditPrice" />
-                    <MenuItem Classes="collection" Header="Edit notes" Click="EditNotes" />
+                  <MenuFlyout FlyoutPresenterClasses="collection" Placement="BottomEdgeAlignedLeft" VerticalOffset="5">
+                    <MenuItem Header="Rename" Click="StartRename" />
+                    <MenuItem Header="Classify" Click="Classify" />
+                    <MenuItem Header="Edit seller" Click="EditSeller" />
+                    <MenuItem Header="Edit acquisition date" Click="EditDate" />
+                    <MenuItem Header="Edit price" Click="EditPrice" />
+                    <MenuItem Header="Edit notes" Click="EditNotes" />
                   </MenuFlyout>
                 </DropDownButton.Flyout>
               </DropDownButton>

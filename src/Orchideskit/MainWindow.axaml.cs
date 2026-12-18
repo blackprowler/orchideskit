@@ -62,6 +62,15 @@ public partial class MainWindow : Window
         Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
         OrchidList.GotFocus += (_, _) => Back.IsVisible = false;
+        // MenuItem focuses on hover as well as arrow keys. Arrowing back under a
+        // stationary pointer must show the outline even though :pointerover is still true.
+        var menus = new[] { MoreAction.Flyout, EditDetailsAction.Flyout }.OfType<MenuFlyout>();
+        foreach (var item in menus.SelectMany(menu => menu.Items).OfType<MenuItem>())
+        {
+            item.PointerEntered += (_, _) => item.Classes.Add("hover");
+            item.PointerExited += (_, _) => item.Classes.Remove("hover");
+            item.LostFocus += (_, _) => item.Classes.Remove("hover");
+        }
         if (this.GetPlatformSettings() is { } settings)
         {
             UpdateListContrast(settings, settings.GetColorValues());

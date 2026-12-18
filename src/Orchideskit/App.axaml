@@ -37,6 +37,7 @@
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46556D" />
           <SolidColorBrush x:Key="ListThumbBrush" Color="#798499" />
           <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MenuEdgeBrush" Color="#DCE1EA" />
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#808B9D" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#5D3CAF" />
           <SolidColorBrush x:Key="FocusBrush" Color="#1B407A" />
@@ -79,6 +80,7 @@
           <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FCD34D" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#C4CDDD" />
           <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#202838" />
+          <SolidColorBrush x:Key="MenuEdgeBrush" Color="#3D495B" />
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#8995AA" />
           <StaticResource x:Key="ListThumbBrush" ResourceKey="ControlEdgeBrush" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#D5ABFF" />

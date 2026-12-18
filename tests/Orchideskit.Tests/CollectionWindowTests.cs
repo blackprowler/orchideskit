@@ -163,6 +163,103 @@ public sealed partial class CollectionWindowTests
         }, "Vanda");
 
     [Theory]
+    [InlineData("More", false)]
+    [InlineData("More", true)]
+    [InlineData("Edit details", false)]
+    [InlineData("Edit details", true)]
+    public Task CollectionMenusInsetHoverAndOutlineKeyboardFocus(string command, bool dark) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var button = VisibleButton(window, command);
+            var trigger = button.GetVisualDescendants().OfType<Border>().First();
+            var restingFill = trigger.Background;
+            Click(window, button);
+            var items = Assert.IsType<MenuFlyout>(button.Flyout).Items.Cast<MenuItem>().ToArray();
+            var popup = TopLevel.GetTopLevel(items[0])!;
+            popup.UpdateLayout();
+            var surface = popup.GetVisualDescendants().OfType<MenuFlyoutPresenter>().Single()
+                .GetVisualDescendants().OfType<Border>().First();
+            Assert.Equal(Color.Parse(dark ? "#202838" : "#FFFFFF"), ColorOf(surface.Background));
+            Assert.Equal(Color.Parse(dark ? "#3D495B" : "#DCE1EA"), ColorOf(surface.BorderBrush));
+            Assert.Equal(new Thickness(1), surface.BorderThickness);
+            Assert.True(surface.CornerRadius.TopLeft > 0);
+            Assert.True(surface.Bounds.Width >= 240);
+            var first = items[0].TranslatePoint(default, surface)!.Value;
+            var end = items[^1].TranslatePoint(new Point(items[^1].Bounds.Width, items[^1].Bounds.Height), surface)!.Value;
+            Assert.Equal(new Point(6, 6), first);
+            Assert.Equal(new Point(surface.Bounds.Width - 6, surface.Bounds.Height - 6), end);
+
+            var second = items[1];
+            popup.MouseMove(second.TranslatePoint(new Point(12, 12), popup)!.Value);
+            var hovered = second.GetVisualDescendants().OfType<Border>().First();
+            Assert.True(second.IsPointerOver);
+            Assert.True(hovered.CornerRadius.TopLeft > 0);
+            var tint = Color.Parse(dark ? "#392E56" : "#EDE7FB");
+            Assert.Equal(tint, ColorOf(hovered.Background));
+            Assert.Equal(tint, ColorOf(trigger.Background));
+            AssertReadable(ColorOf(second.Foreground), tint);
+            Assert.True(hovered.BorderBrush is null || ColorOf(hovered.BorderBrush).A == 0);
+
+            Press(popup, PhysicalKey.ArrowUp);
+            Assert.True(items[0].IsFocused);
+            var focused = items[0].GetVisualDescendants().OfType<Border>().First();
+            Assert.Equal(tint, ColorOf(focused.Background));
+            Assert.Equal(new Thickness(2), focused.BorderThickness);
+            AssertContrast(ColorOf(focused.BorderBrush), tint, 3);
+            AssertContrast(ColorOf(focused.BorderBrush), ColorOf(surface.Background), 3);
+
+            // A stationary pointer must not hide focus when we arrow back to its row.
+            Press(popup, PhysicalKey.ArrowDown);
+            Assert.True(second.IsFocused && second.IsPointerOver);
+            Assert.Equal(focused.BorderThickness, hovered.BorderThickness);
+            AssertContrast(ColorOf(hovered.BorderBrush), tint, 3);
+            Press(popup, PhysicalKey.Escape);
+            window.MouseMove(default);
+            Assert.True(button.IsFocused);
+            Assert.Equal(restingFill, trigger.Background);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task DismissingMoreReturnsVisibleFocusToItsButton(bool dark, bool keyboard) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var more = VisibleButton(window, "More");
+            var face = more.GetVisualDescendants().OfType<Border>().First();
+            var restingBorder = face.BorderBrush;
+            if (keyboard)
+            {
+                more.Focus(NavigationMethod.Tab);
+                Press(window, PhysicalKey.Enter);
+            }
+            else
+                Click(window, more);
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            Assert.True(menu.IsOpen);
+            if (keyboard)
+                Press(TopLevel.GetTopLevel((MenuItem)menu.Items[0]!)!, PhysicalKey.Escape);
+            else
+                Click(window, more);
+            window.MouseMove(default);
+            Assert.False(menu.IsOpen);
+            Assert.True(more.IsFocused);
+            Assert.NotEqual(restingBorder, face.BorderBrush);
+            Assert.True(face.BorderThickness.Left > 0);
+            var surface = Color.Parse(dark ? "#202838" : "#FFFFFF");
+            AssertContrast(Composite(face.BorderBrush, surface), surface, 3);
+        }, "Vanda");
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public Task MoreMenuClearlyMarksTheFocusedCommand(bool dark) =>
