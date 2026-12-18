@@ -24,7 +24,9 @@ The collector can record a completed activity once for one or several orchids, r
 - **Why here:** M1 gives us complete tasks to evaluate. Improve them before photos and care management add more controls.
 - **Builds on:** M1 collection management, including history. The workspace must feel complete without photos.
 
-The collector approved the [Phase 0 native workspace](01.5-desktop-experience.md#phase-0--workspace-foundation-and-visual-transition). Browsing, finding and adding orchids and [backup and recovery from More](01.5-desktop-experience.md#m15-04-verification) are complete. Resizing and reopening the workspace passed on Linux and await [Windows 11 verification](01.5-desktop-experience.md#handoff). The next independent [Ready story](01.5-desktop-experience.md#m15-05-archive-and-restore-an-orchid) is Archive and restore an orchid. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+The collector approved the [Phase 0 native workspace](01.5-desktop-experience.md#phase-0--workspace-foundation-and-visual-transition). Browsing, finding and adding orchids and [backup and recovery from More](01.5-desktop-experience.md#m15-04-verification) are complete. Resizing and reopening the workspace passed on Linux and await [Windows 11 verification](01.5-desktop-experience.md#handoff). The next independent [Ready story](01.5-desktop-experience.md#m15-05-archive-and-restore-an-orchid) is Archive and restore an orchid.
+
+**After M1.5-05: [M1.5-V01 — Shared controls and typography](01.5-desktop-experience.md#m15-v01-shared-controls-and-typography).** The collector approved the [visual refinement plan](01.5-desktop-experience.md#phase-1--visual-refinement). The [adaptive timeline](01.5-desktop-experience.md#m15-06-read-one-plants-history) follows a separate review and approval of the running app at V04. [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
 ## M2 — Compare blooms over time · Photos planned, scope open
 

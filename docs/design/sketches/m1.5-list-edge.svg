@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+  <title id="title">Orchideskit · Scroll or resize?</title>
+  <desc id="desc">Two proposed treatments of the boundary between the orchid list and the profile. A has a small six-dot grip. B has just a line. Both keep the scrollbar in its own space. The bottom examples show a wider scrollbar beside an intact row outline and a highlighted divider with a horizontal resize cursor.</desc>
+  <style>
+    text { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; fill: #1a202c }
+    .heading { font-size: 26px; font-weight: 700 }
+    .label { font-size: 18px; font-weight: 600 }
+    .small, .ids { font-size: 14px; fill: #46556d }
+    .ids { text-anchor: end }
+    .selected { font-weight: 600; fill: #5d3caf }
+  </style>
+  <defs>
+    <!-- Crops of the same workspace. The row ends at 294, the scrollbar is centred at 306 and the pane boundary is at 324. -->
+    <g id="sample">
+      <rect width="520" height="204" fill="#fff"/>
+      <rect width="324" height="204" fill="#f7fafc"/>
+      <path d="M324 0v204" stroke="#cbd3df"/>
+      <rect width="520" height="204" fill="none" stroke="#cbd3df"/>
+      <rect x="8" y="82" width="286" height="40" rx="7" fill="#ede7fb"/>
+      <rect x="8" y="92" width="3" height="20" rx="1.5" fill="#6b46c1"/>
+      <text x="22" y="28">Paphiopedilum Maudiae</text><text x="280" y="28" class="ids">#126</text>
+      <text x="22" y="68">Phalaenopsis Rose</text><text x="280" y="68" class="ids">#125</text>
+      <text x="22" y="108" class="selected">Vanda Blue</text><text x="280" y="108" class="ids selected">#124</text>
+      <text x="22" y="148">Vanda Blue</text><text x="280" y="148" class="ids">#123</text>
+      <text x="22" y="188">Phalaenopsis Coral</text><text x="280" y="188" class="ids">#122</text>
+      <text x="348" y="40" class="label">Vanda Blue</text><text x="495" y="40" class="ids">#124</text>
+      <text x="348" y="79" class="small">Bought from</text>
+      <text x="348" y="102">Orchid Garden</text>
+      <text x="348" y="146" class="small">Purchase price</text>
+      <text x="348" y="169">€35.00</text>
+    </g>
+    <g id="idle">
+      <use xlink:href="#sample"/>
+      <rect x="304" y="18" width="4" height="42" rx="2" fill="#798499"/>
+    </g>
+    <g id="grip" fill="#68768d">
+      <rect x="319" y="90" width="10" height="24" fill="#f7fafc"/>
+      <circle cx="322" cy="97" r="1.4"/><circle cx="326" cy="97" r="1.4"/>
+      <circle cx="322" cy="102" r="1.4"/><circle cx="326" cy="102" r="1.4"/>
+      <circle cx="322" cy="107" r="1.4"/><circle cx="326" cy="107" r="1.4"/>
+    </g>
+    <path id="resize" d="M310 102h28m-6-6 6 6-6 6m-16-12-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <rect width="1120" height="680" fill="#edf1f7"/>
+  <text x="28" y="42" class="heading">Scroll or resize?</text>
+  <text x="28" y="69" class="small">M1.5 · First design study · Compare the edge of the list, not the profile layout.</text>
+  <g transform="translate(28 128)">
+    <text y="-17" class="label">A · Dotted grip at rest</text>
+    <use xlink:href="#idle"/><use xlink:href="#grip"/>
+  </g>
+  <g transform="translate(572 128)">
+    <text y="-17" class="label">B · Plain line at rest</text>
+    <use xlink:href="#idle"/>
+  </g>
+  <g transform="translate(28 398)">
+    <text y="-17" class="label">Over the scrollbar</text>
+    <use xlink:href="#sample"/><use xlink:href="#grip"/>
+    <rect x="8" y="82" width="286" height="40" rx="7" fill="none" stroke="#1b407a" stroke-width="2"/>
+    <rect x="302" y="18" width="8" height="42" rx="4" fill="#46556d"/>
+    <path d="M306 38v19l5-5 4 8 4-2-4-8h7Z" fill="#1a202c" stroke="white" stroke-width="1.5"/>
+    <text y="233" class="small">The thumb widens in its own space. The ID and focus outline stay clear.</text>
+  </g>
+  <g transform="translate(572 398)">
+    <text y="-17" class="label">Over the divider</text>
+    <use xlink:href="#idle"/>
+    <path d="M324 0v204" stroke="#6b46c1" stroke-width="2"/>
+    <use xlink:href="#resize" stroke="white" stroke-width="5"/>
+    <use xlink:href="#resize" stroke="#1a202c" stroke-width="2"/>
+    <text y="233" class="small">The whole edge lights up. Drag left or right to resize the list.</text>
+  </g>
+</svg>

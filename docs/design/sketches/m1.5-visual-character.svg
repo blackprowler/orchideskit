@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="842" viewBox="0 0 1120 842" role="img" aria-labelledby="title desc">
+  <title id="title">Orchideskit · Reading and editing in light and dark</title>
+  <desc id="desc">The same samples in both themes: Vanda Blue #124 selected above #123, a profile excerpt with small line icons and quiet actions, and the notes editor with a focused field, a purple Save changes button and outlined Cancel.</desc>
+  <style>
+    text { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px }
+    .title { font-size: 26px; font-weight: 600 }
+    .section { font-size: 18px; font-weight: 600 }
+    .small { font-size: 14px }
+    .muted { fill: currentColor }
+    .strong { font-weight: 600 }
+    .icon { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+    .light { fill: #1a202c; color: #46556d }
+    .dark { fill: #f7fafc; color: #c4cddd }
+  </style>
+  <defs>
+    <!-- Three separate excerpts, not a proposed screen layout. -->
+    <g id="list">
+      <text x="30" y="38" class="strong">Vanda Blue</text>
+      <text x="488" y="38" class="strong small" text-anchor="end">#124</text>
+      <text x="30" y="78" class="muted">Vanda Blue</text>
+    </g>
+    <g id="profile">
+      <text x="28" y="48" class="title">Vanda Blue</text>
+      <text x="196" y="46" class="muted">#124</text>
+      <g class="icon">
+        <path d="M388 33v5h5m-5 0a8 8 0 1 1 1 7m7-10v6l4 2"/>
+        <path d="M29 94l3-6h12l3 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm2 3v8h14v-8m-9 8v-5h4v5"/>
+        <rect x="30" y="125" width="16" height="15" rx="2"/>
+        <path d="M34 123v4m8-4v4m-12 3h16M30 160v7l9 9 8-8-9-9h-7Z"/>
+        <circle cx="34.5" cy="163.5" r="1"/>
+      </g>
+      <text x="412" y="45" class="small strong">History</text>
+      <g class="muted">
+        <text x="60" y="102">Bought from</text>
+        <text x="60" y="138">Acquisition date</text>
+        <text x="60" y="174">Purchase price</text>
+      </g>
+      <text x="230" y="102">Orchid Garden</text>
+      <text x="230" y="138">18 March 2024</text>
+      <text x="230" y="174">€35.00</text>
+      <text x="28" y="242" class="section">Notes</text>
+      <text x="28" y="274">Small chip in the blue pot.</text>
+    </g>
+    <g id="edit" class="muted" transform="translate(0 3)">
+      <path d="M390 240l1-5 11-11 4 4-11 11Zm9-13 4 4" class="icon"/>
+      <text x="414" y="238" class="small strong">Edit notes</text>
+    </g>
+    <g id="editor">
+      <text x="28" y="43" class="section">Vanda Blue</text>
+      <text x="28" y="70" class="strong small">Notes for #124</text>
+      <text x="42" y="112">Small chip in the blue pot.</text>
+      <text x="444" y="212" text-anchor="middle" class="small strong">Cancel</text>
+    </g>
+    <g id="save">
+      <rect x="244" y="189" width="142" height="36" rx="7"/>
+      <text x="315" y="212" text-anchor="middle" class="muted small strong">Save changes</text>
+    </g>
+  </defs>
+  <rect width="1120" height="842" fill="#edf1f7"/>
+  <g class="light">
+    <text x="28" y="42" class="title">Reading and editing</text>
+    <text x="28" y="69" class="muted small">M1.5 · Compare the same list, profile and editor samples in both themes. These are excerpts, not a screen layout.</text>
+    <text x="28" y="111" class="section">Light</text>
+    <text x="572" y="111" class="section">Dark</text>
+  </g>
+  <g transform="translate(28 128)" class="light">
+    <rect width="520" height="104" rx="10" fill="#f7fafc" stroke="#cbd3df"/>
+    <rect x="16" y="12" width="486" height="40" rx="7" fill="#ede7fb"/>
+    <rect x="16" y="22" width="3" height="20" rx="1.5" fill="#6b46c1"/>
+    <use xlink:href="#list" fill="#5d3caf" color="#1a202c"/>
+    <text x="488" y="78" class="muted small" text-anchor="end">#123</text>
+    <g transform="translate(0 120)">
+      <rect width="520" height="304" rx="10" fill="#fff" stroke="#cbd3df"/>
+      <rect x="374" y="22" width="118" height="36" rx="7" fill="none" stroke="#808b9d"/>
+      <path d="M28 202h464" stroke="#dce1ea"/>
+      <use xlink:href="#profile"/>
+      <use xlink:href="#edit" color="#5d3caf"/>
+    </g>
+    <g transform="translate(0 440)">
+      <rect width="520" height="250" rx="10" fill="#fff" stroke="#cbd3df"/>
+      <rect x="28" y="83" width="464" height="84" rx="7" fill="#f7fafc" stroke="#1b407a" stroke-width="2"/>
+      <rect x="396" y="189" width="96" height="36" rx="7" fill="none" stroke="#808b9d"/>
+      <use xlink:href="#editor"/>
+      <use xlink:href="#save" fill="#6b46c1" color="#f7fafc"/>
+    </g>
+  </g>
+  <g transform="translate(572 128)" class="dark">
+    <rect width="520" height="104" rx="10" fill="#1a202c"/>
+    <rect x="16" y="12" width="486" height="40" rx="7" fill="#392e56"/>
+    <rect x="16" y="22" width="3" height="20" rx="1.5" fill="#c084fc"/>
+    <use xlink:href="#list" fill="#d5abff" color="#f7fafc"/>
+    <text x="488" y="78" class="muted small" text-anchor="end">#123</text>
+    <g transform="translate(0 120)">
+      <rect width="520" height="304" rx="10" fill="#202838"/>
+      <rect x="374" y="22" width="118" height="36" rx="7" fill="none" stroke="#8995aa"/>
+      <path d="M28 202h464" stroke="#3d495b"/>
+      <use xlink:href="#profile"/>
+      <use xlink:href="#edit" color="#d5abff"/>
+    </g>
+    <g transform="translate(0 440)">
+      <rect width="520" height="250" rx="10" fill="#202838"/>
+      <rect x="28" y="83" width="464" height="84" rx="7" fill="#1a202c" stroke="#95cdff" stroke-width="2"/>
+      <rect x="396" y="189" width="96" height="36" rx="7" fill="none" stroke="#8995aa"/>
+      <use xlink:href="#editor"/>
+      <use xlink:href="#save" fill="#c084fc" color="#1a202c"/>
+    </g>
+  </g>
+</svg>

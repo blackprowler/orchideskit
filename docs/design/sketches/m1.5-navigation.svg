@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="1060" viewBox="0 0 1120 1060" role="img" aria-labelledby="title desc">
+  <title id="title">Orchideskit · Search and add</title>
+  <desc id="desc">Two ways to add an orchid. On the left are crops of a 720-wide workspace; on the right, the same sidebar at a regular width. A keeps the name field above Search. B puts Add orchid in the header and shows two more plants. Below, B opens a temporary row for the new name, leaving the search separate.</desc>
+  <style>
+    text { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; fill: #1a202c }
+    .title { font-size: 26px; font-weight: 600 }
+    .section { font-size: 18px; font-weight: 600 }
+    .small, .id { font-size: 14px; fill: #46556d }
+    .id { text-anchor: end }
+    .action { font-size: 14px; font-weight: 600 }
+    .accent { fill: #5d3caf; font-weight: 600 }
+    .primary { fill: #f7fafc; font-size: 14px; font-weight: 600; text-anchor: middle }
+    .icon { fill: none; stroke: #46556d; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round }
+    .field { fill: white; stroke: #808b9d }
+  </style>
+  <defs>
+    <radialGradient id="top"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#9333ea"/></radialGradient>
+    <radialGradient id="side"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#6b46c1"/></radialGradient>
+    <g id="mark">
+      <circle cx="32" cy="23" r="12" fill="url(#top)" opacity=".75"/>
+      <circle cx="22" cy="35" r="12" fill="url(#side)" opacity=".75"/>
+      <circle cx="42" cy="35" r="12" fill="url(#side)" opacity=".75"/>
+      <circle cx="32" cy="44" r="9" fill="#10b981" opacity=".85"/>
+      <circle cx="32" cy="32" r="5" fill="#fbbf24"/>
+    </g>
+    <g id="header">
+      <rect width="720" height="60" fill="white"/>
+      <use xlink:href="#mark" transform="translate(10 10) scale(.625)"/>
+      <text x="58" y="36" class="section accent">My orchids</text>
+      <rect x="171" y="18" width="46" height="24" rx="12" fill="#ede7fb"/>
+      <text x="194" y="35" class="action accent" text-anchor="middle">128</text>
+      <path d="M0 60H720" stroke="#cbd3df"/>
+      <path d="M58 59H217" stroke="#6b46c1" stroke-width="3"/>
+      <path d="M247 22h18v5h-18Zm2 5v11h14V27m-9 4h4" class="icon"/>
+      <text x="273" y="35" class="action">Archive</text>
+      <text x="641" y="35" class="action">More</text>
+      <path d="m687 28 5 5 5-5" class="icon"/>
+    </g>
+    <g id="profile">
+      <rect width="460" height="292" fill="white"/>
+      <text x="28" y="47" class="title">Vanda Blue</text>
+      <text x="196" y="45" class="small">#124</text>
+      <rect x="315" y="21" width="118" height="36" rx="7" class="field"/>
+      <path d="M329 32v5h5m-5 0a8 8 0 1 1 1 7m7-10v6l4 2" class="icon"/>
+      <text x="353" y="44" class="action">History</text>
+      <g class="icon">
+        <path d="M29 90l3-6h12l3 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm2 3v8h14v-8m-9 8v-5h4v5"/>
+        <rect x="30" y="121" width="16" height="15" rx="2"/>
+        <path d="M34 119v4m8-4v4m-12 3h16M30 156v7l9 9 8-8-9-9h-7Z"/>
+        <circle cx="34.5" cy="159.5" r="1"/>
+      </g>
+      <text x="60" y="98" class="small">Bought from</text><text x="222" y="98">Orchid Garden</text>
+      <text x="60" y="134" class="small">Acquisition date</text><text x="222" y="134">18 March 2024</text>
+      <text x="60" y="170" class="small">Purchase price</text><text x="222" y="170">€35.00</text>
+      <path d="M28 195H432" stroke="#dce1ea"/>
+      <text x="28" y="232" class="section">Notes</text>
+      <path d="M330 233l1-5 11-11 4 4-11 11Zm9-13 4 4" fill="none" stroke="#5d3caf" stroke-width="1.6"/>
+      <text x="354" y="230" class="action accent">Edit notes</text>
+      <text x="28" y="262">Small chip in the blue pot.</text>
+    </g>
+    <g id="grip" fill="#68768d">
+      <path d="M0 0V292" stroke="#cbd3df"/>
+      <rect x="-5" y="134" width="10" height="24" fill="#f7fafc"/>
+      <circle cx="-2" cy="141" r="1.4"/><circle cx="2" cy="141" r="1.4"/>
+      <circle cx="-2" cy="146" r="1.4"/><circle cx="2" cy="146" r="1.4"/>
+      <circle cx="-2" cy="151" r="1.4"/><circle cx="2" cy="151" r="1.4"/>
+    </g>
+    <g id="search">
+      <text class="action" x="16" y="28">Search by name</text>
+      <g class="icon"><circle cx="35" cy="56" r="6.5"/><path d="m40 61 5 5"/></g>
+    </g>
+    <g id="add">
+      <rect width="110" height="36" rx="7" fill="#6b46c1"/>
+      <text class="primary" x="55" y="23">Add orchid</text>
+    </g>
+    <g id="rows">
+      <rect x="8" y="52" width="222" height="40" rx="7" fill="#ede7fb"/>
+      <rect x="8" y="62" width="3" height="20" rx="1.5" fill="#6b46c1"/>
+      <text x="22" y="38">Phalaenopsis Rose</text>
+      <text x="22" y="78" class="accent">Vanda Blue</text>
+      <text x="22" y="118">Vanda Blue</text>
+      <rect x="240" y="16" width="4" height="32" rx="2" fill="#798499"/>
+      <g id="ids">
+        <text x="216" y="38" class="id">#125</text>
+        <text x="216" y="78" class="id accent">#124</text>
+        <text x="216" y="118" class="id">#123</text>
+      </g>
+    </g>
+    <g id="extra">
+      <text x="22" y="158">Phalaenopsis Coral</text><text x="216" y="158" class="id">#122</text>
+      <text x="22" y="198">Cymbidium Snow</text><text x="216" y="198" class="id">#121</text>
+    </g>
+    <g id="wide-rows">
+      <rect x="8" y="52" width="222" height="40" rx="7" fill="#ede7fb"/>
+      <rect x="8" y="62" width="3" height="20" rx="1.5" fill="#6b46c1"/>
+      <text x="22" y="38">Phalaenopsis Rose</text>
+      <text x="22" y="78" class="accent">Vanda Blue</text>
+      <text x="22" y="118">Vanda Blue</text>
+      <rect x="176" y="52" width="118" height="40" rx="7" fill="#ede7fb"/>
+      <use xlink:href="#ids" x="64"/>
+      <rect x="304" y="16" width="4" height="32" rx="2" fill="#798499"/>
+    </g>
+    <g id="pair">
+      <rect width="720" height="352" fill="#f7fafc"/>
+      <use xlink:href="#header"/>
+      <use xlink:href="#profile" x="260" y="61"/>
+      <use xlink:href="#grip" x="260" y="61"/>
+      <rect x="744" y="60" width="324" height="292" fill="#f7fafc" stroke="#cbd3df"/>
+      <use xlink:href="#grip" x="1068" y="60"/>
+      <rect width="720" height="352" fill="none" stroke="#cbd3df"/>
+    </g>
+    <g id="search-pair">
+      <rect x="16" y="38" width="222" height="36" rx="7" class="field"/>
+      <use xlink:href="#search"/>
+      <rect x="760" y="38" width="286" height="36" rx="7" class="field"/>
+      <use xlink:href="#search" x="744"/>
+      <use xlink:href="#rows" y="80"/>
+      <use xlink:href="#wide-rows" x="744" y="80"/>
+    </g>
+  </defs>
+  <rect width="1120" height="1060" fill="#edf1f7"/>
+  <text x="28" y="40" class="title">Search and add</text>
+  <text x="28" y="66" class="small">M1.5 · Compare the top of a 720-wide workspace on the left with a regular sidebar on the right. Profile shown for context only.</text>
+  <g transform="translate(28 118)">
+    <text y="-15" class="section">A · Keep the name field open</text>
+    <use xlink:href="#pair"/>
+    <text class="action" x="16" y="88">Orchid name</text>
+    <rect x="16" y="98" width="104" height="36" rx="7" class="field"/>
+    <use xlink:href="#add" x="128" y="98"/>
+    <text class="action" x="760" y="88">Orchid name</text>
+    <rect x="760" y="98" width="168" height="36" rx="7" class="field"/>
+    <use xlink:href="#add" x="936" y="98"/>
+    <use xlink:href="#search-pair" y="140"/>
+  </g>
+  <g transform="translate(28 524)">
+    <text y="-15" class="section">B · Give the list two more rows until you need to add</text>
+    <use xlink:href="#pair"/>
+    <rect x="476" y="12" width="140" height="36" rx="7" class="field"/>
+    <path d="M492 30h14m-7-7v14" class="icon"/>
+    <text x="516" y="35" class="action">Add orchid</text>
+    <use xlink:href="#search-pair" y="60"/>
+    <use xlink:href="#extra" y="140"/>
+    <text x="766" y="298">Phalaenopsis Coral</text><text x="1024" y="298" class="id">#122</text>
+    <text x="766" y="338">Cymbidium Snow</text><text x="1024" y="338" class="id">#121</text>
+  </g>
+  <g transform="translate(28 930)">
+    <text class="section" y="-15">B · Name entry below the header</text>
+    <rect width="720" height="100" fill="white" stroke="#cbd3df"/>
+    <text class="action" x="20" y="32">Orchid name</text>
+    <rect x="20" y="42" width="462" height="36" rx="7" fill="#f7fafc" stroke="#1b407a" stroke-width="2"/>
+    <text x="34" y="65">Vanda Sunset</text>
+    <use xlink:href="#add" x="494" y="42"/>
+    <rect x="614" y="42" width="86" height="36" rx="7" class="field"/>
+    <text x="657" y="65" text-anchor="middle" class="action">Cancel</text>
+    <text x="744" y="-15" class="section">Either · Filtered list</text>
+    <rect x="744" width="324" height="100" fill="#f7fafc" stroke="#cbd3df"/>
+    <rect x="760" y="38" width="286" height="36" rx="7" class="field"/>
+    <use xlink:href="#search" x="744"/>
+    <text x="1046" y="28" class="id">2 matches</text>
+    <text x="798" y="61">Vanda Blue</text>
+    <path d="m1022 51 10 10m0-10-10 10" class="icon"/>
+  </g>
+</svg>

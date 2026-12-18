@@ -18,6 +18,16 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 
 [Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
 
+### Visual refinement target
+
+The collector approved the [list with a dotted divider grip](sketches/m1.5-list-edge.svg), [light and dark styling](sketches/m1.5-visual-character.svg) for the workspace and existing dialogs, and [navigation with on-demand Add, option B](sketches/m1.5-navigation.svg) ([D49–D54](../milestones/01.5-desktop-experience.md#decision-log)). These are design targets, not verified native captures. Follow the [agreed Add interactions](../milestones/01.5-desktop-experience.md#add-interaction-review) (D55–D56) rather than the older preview’s blocking entry form.
+
+[Open the full workspace study](sketches/m1.5-profile.html) offline. **A · Edit menu** is the approved profile target (D57). Keep its compact spacing, classification badge, visible History and lightweight Archive action. Open **Edit details** for the six existing field commands. B is retained for comparison only.
+
+Choose **Later · Timeline** for the approved [M1.5-06](../milestones/01.5-desktop-experience.md#m15-06-read-one-plants-history) layout (D58). History follows Notes until both columns fit. On wide windows, keep the profile visible on the left (40%) while History scrolls on the right (60%). Use a fine separator, not another draggable divider. Preserve the selected plant, reading position and focus as the layout changes.
+
+Measure the space left after the sidebar and padding, accounting for text size. At the default split and text size the sketch stacks at 720×600 and 1280×800 and uses two columns at 1600×900 and 1920×1080. Its 62 em threshold is a reference, not a fixed native window width. **Keep below notes** is a comparison control, not an app setting.
+
 ### Native foundation
 
 The collector approved the [Phase 0 layout](../milestones/01.5-desktop-experience.md#phase-0-verification) as the starting point for the remaining workflows. By default the native sidebar takes 27% of the width, bounded to 260–380 DIPs. After adjustment it remembers the preferred proportion. The visible list stays between 240 DIPs and the smaller of 520 DIPs or 44% of the workspace. A temporary limit does not reset the preference. Selecting a row shows the saved profile beside it. The details column is capped at 620 DIPs so IDs and edit actions stay aligned when values change. The existing field editors and History window remain available during the transition; the combined editor and inline timeline below are still prototype features.
@@ -50,8 +60,9 @@ The sketch shows what the collector tried. See the [review feedback](../mileston
 
 ## Collection layout
 
-- **Header:** a compact mark beside “My orchids”, with the count secondary. No banner. Use one prominent action for the current task; keep alternatives such as Cancel visually quieter.
-- **Entry:** align the name field with the start of the list. Let the field expand and the button size to its label. If space runs out, put the action below the field rather than shrinking text or clipping the verb.
+- **Header:** keep the mark beside **My orchids**. Underline the active section in purple. Keep **Archive** visible and add **Activity** between the two only when available. Put **Add orchid** and **More** on the right. Keep the current collection’s total stable during search.
+- **Search:** lead the tinted sidebar with **Search by name**. Show matches beside the label while filtering. Use a magnifier on the left and, for a nonempty query, an inline × named **Clear search** on the right. Keep the action keyboard accessible and scoped to Search.
+- **Entry:** in My orchids, **Add orchid** opens a row below the header rather than permanently taking space above Search. Align the name field with the start of the list. If space runs out, put actions below the field rather than shrinking text or clipping the verb. Keep one prominent action and quieter alternatives.
 - **Rows:** keep one scrollable list in the remaining space. In an Avalonia `Grid`, reserve a narrow leading column for the selection marker, then use `*,Auto` for a wrapping name and a trailing, aligned `#ID`. The marker stays when focus moves; the outline follows focus. Keep the ID legible even when the name spans lines or the row is selected. Use spacing or a subtle separator instead of a card per plant.
 - **Rhythm:** use device-independent pixels (DIPs). Start with 4 for tight label spacing, 8 between related controls, 12 between groups and 24 at the window edge. Preserve Fluent control padding, hit areas and focus outlines. Let content grow with text size.
 
@@ -71,7 +82,7 @@ These are **opaque reference pairs** from the Orchinest palette and its dark mar
 
 ## Type and imagery
 
-Use the platform UI font for names, fields, buttons and messages. Start with Fluent body text (about 14 DIPs), regular for content, semibold for emphasis, and a single 24–26 DIP semibold view title. Use alignment and weight, not faint text, to make IDs secondary.
+Use the platform UI font. For visual refinement (D51), start at 15 DIPs for body text, 14 for secondary text, 18 for section headings and 26 for the main plant title. Use regular weight for content and semibold for headings and emphasis. Use alignment and weight, not faint text, to make IDs secondary. Allow larger text.
 
 If branded fonts are introduced, use Playfair Display 700 for a wordmark or 600 for an occasional display title, and Inter 400/600 for UI. Don’t assume either font is installed or fetch fonts at runtime. Package licensed files locally and verify fallback glyphs and native builds.
 

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+<title>Orchideskit · Workspace review · M1.5</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #e9edf4; color: #1a202c; font: 15px/1.4 'Segoe UI', system-ui, sans-serif }
+  h1, h2, p, ul, dl, dd, fieldset { margin: 0; padding: 0 }
+  ul { list-style: none }
+  .tools, .choices, fieldset, .choice, .row, nav, .btn, dt, .plant, .search { display: flex; align-items: center }
+  .tools, .choices { flex-wrap: wrap; gap: 12px 24px }
+  .tools { background: white; padding: 14px 20px; font-size: 14px; justify-content: space-between }
+  fieldset { border: 0; gap: 3px; flex-wrap: wrap }
+  .choice { padding: 7px 10px; border-radius: 6px; cursor: pointer; gap: 6px }
+  .choice:hover { background: #edf1f7 }
+  .choice:has(:checked) { background: #ede7fb; color: #503399; font-weight: 600 }
+  .choice:has(:focus-visible), summary:focus-visible { outline: 2px solid var(--focus, #1b407a); outline-offset: 2px }
+  input { margin: 0; accent-color: #6b46c1 }
+  .caption { padding: 10px 20px; color: #46556d; font-size: 14px }
+  .only-inline, .only-later, .only-dark, .entry { display: none }
+  body:has(#inline:checked) .only-grouped, body:has(#later:checked) :is(.only-grouped, .only-now),
+  body:has(#dark:checked) .only-light, body:has(#adding:checked) .opener { display: none }
+  body:has(#inline:checked) .only-inline, body:has(#later:checked) .only-later,
+  body:has(#dark:checked) .only-dark { display: revert }
+  body:has(#inline:checked) :is(.row,.btn,dt).only-inline, body:has(#later:checked) .btn.only-later,
+  body:has(#adding:checked) .entry { display: flex }
+  .stage { overflow: auto; padding-bottom: 16px }
+  .window {
+    --paper: #fff; --canvas: #f7fafc; --ink: #1a202c; --muted: #46556d; --line: #dce1ea; --border: #808b9d;
+    --accent: #6b46c1; --on-accent: #f7fafc; --link: #5d3caf; --selected: #ede7fb; --focus: #1b407a;
+    --thumb: #798499; --grip: #68768d; --green: #086754; --mint: #e2f5ee;
+    width: 1280px; height: 800px; margin: auto; container: window / inline-size;
+    color: var(--ink); background: var(--paper); display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+    box-shadow: 0 0 0 1px #46556d40, 0 4px 12px #1a202c12;
+  }
+  body:has(#narrow:checked) .window { width: 720px; height: 600px }
+  body:has(#wide:checked) .window { width: 1600px; height: 900px }
+  body:has(#full:checked) .window { width: 1920px; height: 1080px }
+  .compare { display: none }
+  body:has(#later:checked):has(#wide:checked, #full:checked) .compare { display: flex }
+  body:has(#dark:checked) { background: #101520 }
+  body:has(#dark:checked) .caption { color: #c4cddd }
+  body:has(#dark:checked) .window {
+    --paper: #202838; --canvas: #1a202c; --ink: #f7fafc; --muted: #c4cddd; --line: #3d495b; --border: #8995aa;
+    --accent: #c084fc; --on-accent: #1a202c; --link: #d5abff; --selected: #392e56; --focus: #95cdff;
+    --thumb: #8995aa; --grip: #a8b4c9; --green: #6eebc3; --mint: #143f3c;
+  }
+  svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+  .row { gap: 12px; flex-wrap: wrap }
+  .push { margin-left: auto }
+  .btn { flex: none; gap: 8px; padding: 7px 13px; min-height: 36px; border-radius: 7px; border: 1px solid var(--border); font-size: 14px; font-weight: 600 }
+  .quiet { border-color: transparent; padding-inline: 5px }
+  .edit { color: var(--link); justify-self: end }
+  .primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent) }
+  .chip { font-size: 14px; font-weight: 600; background: var(--selected); color: var(--link); border-radius: 20px; padding: 3px 10px }
+  nav { padding: 0 20px 0 10px; gap: 20px; height: 61px; border-bottom: 1px solid var(--line) }
+  nav img { margin-right: -12px }
+  .current { height: 100%; gap: 10px; color: var(--link); font-size: 18px; font-weight: 600; box-shadow: inset 0 -3px var(--accent) }
+  .entry { grid-row: 2; border-bottom: 1px solid var(--line); padding: 12px 16px 16px; gap: 10px; align-items: end }
+  .entry p { flex: 1; max-width: 540px }
+  .entry .draft { display: block; margin-top: 6px; border: 2px solid var(--focus); border-radius: 7px; padding: 6px 12px; background: var(--canvas) }
+  main { --split: clamp(260px, 27%, 380px); position: relative; grid-row: 3; display: grid; min-height: 0; grid-template-columns: var(--split) minmax(0, 1fr) }
+  aside { background: var(--canvas); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0 }
+  .filter { padding: 16px 22px 12px 16px }
+  .field { font-weight: 600; font-size: 14px }
+  .search { height: 36px; margin-top: 6px; border: 1px solid var(--border); background: var(--paper); padding: 0 10px; border-radius: 7px; color: var(--muted) }
+  .list { margin: 0 30px 0 8px; overflow: hidden }
+  .plant { min-height: 40px; padding: 9px 14px; line-height: 20px; gap: 10px; justify-content: space-between }
+  .id { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums }
+  .selected { color: var(--link); background: var(--selected); border-radius: 7px; font-weight: 600; position: relative }
+  .selected .id { color: inherit }
+  .selected::before { content: ''; position: absolute; left: 0; width: 3px; height: 20px; border-radius: 2px; background: var(--accent) }
+  .thumb { position: absolute; top: 98px; left: calc(var(--split) - 21px); width: 4px; height: 44px; border-radius: 2px; background: var(--thumb) }
+  .grip { position: absolute; top: 50%; left: var(--split); transform: translate(-50%, -50%); background: var(--canvas); width: 10px; height: 24px; fill: var(--grip); stroke: none }
+  aside .select { justify-content: center; margin: 12px 20px 14px 16px; background: var(--paper) }
+  article { overflow: auto; padding: 32px 40px; scrollbar-color: var(--thumb) transparent; scrollbar-width: thin }
+  .profile, .history { max-width: 740px }
+  /* Match the original workspace study: measure room after the list and padding. */
+  body:has(#later:checked):not(:has(#below:checked)) article { container: reading / inline-size }
+  h1 { font-size: 26px; font-weight: 600; letter-spacing: -.025em }
+  h2 { font-size: 18px; font-weight: 600 }
+  .identity .id { font-size: 16px }
+  dl { display: grid; grid-template-columns: 184px 1fr auto; align-items: center; gap: 12px 18px; margin: 26px 0 22px }
+  dt { grid-column: 1; gap: 12px; color: var(--muted) }
+  dt, dd { min-height: 24px }
+  .actions { gap: 16px }
+  .actions .quiet { color: var(--muted) }
+  .block { margin-top: 24px; padding-top: 21px; border-top: 1px solid var(--line) }
+  .note { margin-top: 10px }
+  details { position: relative }
+  summary { list-style: none; cursor: pointer }
+  summary::-webkit-details-marker { display: none }
+  details[open] summary, summary:hover { background: var(--selected) }
+  details ul { position: absolute; z-index: 1; top: calc(100% + 5px); width: 240px; padding: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 5px 16px #0f172a24 }
+  details li { padding: 6px 12px }
+  .timeline li { display: flex; gap: 14px; margin-top: 20px; position: relative }
+  .timeline li:not(:last-child)::after { content: ''; position: absolute; top: 40px; bottom: -16px; left: 18px; border-left: 1px solid var(--line) }
+  .symbol { width: 36px; height: 36px; border-radius: 50%; background: var(--selected); color: var(--link); flex: none; display: grid; place-items: center }
+  .pot { background: var(--mint); color: var(--green) }
+  time { color: var(--muted); font-size: 14px; margin-left: 12px }
+  .timeline p { margin-top: 5px }
+  @container reading (min-width: 62em) {
+    .reading { display: grid; grid-template-columns: 2fr 3fr; gap: 32px; max-width: 1460px }
+    .profile { position: sticky; top: 0; align-self: start }
+    .history { max-width: none; margin: 0; padding: 0 0 0 32px; border: 0; border-left: 1px solid var(--line) }
+  }
+  @container window (width < 900px) {
+    nav { gap: 14px; padding-right: 14px }
+    nav img { margin-right: -6px }
+    nav .btn { padding-inline: 7px; gap: 6px }
+    article { padding: 22px 24px }
+    .row { gap: 9px }
+    .identity { gap: 8px }
+    dl { grid-template-columns: auto 1fr auto; gap: 8px 12px; margin: 18px 0 16px }
+    dt { gap: 8px; font-size: 14px }
+    .block { margin-top: 18px; padding-top: 16px }
+    .btn { padding-inline: 9px }
+    .quiet { padding-inline: 2px }
+  }
+</style>
+<div class="tools">
+  <strong>Workspace review</strong>
+  <div class="choices">
+    <fieldset aria-label="Profile layout">
+      <label class="choice"><input type="radio" name="profile" checked>A · Edit menu</label>
+      <label class="choice"><input type="radio" name="profile" id="inline">B · Inline edits</label>
+      <label class="choice"><input type="radio" name="profile" id="later">Later · Timeline</label>
+    </fieldset>
+    <fieldset aria-label="Window size">
+      <label class="choice"><input type="radio" name="size" id="narrow">720×600</label>
+      <label class="choice"><input type="radio" name="size" id="regular" checked>1280×800</label>
+      <label class="choice"><input type="radio" name="size" id="wide">1600×900</label>
+      <label class="choice"><input type="radio" name="size" id="full">1920×1080</label>
+    </fieldset>
+    <label class="choice compare"><input type="checkbox" id="below">Keep below notes</label>
+    <label class="choice"><input type="checkbox" id="dark">Dark</label>
+    <label class="choice"><input type="checkbox" id="adding">Show Add row</label>
+  </div>
+</div>
+<p class="caption">Static study with fictional data. <span class="only-grouped">Open <b>Edit details</b> to see the existing editors.</span><span class="only-inline">Compare the field actions with the menu in A.</span><span class="only-later">Future M1.5 layout. Try 1600×900 or 1920×1080 to compare History on the right with History below Notes.</span> No app commands or saves.</p>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="chevron" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+  <symbol id="plus" viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></symbol>
+  <symbol id="archive" viewBox="0 0 20 20"><path d="M2 3h16v4H2ZM4 7v10h12V7M8 10h4"/></symbol>
+  <symbol id="pencil" viewBox="0 0 20 20"><path d="m2 18 1-5L14 2l4 4L7 17Zm9-13 4 4"/></symbol>
+  <symbol id="leaf" viewBox="0 0 20 20"><path d="M10 18v-6Q2 12 2 4q8 0 8 8 0-9 8-10 0 9-8 10"/></symbol>
+  <symbol id="flower" viewBox="0 0 20 20"><path d="M7 6a3 3 0 1 1 6 0 3.2 3.2 0 1 1 2 6 3.1 3.1 0 1 1-5 3 3.1 3.1 0 1 1-5-3 3.2 3.2 0 1 1 2-6Z"/><circle cx="10" cy="10" r="2"/></symbol>
+</svg>
+<div class="stage">
+<div class="window">
+  <nav aria-label="Collection header sample">
+    <img class="only-light" width="40" height="40" src="../orchinest-on-light.svg" alt="">
+    <img class="only-dark" width="40" height="40" src="../orchinest-on-dark.svg" alt="">
+    <span class="row current">My orchids <span class="chip">128</span></span>
+    <span class="btn quiet only-later"><svg viewBox="0 0 20 20"><path d="M1 10h5l3-7 4 14 2-7h4"/></svg>Activity</span>
+    <span class="btn quiet"><svg><use href="#archive"/></svg>Archive</span>
+    <span class="push"></span>
+    <span class="btn opener"><svg><use href="#plus"/></svg>Add orchid</span>
+    <span class="btn quiet">More<svg><use href="#chevron"/></svg></span>
+  </nav>
+  <div class="entry"><p><span class="field">Orchid name</span><span class="draft">Vanda Sunset</span></p><span class="btn primary">Add orchid</span><span class="btn">Cancel</span></div>
+  <main>
+    <aside>
+      <div class="filter"><div class="field">Search by name</div><div class="search"><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="6.5"/><path d="m13 13 5 5"/></svg></div></div>
+      <ul class="list">
+        <li class="plant">Phalaenopsis Alba <span class="id">#128</span></li>
+        <li class="plant">Vanda Sunset <span class="id">#127</span></li>
+        <li class="plant">Paphiopedilum Maudiae <span class="id">#126</span></li>
+        <li class="plant">Phalaenopsis Rose <span class="id">#125</span></li>
+        <li class="plant selected">Vanda Blue <span class="id">#124</span></li>
+        <li class="plant">Vanda Blue <span class="id">#123</span></li>
+        <li class="plant">Phalaenopsis Coral <span class="id">#122</span></li>
+        <li class="plant">Cymbidium Snow <span class="id">#121</span></li>
+        <li class="plant">Vanda tricolor <span class="id">#120</span></li>
+        <li class="plant">Cattleya José María ‘Étoile de la Méditerranée’ <span class="id">#119</span></li>
+        <li class="plant">Miltonia <span class="id">#118</span></li>
+        <li class="plant">Dendrobium Nobile <span class="id">#117</span></li>
+        <li class="plant">Cymbidium Amber <span class="id">#116</span></li>
+        <li class="plant">Dendrobium Amber <span class="id">#115</span></li>
+        <li class="plant">Laelia Amber <span class="id">#114</span></li>
+        <li class="plant">Miltonia Amber <span class="id">#113</span></li>
+        <li class="plant">Oncidium Amber <span class="id">#112</span></li>
+        <li class="plant">Paphiopedilum Amber <span class="id">#111</span></li>
+        <li class="plant">Phalaenopsis Amber <span class="id">#110</span></li>
+        <li class="plant">Zygopetalum Amber <span class="id">#109</span></li>
+        <li class="plant">Brassia Amber <span class="id">#108</span></li>
+        <li class="plant">Cattleya Amber <span class="id">#107</span></li>
+        <li class="plant">Vanda Amber <span class="id">#106</span></li>
+        <li class="plant">Miltonia Rose <span class="id">#105</span></li>
+      </ul>
+      <span class="thumb"></span>
+      <svg class="grip" viewBox="0 0 10 24"><circle cx="3" cy="7" r="1.4"/><circle cx="7" cy="7" r="1.4"/><circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="3" cy="17" r="1.4"/><circle cx="7" cy="17" r="1.4"/></svg>
+      <span class="btn select only-later">Select orchids</span>
+    </aside>
+    <article><div class="reading">
+      <div class="profile">
+        <div class="row identity">
+          <h1>Vanda Blue</h1><span class="id">#124</span>
+          <span class="chip only-grouped">Hybrid</span><span class="chip only-later">Hybrid</span>
+          <span class="btn push only-now"><svg viewBox="0 0 20 20"><path d="M2 3v5h5m-5 0a8 8 0 1 1 1 7m7-10v6l4 2"/></svg>History</span>
+        </div>
+        <dl>
+          <dt class="only-inline"><svg><use href="#leaf"/></svg>Classification</dt><dd class="only-inline">Hybrid</dd><dd class="btn edit quiet only-inline"><svg><use href="#pencil"/></svg>Classify</dd>
+          <dt><svg viewBox="0 0 20 20"><path d="m1 7 3-5h12l3 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm2 3v8h14v-8m-9 8v-5h4v5"/></svg>Bought from</dt><dd>Orchid Garden</dd><dd class="btn edit quiet only-inline"><svg><use href="#pencil"/></svg>Edit seller</dd>
+          <dt><svg viewBox="0 0 20 20"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M6 2v4m8-4v4M2 9h16"/></svg>Acquisition date</dt><dd>18 March 2024</dd><dd class="btn edit quiet only-inline"><svg><use href="#pencil"/></svg>Edit date</dd>
+          <dt><svg viewBox="0 0 20 20"><path d="M2 3v7l8 8 8-8-8-8H3Z"/><circle cx="6" cy="6" r="1"/></svg>Purchase price</dt><dd>€35.00</dd><dd class="btn edit quiet only-inline"><svg><use href="#pencil"/></svg>Edit price</dd>
+        </dl>
+        <div class="row actions">
+          <details class="only-grouped">
+            <summary class="btn"><svg><use href="#pencil"/></svg>Edit details<svg><use href="#chevron"/></svg></summary>
+            <ul><li>Rename</li><li>Classify</li><li>Edit seller</li><li>Edit acquisition date</li><li>Edit price</li><li>Edit notes</li></ul>
+          </details>
+          <span class="btn only-inline"><svg><use href="#pencil"/></svg>Rename</span>
+          <span class="btn only-later"><svg><use href="#pencil"/></svg>Edit profile</span>
+          <span class="btn quiet"><svg><use href="#archive"/></svg>Archive orchid</span>
+        </div>
+        <section class="block">
+          <div class="row"><h2>Notes</h2><span class="btn quiet edit push only-inline"><svg><use href="#pencil"/></svg>Edit notes</span></div>
+          <p class="note">Small chip in the blue pot.</p>
+        </section>
+      </div>
+      <section class="only-later block history">
+        <div class="row"><h2>History</h2><span class="btn primary push"><svg><use href="#plus"/></svg>Add event</span></div>
+        <ul class="timeline">
+            <li><span class="symbol"><svg><use href="#flower"/></svg></span><div><b>Bloom</b><time>12 May 2026</time><p>First three flowers open. A stronger spike than last spring.</p></div></li>
+            <li><span class="symbol pot"><svg><use href="#leaf"/></svg></span><div><b>Repotting</b><time>8 February 2026</time><p>Fresh bark in the same blue pot.</p></div></li>
+            <li><span class="symbol"><svg><use href="#flower"/></svg></span><div><b>Bloom</b><time>21 May 2025</time><p>First bloom at home. Two flowers.</p></div></li>
+        </ul>
+      </section>
+    </div></article>
+  </main>
+</div>
+</div>
+</html>
