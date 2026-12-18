@@ -5,6 +5,7 @@
         Title="Orchideskit" Width="1280" Height="800" MinWidth="720" MinHeight="600"
         Opened="LoadCollection">
   <Window.Resources>
+    <StreamGeometry x:Key="AddIcon">M3 10H17 M10 3V17</StreamGeometry>
     <StreamGeometry x:Key="EditIcon">M2 18L3 13 14 2 18 6 7 17Z M11 5L15 9</StreamGeometry>
     <StreamGeometry x:Key="ArchiveIcon">M2 3H18V7H2Z M4 7V17H16V7 M8 10H12</StreamGeometry>
     <StreamGeometry x:Key="HistoryIcon">M2 3V8H7 M2 8A8 8 0 1 1 3 15 M10 5V11L14 13</StreamGeometry>
@@ -45,7 +46,7 @@
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
   </Window.Styles>
-  <Grid x:Name="Workspace" RowDefinitions="Auto,*">
+  <Grid x:Name="Workspace" RowDefinitions="Auto,Auto,*">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="27*" MinWidth="260" MaxWidth="380" />
       <ColumnDefinition Width="73*" />
@@ -58,6 +59,7 @@
           <ColumnDefinition Width="Auto" MinWidth="160" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
         <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
@@ -87,7 +89,10 @@
         <Button Grid.Column="2" Margin="12,0,0,0" Classes="navigation" Content="Archive" AutomationProperties.Name="View archive"
                 ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource ArchiveIcon}" IsVisible="{Binding !#ShowMyOrchids.IsVisible}"
                 Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-        <DropDownButton Grid.Column="3" Classes="navigation" x:Name="MoreAction" Content="More" HorizontalAlignment="Right"
+        <Button Grid.Column="3" x:Name="OpenAddAction" Content="Add orchid" HorizontalAlignment="Right"
+                ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
+                Click="OpenAdd" IsEnabled="{Binding #Entry.IsEnabled}" />
+        <DropDownButton Grid.Column="4" Classes="navigation" x:Name="MoreAction" Content="More" HorizontalAlignment="Right"
                         AutomationProperties.HelpText="{Binding #Message.Text}">
           <DropDownButton.IsEnabled>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -107,18 +112,29 @@
       </Grid>
     </Border>
 
-    <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12">
-      <StackPanel Spacing="12" Margin="8,0,4,0">
-        <StackPanel x:Name="Entry" Spacing="4" IsEnabled="False">
-          <TextBlock x:Name="NameLabel" Text="Orchid name" Classes="fieldLabel" />
-          <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Stretch">
-            <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
-                     AutomationProperties.HelpText="{Binding #Message.Text}"
-                     Flex.Basis="112" Flex.Grow="1" MinHeight="36" VerticalContentAlignment="Center" />
+    <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="Entry" IsEnabled="False" IsVisible="False"
+            Padding="16,12,16,16" BorderThickness="0,0,0,1" Background="{DynamicResource ProfileSurfaceBrush}"
+            BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MaxWidth="760" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="NameLabel" Text="Orchid name" Classes="fieldLabel" />
+        <FlexPanel Grid.Row="1" Wrap="Wrap" ColumnSpacing="12" RowSpacing="8" AlignItems="Stretch">
+          <TextBox x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
+                   AutomationProperties.HelpText="{Binding #Message.Text}"
+                   Flex.Basis="380" Flex.Grow="1" VerticalContentAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
                     VerticalAlignment="Stretch" />
-          </FlexPanel>
-        </StackPanel>
+            <Button Content="Cancel" Click="CancelAdd" VerticalAlignment="Stretch" />
+          </StackPanel>
+        </FlexPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12">
+      <StackPanel Spacing="12" Margin="8,0,4,0">
         <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                    Foreground="{DynamicResource SecondaryTextBrush}"
                    IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -227,7 +243,7 @@
     </Grid>
 
     <!-- Center the drag target on the split, clear of the list's scrollbar. -->
-    <Thumb Grid.Row="1" x:Name="Divider" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right" ZIndex="1" Focusable="True"
+    <Thumb Grid.Row="2" x:Name="Divider" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right" ZIndex="1" Focusable="True"
            Cursor="SizeWestEast" DragDelta="DragDivider" KeyDown="OnDividerKeyDown"
            AutomationProperties.Name="Resize orchid list" ToolTip.Tip="Resize orchid list"
            AutomationProperties.LiveSetting="Polite">
@@ -248,7 +264,7 @@
         </ControlTemplate>
       </Thumb.Template>
     </Thumb>
-    <Border Grid.Row="1" Grid.Column="1" Padding="25,20,12,12" Background="{DynamicResource ProfileSurfaceBrush}">
+    <Border Grid.Row="2" Grid.Column="1" Padding="25,20,12,12" Background="{DynamicResource ProfileSurfaceBrush}">
       <Grid RowDefinitions="Auto,*">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" MaxWidth="620" />

@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private string? _damagedPath;
     private readonly List<Orchid> _orchids = [];
     private bool _showArchive;
+    private bool _addOpen;
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
 
@@ -162,7 +163,7 @@ public partial class MainWindow : Window
         {
             Workspace.IsEnabled = true;
             if (Entry.IsEnabled)
-                NameInput.Focus();
+                (Entry.IsVisible ? NameInput : SearchInput).Focus();
             else if (_damagedPath is not null)
                 MoreAction.Focus(NavigationMethod.Tab);
         }
@@ -178,7 +179,9 @@ public partial class MainWindow : Window
             RefreshResults();
             BackupAction.IsEnabled = true;
 
-            Message.Text = _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
+            _addOpen = _orchids.Count == 0;
+            UpdateAddVisibility();
+            Message.Text = FirstOrchidHint;
             Entry.IsEnabled = true;
         }
         catch (DbException ex) when (OrchidStore.IsCorruption(ex))
@@ -322,8 +325,8 @@ public partial class MainWindow : Window
         CollectionTitle.Text = _showArchive ? "Archive" : "My orchids";
         Grid.SetColumn(CurrentSection, _showArchive ? 2 : 1);
         ShowMyOrchids.IsVisible = _showArchive;
-        Entry.IsVisible = !_showArchive;
-        Message.Text = !_showArchive && _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
+        UpdateAddVisibility();
+        Message.Text = FirstOrchidHint;
         SearchInput.Clear();
         RefreshResults();
         SearchInput.Focus();
@@ -625,6 +628,31 @@ public partial class MainWindow : Window
         }
         if (!Back.IsVisible)
             FocusResult();
+    }
+
+    private string? FirstOrchidHint =>
+        !_showArchive && _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
+
+    private void UpdateAddVisibility()
+    {
+        Entry.IsVisible = !_showArchive && _addOpen;
+        OpenAddAction.IsVisible = !_showArchive && !_addOpen;
+    }
+
+    private void OpenAdd(object? sender, RoutedEventArgs e)
+    {
+        _addOpen = true;
+        UpdateAddVisibility();
+        NameInput.Focus();
+    }
+
+    private void CancelAdd(object? sender, RoutedEventArgs e)
+    {
+        NameInput.Clear();
+        Message.Text = FirstOrchidHint;
+        _addOpen = false;
+        UpdateAddVisibility();
+        OpenAddAction.Focus(NavigationMethod.Tab);
     }
 
     private async void AddOrchid(object? sender, RoutedEventArgs e)

@@ -418,7 +418,7 @@ public sealed partial class CollectionWindowTests
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
             await WaitForFeedback(window, window.Show);
-            var name = window.FindControl<TextBox>("NameInput")!;
+            var name = OpenAdd(window);
             window.KeyTextInput("Old draft");
             var search = window.FindControl<TextBox>("SearchInput")!;
             search.Focus();
@@ -613,7 +613,7 @@ public sealed partial class CollectionWindowTests
         InCollectionWindow(window =>
         {
             window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Add orchid");
+            var button = VisibleButton(window, "Add orchid");
             var face = Assert.IsType<ContentPresenter>(button.Presenter);
 
             Assert.Equal(Color.Parse(accent), ColorOf(face.Background));
@@ -621,6 +621,85 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(Color.Parse(canvas), ColorOf(window.Background));
             Assert.Equal(Color.Parse(ink), ColorOf(window.Foreground));
         });
+
+    [Fact]
+    public Task EmptyCollectionStartsInOrchidName() => InCollectionWindow(window =>
+    {
+        var name = window.FindControl<TextBox>("NameInput")!;
+        Assert.True(name.IsEffectivelyVisible && name.IsFocused);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ExistingCollectionStartsInSearchEvenWithOnlyArchivedPlants(bool archived) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = store.Add("Vanda");
+            if (archived)
+                store.Archive(plant.Id, "Sold", null, "");
+
+            await WaitForFeedback(window, window.Show);
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            var name = window.FindControl<TextBox>("NameInput")!;
+            Assert.True(search.IsFocused);
+            Assert.False(name.IsEffectivelyVisible);
+            window.KeyTextInput("missing");
+            window.UpdateLayout();
+            Assert.True(window.FindControl<TextBlock>("SearchMessage")!.IsEffectivelyVisible);
+            Assert.False(name.IsEffectivelyVisible);
+            Click(window, VisibleButton(window, "Add orchid"));
+            Assert.True(name.IsEffectivelyVisible && name.IsFocused);
+            Assert.Equal("missing", search.Text);
+        });
+
+    [Theory]
+    [InlineData(720)]
+    [InlineData(1280)]
+    public Task HeaderAddOpensOneRowAndCancelReturnsToTheSameSearch(int width) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.Width = width;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.KeyTextInput("van");
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var saved = new OrchidStore(path).List();
+            list.SelectedIndex = 0;
+            var selected = list.SelectedItem;
+            var header = VisibleButton(window, "Add orchid");
+            var more = VisibleButton(window, "More");
+            Assert.True(header.TranslatePoint(new Point(header.Bounds.Width, 0), more)!.Value.X < 0);
+            header.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+
+            var name = window.FindControl<TextBox>("NameInput")!;
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            var add = VisibleButton(window, "Add orchid");
+            Assert.NotSame(header, add);
+            Assert.True(name.IsFocused);
+            Assert.Equal("van", search.Text);
+            Assert.True(more.TranslatePoint(new Point(0, more.Bounds.Height), name)!.Value.Y < 0);
+            Assert.True(name.TranslatePoint(new Point(0, name.Bounds.Height), search)!.Value.Y < 0);
+            Assert.True(name.Bounds.Width > list.Bounds.Width);
+            Assert.True(name.TranslatePoint(new Point(name.Bounds.Width, 0), add)!.Value.X < 0);
+            window.KeyTextInput("Not saved");
+            Press(window, PhysicalKey.Tab);
+            Assert.True(add.IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Cancel").IsFocused);
+            Press(window, PhysicalKey.Space);
+
+            Assert.False(name.IsEffectivelyVisible);
+            Assert.Same(header, VisibleButton(window, "Add orchid"));
+            Assert.True(header.IsFocused);
+            Assert.Equal("van", search.Text);
+            Assert.Same(selected, list.SelectedItem);
+            Assert.Equal(saved, new OrchidStore(path).List());
+            Assert.True(string.IsNullOrEmpty(OpenAdd(window).Text));
+        }, "Vanda", "Miltonia");
 
     [Fact]
     public Task OrchidNameStaysLabelledWhileTyping() => InCollectionWindow(window =>
@@ -651,14 +730,15 @@ public sealed partial class CollectionWindowTests
     public Task AddActionMovesBelowNameWhenLargeTextNeedsMoreRoom() => InCollectionWindow(window =>
     {
         var input = window.FindControl<TextBox>("NameInput")!;
-        var add = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Add orchid");
-        window.Width = window.MinWidth;
-        window.Height = window.MinHeight;
+        var add = VisibleButton(window, "Add orchid");
+        var workspace = window.FindControl<Grid>("Workspace")!;
+        workspace.Width = window.MinWidth;
+        workspace.Height = window.MinHeight;
         input.FontSize = add.FontSize = 28;
         window.UpdateLayout();
 
-        Assert.True(add.Bounds.Top >= input.Bounds.Bottom);
-        Assert.True(add.Bounds.Right <= input.Bounds.Right);
+        Assert.True(add.TranslatePoint(default, input)!.Value.Y >= input.Bounds.Height);
+        Assert.True(add.TranslatePoint(new Point(add.Bounds.Width, 0), input)!.Value.X <= input.Bounds.Width);
     });
 
     [Fact]
@@ -721,7 +801,7 @@ public sealed partial class CollectionWindowTests
         Assert.True(face.BorderThickness.Left > 0);
         var outline = face.BorderBrush;
 
-        window.FindControl<TextBox>("NameInput")!.Focus();
+        OpenAdd(window);
         Assert.True(row.IsSelected);
         Assert.NotEqual(outline, face.BorderBrush);
     }, "Vanda", "Vanda");
@@ -863,9 +943,11 @@ public sealed partial class CollectionWindowTests
     [Fact]
     public Task EnterInSearchDoesNotSubmitTheAddDraft() => InCollectionWindow(window =>
     {
-        var name = window.FindControl<TextBox>("NameInput")!;
+        var name = OpenAdd(window);
         name.Text = "Draft";
         Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(VisibleButton(window, "Cancel").IsFocused);
         Press(window, PhysicalKey.Tab);
         var search = window.FindControl<TextBox>("SearchInput")!;
         Assert.True(search.IsFocused);
@@ -879,7 +961,7 @@ public sealed partial class CollectionWindowTests
     [Fact]
     public Task EscapeInSearchClearsOnlyTheFilter() => InCollectionWindow(window =>
     {
-        var name = window.FindControl<TextBox>("NameInput")!;
+        var name = OpenAdd(window);
         var search = window.FindControl<TextBox>("SearchInput")!;
         var list = window.FindControl<ListBox>("OrchidList")!;
         var plants = list.Items.Cast<Orchid>().ToArray();
@@ -952,7 +1034,7 @@ public sealed partial class CollectionWindowTests
         var saved = new OrchidStore(path).List();
         var search = window.FindControl<TextBox>("SearchInput")!;
         search.Text = "mil";
-        var input = window.FindControl<TextBox>("NameInput")!;
+        var input = OpenAdd(window);
         input.Text = "   ";
         await WaitForFeedback(window, () => Press(window, PhysicalKey.Enter));
 
@@ -979,7 +1061,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
             Assert.True(list.ContainerFromIndex(0)!.TranslatePoint(default, list)!.Value.Y < 0);
 
-            var input = window.FindControl<TextBox>("NameInput")!;
+            var input = OpenAdd(window);
             input.Text = "Vanda Blue";
             await WaitForAdd(input, () => Click(window, VisibleButton(window, "Add orchid")));
             window.UpdateLayout();
@@ -1004,7 +1086,7 @@ public sealed partial class CollectionWindowTests
             await WaitForFeedback(window, window.Show);
             var search = window.FindControl<TextBox>("SearchInput")!;
             search.Text = "van";
-            var input = window.FindControl<TextBox>("NameInput")!;
+            var input = OpenAdd(window);
             input.Text = name;
             await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
 
@@ -1159,7 +1241,7 @@ public sealed partial class CollectionWindowTests
     {
         var workspace = window.FindControl<Grid>("Workspace")!;
         var list = window.FindControl<ListBox>("OrchidList")!;
-        var input = window.FindControl<TextBox>("NameInput")!;
+        var input = OpenAdd(window);
         input.Text = "Draft";
         Click(window, list.ContainerFromIndex(0)!);
         var initial = list.Bounds.Width;
@@ -1362,7 +1444,7 @@ public sealed partial class CollectionWindowTests
     [Fact]
     public Task ResizingKeepsTheFocusedSearchResultInView() => InCollectionWindow(window =>
     {
-        var name = window.FindControl<TextBox>("NameInput")!;
+        var name = OpenAdd(window);
         var search = window.FindControl<TextBox>("SearchInput")!;
         var list = window.FindControl<ListBox>("OrchidList")!;
         name.Text = "Draft";
@@ -1520,7 +1602,7 @@ public sealed partial class CollectionWindowTests
     public Task EnterOnRowOpensThatPlantsProfileInsteadOfAdding(int index) => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
-        var input = window.FindControl<TextBox>("NameInput")!;
+        var input = OpenAdd(window);
         input.Text = "Unsaved";
         list.SelectedIndex = index;
         var plant = Assert.IsType<Orchid>(list.SelectedItem);
@@ -3523,6 +3605,15 @@ public sealed partial class CollectionWindowTests
     private static IEnumerable<Button> VisibleClearButtons(Window window) =>
         window.GetVisualDescendants().OfType<Button>()
             .Where(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == "Clear search");
+
+    private static TextBox OpenAdd(MainWindow window)
+    {
+        window.UpdateLayout();
+        Click(window, VisibleButton(window, "Add orchid"));
+        var name = window.FindControl<TextBox>("NameInput")!;
+        Assert.True(name.IsFocused);
+        return name;
+    }
 
     private static Button VisibleButton(Window window, string label) =>
         Assert.Single(window.GetVisualDescendants().OfType<Button>(),
