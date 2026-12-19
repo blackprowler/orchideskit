@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Back to the previous orchid · Orchideskit</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.4 'Segoe UI', system-ui, sans-serif; color: #1a202c; background: #e9edf4 }
+  h1, h2, p, dl, dd, ul, fieldset { margin: 0; padding: 0 }
+  ul { list-style: none }
+  button { padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer }
+  :focus-visible { outline: 2px solid var(--focus, #1b407a); outline-offset: 2px }
+  .bar, .row, fieldset, label, .action, .section, .plant, dt, .event, .destination { display: flex; align-items: center }
+  .bar, fieldset { flex-wrap: wrap }
+  .bar { gap: 8px 18px; padding: 10px 18px; font-size: 14px; background: #fff; border-bottom: 1px solid #dce1ea; justify-content: center }
+  fieldset { gap: 4px; border: 0 }
+  label { cursor: pointer; gap: 6px }
+  input { margin: 0; accent-color: #6b46c1 }
+  fieldset label, .reset { border-radius: 6px; padding: 7px 10px }
+  fieldset label:hover, .reset:hover { background: #f1edfb }
+  fieldset label:has(:checked) { background: #ede7fb; color: #503399; font-weight: 600 }
+  .reset { color: #5d3caf; font-weight: 600 }
+  .hint { padding: 10px 16px; text-align: center; font-size: 14px; color: #46556d }
+  .stage { overflow: auto; padding: 2px 0 12px }
+  .window {
+    --paper: #fff; --canvas: #f7fafc; --ink: #1a202c; --muted: #46556d; --line: #dce1ea; --border: #808b9d;
+    --accent: #6b46c1; --link: #5d3caf; --tint: #ede7fb; --focus: #1b407a; --thumb: #798499; --mint: #e2f5ee; --green: #086754;
+    --pad: 40px; --top: 32px; --space: 24px; --small: .9333em; --leaf: #10b981; --center: #fbbf24;
+    width: 720px; height: 600px; margin: auto; container: window / inline-size;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--paper); color: var(--ink);
+    box-shadow: 0 0 0 1px #46556d40, 0 4px 12px #1a202c12;
+  }
+  body:has(#full:checked) .window { width: 1280px; height: 800px }
+  body:has(#large:checked) .window { font-size: 18px }
+  body:has(#dark:checked) { background: #111722 }
+  body:has(#dark:checked) .hint { color: #c4cddd }
+  body:has(#dark:checked) .window {
+    --paper: #202838; --canvas: #1a202c; --ink: #f7fafc; --muted: #c4cddd; --line: #3d495b; --border: #8995aa;
+    --accent: #c084fc; --link: #d5abff; --tint: #392e56; --focus: #95cdff; --thumb: #8995aa; --mint: #143f3c; --green: #6eebc3; --leaf: #34d399; --center: #fcd34d;
+  }
+  svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  .row { gap: 10px }
+  .push { margin-left: auto }
+  .action { width: fit-content; max-width: 100%; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 7px; font-size: var(--small); font-weight: 600 }
+  .quiet { padding-inline: 5px; border-color: transparent; color: var(--link) }
+  .chip { font-size: var(--small); font-weight: 600; padding: 3px 10px; border-radius: 20px; color: var(--link); background: var(--tint) }
+  header { gap: 12px; padding: 0 16px 0 10px; min-height: 61px; border-bottom: 1px solid var(--line); flex-wrap: wrap }
+  .mark { width: 40px; height: 40px; stroke: none; margin-right: -6px }
+  .side-petals { fill: url(#side); opacity: .75 }
+  .top-petal { fill: url(#top); opacity: .75 }
+  body:has(#dark:checked) .side-petals { fill: url(#side-dark); opacity: .85 }
+  body:has(#dark:checked) .top-petal { fill: url(#top-dark); opacity: .85 }
+  .section { gap: 7px; font-weight: 600; font-size: 1.2em; padding-inline: 6px; min-height: 60px }
+  .section.active { color: var(--link); box-shadow: inset 0 -3px var(--accent) }
+  .section .chip { font-size: .778em }
+  .collection { gap: 8px }
+  .collection .quiet { color: var(--ink) }
+  main { display: grid; grid-template-columns: clamp(260px, 27%, 380px) minmax(0,1fr); grid-template-rows: minmax(0, 1fr) }
+  aside { background: var(--canvas); border-right: 1px solid var(--line); position: relative; display: flex; flex-direction: column; min-height: 0 }
+  .search { margin: 0 10px 0 8px; padding: 16px 6px 12px 8px; border-bottom: 1px solid var(--line); font-size: var(--small); font-weight: 600 }
+  .field { margin-top: 5px; border: 1px solid var(--border); padding-inline: 8px; height: 36px; border-radius: 7px; color: var(--muted) }
+  .plants { overflow: hidden; padding: 6px 28px 0 8px }
+  .plant { width: 100%; min-height: 40px; gap: 8px; padding: 8px 12px 8px 14px; justify-content: space-between; border-radius: 7px; position: relative }
+  .id { color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; white-space: nowrap }
+  .plant[aria-current] { background: var(--tint); color: var(--link); font-weight: 600 }
+  .plant[aria-current]::before { content: ''; width: 3px; height: 20px; position: absolute; left: 0; background: var(--accent); border-radius: 4px }
+  .plant[aria-current] .id { color: inherit }
+  .thumb { position: absolute; right: 15px; top: 38%; height: 42px; width: 4px; border-radius: 3px; background: var(--thumb) }
+  .grip { position: absolute; height: 24px; width: 10px; top: 50%; right: -5px; background: var(--canvas) radial-gradient(circle, var(--muted) 1.3px, transparent 1.6px) center / 5px 6px }
+  article { min-width: 0; display: flex; flex-direction: column; padding: var(--top) 0 0 var(--pad); container-type: inline-size }
+  .heading, .content { width: min(740px, 100cqw - var(--pad)) }
+  .heading { display: flex; align-items: flex-start; gap: 8px; flex: none; margin-bottom: 10px }
+  .identity { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px }
+  h1 { font-weight: 600; font-size: 1.7333em; line-height: 1.35; display: flex; gap: 10px; align-items: center; padding-inline: 4px; min-width: 0; outline: none }
+  #name { overflow-wrap: anywhere }
+  h1 .id { font-size: 16px; font-weight: 400 }
+  .from-link h1, h1:focus { outline: none; box-shadow: inset 2px 0 var(--focus) }
+  .commands { display: flex; gap: 8px; align-items: center }
+  .details { min-height: 0; overflow: auto; scrollbar-color: var(--thumb) transparent; scrollbar-width: thin; scrollbar-gutter: stable; padding-bottom: 20px; margin-left: -4px; padding-left: 4px }
+  .details:focus-visible { outline-offset: -2px }
+  dl { display: grid; grid-template-columns: min(39%,184px) 1fr; gap: 12px 18px; align-items: center; margin: 16px 0 22px; color: var(--muted) }
+  dt { gap: 8px; min-height: 24px }
+  .actions { flex-wrap: wrap; gap: 8px 16px }
+  .division { margin-top: 16px; font-weight: 600 }
+  #relative { margin-top: 4px }
+  section { border-top: 1px solid var(--line); margin-top: var(--space); padding-top: calc(var(--space) - 3px) }
+  h2 { font-size: 1.2em; font-weight: 600 }
+  .notes p { margin-top: 8px }
+  .event { gap: 14px; align-items: flex-start; margin-top: 18px }
+  time { font-size: var(--small); color: var(--muted); margin-left: 10px }
+  .event p { margin-top: 4px }
+  .event svg { background: var(--tint); color: var(--link); padding: 8px; width: 36px; height: 36px; border-radius: 50% }
+  .event .leaf { background: var(--mint); color: var(--green) }
+  body:has(#timeline:checked) .now, body:not(:has(#timeline:checked)) .later, .slot:not(:has(#back)) { display: none }
+  /* A single control moves between the five samples. Keep its place when there's no previous orchid. */
+  #back { color: var(--link); white-space: nowrap }
+  #back:disabled { visibility: hidden }
+  .window button:enabled:hover { background: var(--tint); border-color: var(--link) }
+  #above { margin: -14px 0 9px -5px; max-width: 100%; padding-right: var(--pad) }
+  #above #back, #side-link #back { border-color: transparent; padding-inline: 4px }
+  .destination { min-width: 0; gap: 6px }
+  .destination .previous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .destination .number { flex: none }
+  #leading #back { background: var(--tint); border-color: transparent; padding: 7px; border-radius: 50% }
+  #leading #back:hover { border-color: var(--link) }
+  #trailing #back { border-color: transparent; padding-inline: 5px }
+  #global { border-right: 1px solid var(--line); padding-right: 10px }
+  #global #back { padding-inline: 8px }
+  #side-link { margin: 0 10px 0 8px; padding: 5px 0; border-bottom: 1px solid var(--line) }
+  #side-link #back { width: 100%; padding: 4px 8px; gap: 8px }
+  #side-link .copy { min-width: 0 }
+  #side-link .previous { white-space: normal }
+  #side-link .prefix { display: block; font-size: .93em; color: var(--muted); font-weight: 400 }
+  #leading .copy, #global .destination, #trailing .destination { display: none }
+  #above .copy { display: flex; min-width: 0; gap: 4px }
+  @container window (width < 900px) {
+    main { --pad: 24px; --top: 22px; --space: 18px }
+    header.row { gap: 8px; padding-right: 12px }
+    .section { padding-inline: 3px }
+    .collection .action { padding-inline: 6px }
+    #global { padding-right: 7px }
+    #above { margin-top: -12px; margin-bottom: 6px }
+    dl { gap: 8px 12px; margin: 8px 0 16px }
+    .actions { gap: 9px }
+    .action { padding-inline: 9px }
+    .commands:has(#trailing:not(:empty)) { flex-direction: column-reverse; gap: 4px; align-items: flex-end }
+  }
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 20 20"><path d="M17 10H3m6-6-6 6 6 6"/></symbol>
+  <symbol id="chevron" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+  <symbol id="archive" viewBox="0 0 20 20"><path d="M2 3h16v4H2ZM4 7v10h12V7M8 10h4"/></symbol>
+  <symbol id="pencil" viewBox="0 0 20 20"><path d="m2 18 1-5L14 2l4 4L7 17Zm9-13 4 4"/></symbol>
+  <symbol id="leaf" viewBox="0 0 20 20"><path d="M10 18v-6Q2 12 2 4q8 0 8 8 0-9 8-10 0 9-8 10"/></symbol>
+  <symbol id="flower" viewBox="0 0 20 20"><path d="M7 6a3 3 0 1 1 6 0 3.2 3.2 0 1 1 2 6 3.1 3.1 0 1 1-5 3 3.1 3.1 0 1 1-5-3 3.2 3.2 0 1 1 2-6Z"/><circle cx="10" cy="10" r="2"/></symbol>
+</svg>
+<div class="bar">
+  <fieldset aria-label="Back placement">
+    <label><input type="radio" name="place" value="above" checked>C · Above name</label>
+    <label><input type="radio" name="place" value="leading">D · Leading arrow</label>
+    <label><input type="radio" name="place" value="trailing">E · Top right</label>
+    <label><input type="radio" name="place" value="global">F · App bar</label>
+    <label><input type="radio" name="place" value="side-link">G · Above list</label>
+  </fieldset>
+  <fieldset aria-label="Window size">
+    <label><input type="radio" name="size" checked>720×600</label>
+    <label><input type="radio" name="size" id="full">1280×800</label>
+  </fieldset>
+  <label><input type="checkbox" id="timeline" checked>History below Notes</label>
+  <label><input type="checkbox" id="large">Larger text</label>
+  <label><input type="checkbox" id="dark">Dark</label>
+  <button class="reset" id="reset">Replay #117 → #116</button>
+</div>
+<p class="hint" aria-live="polite" id="hint"></p>
+<div class="stage">
+<div class="window">
+  <header class="row">
+    <div class="slot" id="global"></div>
+    <svg viewBox="0 0 64 64" class="mark" aria-hidden="true">
+      <defs>
+        <radialGradient id="top"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#9333ea"/></radialGradient>
+        <radialGradient id="side"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#6b46c1"/></radialGradient>
+        <radialGradient id="top-dark"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#a855f7"/></radialGradient>
+        <radialGradient id="side-dark"><stop stop-color="#9333ea"/><stop offset="1" stop-color="#7c3aed"/></radialGradient>
+      </defs>
+      <circle cx="32" cy="23" r="12" class="top-petal"/><circle cx="22" cy="35" r="12" class="side-petals"/><circle cx="42" cy="35" r="12" class="side-petals"/>
+      <circle cx="32" cy="44" r="9" fill="var(--leaf)" opacity=".85"/><circle cx="32" cy="32" r="5" fill="var(--center)"/>
+    </svg>
+    <span class="section active">My orchids <span class="chip">128</span></span>
+    <span class="section"><svg><use href="#archive"/></svg>Archive</span>
+    <div class="collection row push"><span class="action"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg>Add orchid</span><span class="action quiet">More<svg><use href="#chevron"/></svg></span></div>
+  </header>
+  <main>
+    <aside>
+      <div class="search">Search by name<div class="field row"><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="6.5"/><path d="m13 13 5 5"/></svg></div></div>
+      <div class="slot" id="side-link"></div>
+      <div class="plants">
+        <div class="plant">Vanda tricolor<span class="id">#120</span></div>
+        <div class="plant">Cattleya José María ‘Étoile de la Méditerranée’<span class="id">#119</span></div>
+        <div class="plant">Miltonia<span class="id">#118</span></div>
+        <button class="plant" data-id="117">Dendrobium Nobile<span class="id">#117</span></button>
+        <button class="plant" data-id="116">Cymbidium Amber<span class="id">#116</span></button>
+        <div class="plant">Dendrobium Amber<span class="id">#115</span></div>
+        <div class="plant">Laelia Amber<span class="id">#114</span></div>
+        <div class="plant">Miltonia Amber<span class="id">#113</span></div>
+        <div class="plant">Oncidium Amber<span class="id">#112</span></div>
+        <div class="plant">Paphiopedilum Amber<span class="id">#111</span></div>
+        <div class="plant">Phalaenopsis Amber<span class="id">#110</span></div>
+        <div class="plant">Zygopetalum Amber<span class="id">#109</span></div>
+        <div class="plant">Brassia Amber<span class="id">#108</span></div>
+        <div class="plant">Vanda Amber<span class="id">#107</span></div>
+        <div class="plant">Miltonia Rose<span class="id">#106</span></div>
+        <div class="plant">Vanda Sunset<span class="id">#105</span></div>
+      </div>
+      <span class="thumb"></span><span class="grip"></span>
+    </aside>
+    <article>
+      <div class="slot" id="above">
+        <button id="back" class="action">
+          <svg aria-hidden="true"><use href="#arrow"/></svg>
+          <span class="copy"><span class="prefix">Back</span><span class="destination"><span class="previous"></span><span class="number"></span></span></span>
+        </button>
+      </div>
+      <div class="heading">
+        <div class="slot" id="leading"></div>
+        <div class="identity"><h1 tabindex="-1"><span id="name"></span><span class="id" id="id"></span></h1><span class="chip">Unspecified</span></div>
+        <div class="commands">
+          <div class="slot" id="trailing"></div>
+          <span class="action now"><svg viewBox="0 0 20 20"><path d="M2 3v5h5m-5 0a8 8 0 1 1 1 7m7-10v6l4 2"/></svg>History</span>
+        </div>
+      </div>
+      <div class="details" tabindex="0" role="region" aria-label="Scroll orchid details and history">
+        <div class="content">
+          <dl>
+            <dt><svg viewBox="0 0 20 20"><path d="m1 7 3-5h12l3 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm2 3v8h14v-8m-9 8v-5h4"/></svg>Bought from</dt><dd>Not recorded</dd>
+            <dt><svg viewBox="0 0 20 20"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M6 2v4m8-4v4M2 9h16"/></svg>Acquisition date</dt><dd>No date recorded</dd>
+            <dt><svg viewBox="0 0 20 20"><path d="M2 3v7l8 8 8-8-8-8H3Z"/><circle cx="6" cy="6" r="1"/></svg>Purchase price</dt><dd>No price recorded</dd>
+          </dl>
+          <div class="actions row"><span class="action"><svg><use href="#pencil"/></svg>Edit details<svg><use href="#chevron"/></svg></span><span class="action quiet"><svg><use href="#archive"/></svg>Archive orchid</span></div>
+          <div class="division">Division · June 2024<button class="action" id="relative"></button></div>
+          <section class="notes"><h2>Notes</h2><p id="note"></p></section>
+          <section class="later">
+            <div class="row"><h2>History</h2><span class="action push">＋ Add event</span></div>
+            <ul id="events"></ul>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+</div>
+</div>
+<p class="hint">Placement mockup only. Try Back, the Mother or Child link, or the two list rows #116 and #117. Scroll the profile to read History. Nothing is saved.</p>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const plants = {
+    116: {name: 'Cymbidium Amber', note: 'Amber flowers with a pale lip.', relation: 'Mother', other: 117,
+      events: [['Bloom', '12 May 2026', 'Four flowers on the new spike.'], ['Repotting', '8 February 2026', 'Fresh bark in the same pot.'], ['Bloom', '21 May 2025', 'Two flowers.'], ['Repotting', '5 July 2024', 'Moved into a small terracotta pot.']]},
+    117: {name: 'Dendrobium Nobile', note: 'Small mark on the rim of the white pot.', relation: 'Child', other: 116,
+      events: [['Repotting', '9 April 2026', 'New roots along the rim.'], ['Bloom', '16 March 2026', 'The oldest cane flowered first.'], ['Bloom', '3 April 2025', 'White flowers with pink tips.'], ['Repotting', '17 June 2024', 'Kept the larger division.']]}
+  };
+  const back = $('#back');
+  let current, previous;
+  function place() {
+    const slot = $('input[name=place]:checked').value;
+    document.getElementById(slot).append(back);
+    $('.prefix').textContent = ['above', 'side-link'].includes(slot) ? 'Back to' : 'Back';
+  }
+  function show(id, from) {
+    current = id;
+    previous = from;
+    const plant = plants[id];
+    const other = plants[plant.other];
+    $('#name').textContent = plant.name;
+    $('#id').textContent = `#${id}`;
+    $('#relative').textContent = `${plant.relation}: ${other.name} #${plant.other}`;
+    $('#note').textContent = plant.note;
+    $('#events').replaceChildren();
+    for (const [type, date, note] of plant.events) {
+      const li = document.createElement('li');
+      li.className = 'event';
+      const icon = type === 'Bloom' ? 'flower' : 'leaf';
+      li.innerHTML = `<svg class="${icon}"><use href="#${icon}"/></svg><div><b>${type}</b><time>${date}</time><p>${note}</p></div>`;
+      $('#events').append(li);
+    }
+    document.querySelectorAll('[data-id]').forEach(row => {
+      if (+row.dataset.id === id) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    });
+    // This study models a single link, not a browsing history or a list-return command.
+    back.disabled = !from;
+    const target = from ?? plant.other; // Keep measuring the same slot for direct selection.
+    $('.previous').textContent = plants[target].name;
+    $('.number').textContent = `#${target}`;
+    back.title = `Back to ${plants[target].name} #${target}`;
+    back.setAttribute('aria-label', back.title);
+    $('article').classList.toggle('from-link', !!from);
+    $('#hint').textContent = from ? `You opened ${plant.name} #${id} from ${plants[from].name} #${from}. Try Back to return to #${from}.` : `Viewing ${plant.name} #${id}. Follow ${plant.relation} to open ${other.name} #${plant.other}.`;
+    $('.details').scrollTop = 0;
+  }
+  document.querySelectorAll('[name=place]').forEach(radio => radio.onchange = place);
+  document.querySelectorAll('[data-id]').forEach(row => row.onclick = () => show(+row.dataset.id));
+  $('.window').onfocusin = event => {
+    if (event.target !== $('h1')) $('article').classList.remove('from-link');
+  };
+  $('#relative').onclick = () => { show(plants[current].other, current); $('h1').focus({preventScroll:true}); };
+  back.onclick = () => { show(previous); $('h1').focus({preventScroll:true}); };
+  $('#reset').onclick = () => show(116, 117);
+  place();
+  show(116, 117);
+</script>
+</html>
