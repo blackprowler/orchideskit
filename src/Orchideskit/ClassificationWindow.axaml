@@ -9,13 +9,23 @@
     <TextBlock x:Name="ChoiceLabel" Text="{Binding Id, StringFormat='Classification for #{0}'}"
                Classes="fieldLabel" />
     <ListBox x:Name="Choices" SelectionMode="AlwaysSelected" SelectedItem="{Binding Classification, Mode=OneTime}"
+             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource MenuEdgeBrush}"
+             BorderThickness="1" CornerRadius="8" Padding="5"
              AutomationProperties.LabeledBy="{Binding #ChoiceLabel}" AutomationProperties.HelpText="{Binding #Message.Text}">
       <ListBox.Styles>
         <Style Selector="ListBoxItem">
+          <Setter Property="MinHeight" Value="42" />
+          <Setter Property="Padding" Value="12,8" />
+          <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
           <Setter Property="BorderThickness" Value="2" />
+          <!-- The row border shows focus; Fluent's square adorner would cover it on open. -->
+          <Setter Property="FocusAdorner" Value="{x:Null}" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover:not(:pressed) /template/ ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
         </Style>
         <Style Selector="ListBoxItem:focus">
-          <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
         </Style>
       </ListBox.Styles>
       <ListBox.ItemTemplate>

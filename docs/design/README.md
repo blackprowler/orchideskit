@@ -37,7 +37,7 @@ Measure the space left after the sidebar and padding, accounting for text size. 
 - Actions and fields start at 36 DIPs high. Let command rows wrap, keep Cancel visible on failure and leave the field room for at least one line. Keep the 2-DIP field focus outline and the platform keyboard adorner. Change button fill and outline on press without scaling the edge (D59). Keep disabled drafts legible.
 - The collection uses a 40-DIP minimum row, a soft tint and semibold name and ID on selection. Preserve the leading marker separately from focus. At 1× and 1.5× on Linux, selected text measured 6.38:1 light / 6.53:1 dark, the focused notes outline against the field 9.72:1 / 9.68:1 and disabled text 6.25:1 / 6.73:1. Recheck the [contrast targets](#color-by-role) on rendered controls after changing templates.
 
-**Approved dialog design, not yet implemented:** Give the [Classify orchid choice list](sketches/m1.5-classify-list.webp) the dialog surface and the rounded, inset rows and keyboard outline of **Edit details** ([D73](../milestones/01.5-desktop-experience.md#v04c-classification-dialog)). Unlike a menu command, the selected classification must stay marked when focus moves to **Save changes**.
+The [Classify orchid choice list](sketches/m1.5-classify-list.webp) uses the dialog surface and the rounded, inset rows and focus outline of **Edit details** ([D73, verified on Linux](../milestones/01.5-desktop-experience.md#m15-v04c-choice-list-verification)). Use the row border alone for focus so a square adorner doesn’t cover it on opening. Keep the selection marker visible when focus moves to **Save changes**.
 
 ### Native foundation
 

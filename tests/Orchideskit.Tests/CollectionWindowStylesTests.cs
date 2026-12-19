@@ -114,6 +114,53 @@ public sealed partial class CollectionWindowTests
         }, "Vanda");
 
     [Theory]
+    [InlineData(false, "#DCE1EA", "#EDE7FB", "#1B407A")]
+    [InlineData(true, "#3D495B", "#392E56", "#95CDFF")]
+    public Task ClassificationChoicesInsetHoverAndOutlineKeyboardFocus(bool dark, string edge, string tint, string focus) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var editor = await OpenProfileEditor(window, "Classify");
+            var choices = Assert.Single(editor.GetVisualDescendants().OfType<ListBox>());
+            var surface = ColorOf(editor.Background);
+            Assert.Equal(surface, ColorOf(choices.Background));
+            Assert.Equal(Color.Parse(edge), ColorOf(choices.BorderBrush));
+            Assert.Equal(new Thickness(1), choices.BorderThickness);
+            Assert.True(choices.CornerRadius.TopLeft > 0);
+
+            var rows = choices.GetRealizedContainers().Cast<ListBoxItem>().ToArray();
+            var labels = rows.Select(r => Assert.Single(r.GetVisualDescendants().OfType<TextBlock>())).ToArray();
+            Assert.Equal(["Unspecified", "Species", "Hybrid"], labels.Select(t => t.Text));
+            Assert.Single(labels.Select(t => t.TranslatePoint(default, choices)!.Value.X).Distinct());
+            Assert.Equal(new Point(6, 6), rows[0].TranslatePoint(default, choices)!.Value);
+            var end = rows[^1].TranslatePoint(new Point(rows[^1].Bounds.Width, rows[^1].Bounds.Height), choices)!.Value;
+            Assert.Equal(new Point(choices.Bounds.Width - 6, choices.Bounds.Height - 6), end);
+
+            // Opening the dialog must not paint a square adorner over the rounded focus border.
+            Assert.True(rows[0].IsFocused);
+            Assert.Equal(Color.Parse(focus), ColorOf(Assert.IsType<ContentPresenter>(rows[0].Presenter).BorderBrush));
+            Assert.DoesNotContain(AdornerLayer.GetAdornerLayer(choices)!.Children, c =>
+                AdornerLayer.GetAdornedElement(c) == rows[0] && c is Border { CornerRadius.TopLeft: 0 });
+
+            var species = rows[1];
+            editor.MouseMove(species.TranslatePoint(new Point(12, 12), editor)!.Value);
+            var face = Assert.IsType<ContentPresenter>(species.Presenter);
+            Assert.True(species.IsPointerOver && !species.IsSelected);
+            Assert.True(face.CornerRadius.TopLeft > 0);
+            Assert.Equal(Color.Parse(tint), Composite(face.Background, surface));
+            AssertReadable(ColorOf(labels[1].Foreground), Color.Parse(tint));
+            Assert.True(face.BorderBrush is null || ColorOf(face.BorderBrush).A == 0);
+
+            Press(editor, PhysicalKey.ArrowDown);
+            Assert.True(species.IsFocused && species.IsSelected && species.IsPointerOver);
+            Assert.Equal(new Thickness(2), face.BorderThickness);
+            Assert.Equal(Color.Parse(focus), ColorOf(face.BorderBrush));
+            AssertContrast(ColorOf(face.BorderBrush), Composite(face.Background, surface), 3);
+            AssertContrast(ColorOf(face.BorderBrush), surface, 3);
+            Click(editor, VisibleButton(editor, "Cancel"));
+        }, "Vanda Blue");
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public Task ClassificationBadgeFollowsTheSelectedNameAndId(bool dark) =>
