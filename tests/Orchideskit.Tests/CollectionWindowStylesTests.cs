@@ -147,6 +147,50 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
+    [InlineData(1280, "Rhynchostylis Méditerranéenne")]
+    [InlineData(720, "Rhynchostylis Méditerranéenne")]
+    [InlineData(1280, "Cattleya Méditerranée")]
+    public Task ProfileIdAndBadgeMoveTogetherFromTheFirstLineToBelowTheName(int startWidth, string plantName) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = Assert.Single(store.List());
+            store.SaveClassification(plant.Id, Classification.Hybrid);
+            var workspace = window.FindControl<Grid>("Workspace")!;
+            workspace.Width = startWidth;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            TextBlock Label(string text) => Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == text);
+            var name = Label(plant.Name);
+            Rect Bounds(Control c) => new(c.TranslatePoint(default, name)!.Value, c.Bounds.Size);
+
+            foreach (var width in new[] { startWidth, startWidth == 720 ? 1280 : 720, startWidth })
+            {
+                workspace.Width = width;
+                window.UpdateLayout();
+                Assert.Equal(width, workspace.Bounds.Width);
+                var id = Bounds(Label($"#{plant.Id}"));
+                var badge = Bounds(Assert.IsType<Border>(Label("Hybrid").Parent));
+                Assert.InRange(badge.Left - id.Right, 8, 16);
+                Assert.InRange(Math.Abs(id.Center.Y - badge.Center.Y), 0, 1);
+                Assert.True(badge.Right < Bounds(VisibleButton(window, "History")).Left);
+                if (width == 1280)
+                {
+                    Assert.True(name.TextLayout.TextLines.Count > 1, $"Name {name.Bounds}, ID {id}, History {Bounds(VisibleButton(window, "History"))}");
+                    Assert.InRange(id.Left - name.TextLayout.Width, 8, 16);
+                    Assert.InRange(Math.Abs(id.Center.Y - name.TextLayout.TextLines[0].Height / 2), 0, 1);
+                }
+                else
+                {
+                    Assert.Equal(0, id.Left);
+                    Assert.InRange(badge.Top - name.Bounds.Height, 4, 12);
+                }
+            }
+        }, plantName);
+
+    [Theory]
     [InlineData(1280, 800, false)]
     [InlineData(1280, 800, true)]
     [InlineData(720, 600, false)]

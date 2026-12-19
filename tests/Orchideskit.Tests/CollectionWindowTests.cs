@@ -2053,7 +2053,8 @@ public sealed partial class CollectionWindowTests
 
             var heading = Assert.IsAssignableFrom<Control>(window.FocusManager!.GetFocusedElement());
             var labels = heading.GetVisualDescendants().OfType<TextBlock>().ToArray();
-            Assert.Equal(2, labels.Length);
+            var plant = Assert.IsType<Orchid>(list.SelectedItem);
+            Assert.Equal([plant.Name, $"#{plant.Id}", plant.Classification.ToString()], labels.Select(t => t.Text));
             foreach (var label in labels)
             {
                 var left = label.TranslatePoint(default, heading)!.Value.X;
@@ -3403,7 +3404,7 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
             window.FindControl<ListBox>("OrchidList")!.SelectedItem = mother;
             window.UpdateLayout();
-            var heading = window.FindControl<Grid>("ProfileHeading")!;
+            var heading = window.FindControl<Panel>("ProfileHeading")!;
             var layer = AdornerLayer.GetAdornerLayer(heading)!;
             var surface = ColorOf(window.FindControl<Border>("ProfileSurface")!.Background);
             foreach (var destination in new[] { child, mother })
@@ -4134,7 +4135,8 @@ public sealed partial class CollectionWindowTests
         var profile = window.FindControl<ScrollViewer>("Profile")!;
         var heading = Assert.Single(profile.GetVisualDescendants().OfType<Control>(), c => c.IsFocused);
         var labels = heading.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible);
-        Assert.Equal([plant.Name, $"#{plant.Id}"], labels.Select(t => t.Text));
+        // The badge travels with the ID visually but is not part of the spoken heading.
+        Assert.Equal([plant.Name, $"#{plant.Id}", plant.Classification.ToString()], labels.Select(t => t.Text));
         var peer = ControlAutomationPeer.CreatePeerForElement(heading)!;
         Assert.Equal(1, peer.GetHeadingLevel());
         Assert.Equal($"{plant.Name}, ID {plant.Id}", peer.GetName());
