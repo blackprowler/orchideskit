@@ -11,7 +11,7 @@
       <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
     </Grid>
     <ListBox Grid.Row="1" x:Name="Entries" AutomationProperties.Name="Orchid history" Background="Transparent"
-             SelectionChanged="SelectionChanged" ScrollViewer.AllowAutoHide="False">
+             SelectionChanged="SelectionChanged">
       <!-- Keep the accessibility tree in date order when a backdated entry gains focus. -->
       <ListBox.ItemsPanel>
         <ItemsPanelTemplate>

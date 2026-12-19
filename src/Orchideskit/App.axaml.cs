@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Platform;
 
 namespace Orchideskit;
 
@@ -27,11 +28,22 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        if (PlatformSettings is { } settings)
+        {
+            UpdateContrast(settings, settings.GetColorValues());
+            settings.ColorValuesChanged += UpdateContrast;
+            if (ApplicationLifetime is IControlledApplicationLifetime lifetime)
+                lifetime.Exit += (_, _) => settings.ColorValuesChanged -= UpdateContrast;
+        }
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.MainWindow = Workspace = new MainWindow(InitialPlacement);
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    private void UpdateContrast(object? sender, PlatformColorValues colors) =>
+        Resources["HighContrast"] = colors.ContrastPreference == ColorContrastPreference.High;
 
     // The store reserves collection.db-* against backup destinations.
     private static string PlacementPath => Path.Combine(DataDirectory(), "collection.db-window.json");

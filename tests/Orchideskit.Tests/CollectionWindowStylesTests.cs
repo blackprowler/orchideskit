@@ -598,17 +598,110 @@ public sealed partial class CollectionWindowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public Task HistoryAndProfileMatchTheCollectionScrollbar(bool dark) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var store = new OrchidStore(path);
+            var id = store.List()[0].Id;
+            store.SaveNotes(id, string.Concat(Enumerable.Repeat("New roots.\n", 40)));
+            for (var i = 0; i < 16; i++)
+                store.SaveEvent(id, new(null, "Bloom", "2025", "First flower"));
+
+            var history = await OpenProfileEditor(window, "History");
+            var entries = await LoadedHistory(history);
+            var (bar, thumb, face) = AssertSlimScrollbar(entries);
+            var collection = AssertSlimScrollbar(window.FindControl<ListBox>("OrchidList")!).Face;
+            var profile = AssertSlimScrollbar(window.FindControl<ScrollViewer>("Profile")!).Face;
+            Assert.Equal(ColorOf(collection.Background), ColorOf(face.Background));
+            Assert.Equal(ColorOf(collection.Background), ColorOf(profile.Background));
+
+            var row = entries.ContainerFromIndex(0)!;
+            var size = row.Bounds.Size;
+            var edge = thumb.TranslatePoint(new Point(2, thumb.Bounds.Height / 2), history)!.Value;
+            history.MouseMove(edge);
+            history.UpdateLayout();
+            Assert.Equal(8, face.Bounds.Width);
+            Assert.True(row.Bounds.Width <= bar.TranslatePoint(default, row)!.Value.X);
+            var end = edge.WithY(edge.Y + 60);
+            history.MouseDown(edge, MouseButton.Left);
+            history.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            history.MouseUp(end, MouseButton.Left);
+            history.MouseMove(default);
+            history.UpdateLayout();
+            Assert.True(bar.Value > 0);
+            Assert.Equal(4, face.Bounds.Width);
+            Assert.Equal(size, row.Bounds.Size);
+            Assert.True(row.IsFocused);
+        }, Enumerable.Repeat("Vanda Sunset", 30).ToArray());
+
+    [Theory]
+    [InlineData("Edit notes", "NotesInput")]
+    [InlineData("Archive orchid", "NoteInput")]
+    [InlineData("History", "NoteInput")]
+    public Task OverflowingNotesKeepTheSlimScrollbarBesideTheText(string action, string inputName) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            var editor = await OpenProfileEditor(window, action);
+            if (action == "History")
+            {
+                await LoadedHistory(editor);
+                Click(editor, VisibleButton(editor, "Add event"));
+                editor = Assert.Single(editor.OwnedWindows);
+            }
+            var input = editor.FindControl<TextBox>(inputName)!;
+            input.Text = string.Concat(Enumerable.Repeat("New roots.\n", 40));
+            editor.UpdateLayout();
+            AssertSlimScrollbar(input);
+            var viewer = Assert.Single(input.GetVisualDescendants().OfType<ScrollViewer>());
+            Assert.True(viewer.Viewport.Width <= viewer.Bounds.Width - 16);
+            input.Text = "Short note";
+            editor.UpdateLayout();
+            Assert.DoesNotContain(input.GetVisualDescendants().OfType<ScrollBar>(), b => b.IsEffectivelyVisible);
+        }, "Vanda Sunset");
+
+    [Fact]
+    public Task SellerSuggestionsUseTheSlimScrollbarInThePopup() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            foreach (var plant in store.List().Skip(1))
+                store.SaveSeller(plant.Id, $"Garden {plant.Id}");
+            var editor = await OpenSeller(window);
+            editor.KeyTextInput("Garden");
+            await Task.Yield();
+            editor.UpdateLayout();
+            var field = editor.FindControl<AutoCompleteBox>("SellerInput")!;
+            Assert.True(field.IsDropDownOpen);
+            var popup = Assert.Single(field.GetVisualDescendants().OfType<Popup>());
+            AssertSlimScrollbar(popup.Child!);
+        }, Enumerable.Repeat("Vanda Sunset", 12).ToArray());
+
+    private static (ScrollBar Bar, Thumb Thumb, Border Face) AssertSlimScrollbar(Visual view)
+    {
+        var bar = Assert.Single(view.GetVisualDescendants().OfType<ScrollBar>(), b => b.IsEffectivelyVisible);
+        var thumb = Assert.Single(bar.GetVisualDescendants().OfType<Thumb>());
+        var face = Assert.Single(thumb.GetVisualDescendants().OfType<Border>());
+        Assert.Equal(4, face.Bounds.Width);
+        Assert.True(face.CornerRadius.TopLeft > 0);
+        Assert.True(thumb.Bounds.Width >= 16);
+        Assert.False(bar.AllowAutoHide);
+        Assert.DoesNotContain(bar.GetVisualDescendants().OfType<Rectangle>(), r => r.IsEffectivelyVisible);
+        Assert.DoesNotContain(bar.GetVisualDescendants().OfType<RepeatButton>(), b => b.IsEffectivelyVisible && b.Opacity > 0);
+        return (bar, thumb, face);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public Task ListThumbGainsContrastWithoutShrinkingItsHitArea(bool dark) => InCollectionWindow(window =>
     {
         window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         var list = window.FindControl<ListBox>("OrchidList")!;
-        var (_, thumb) = ListScrollbar(list);
-        var face = Assert.Single(thumb.GetVisualDescendants().OfType<Border>());
+        var (_, thumb, face) = AssertSlimScrollbar(list);
         var surface = ColorOf(window.Background);
         var idle = Composite(face.Background, surface);
-        Assert.Equal(4, face.Bounds.Width);
         AssertContrast(idle, surface, 3);
-        Assert.True(thumb.Bounds.Width >= 16);
 
         // Approach from outside the painted strip, still inside the standard drag target.
         var edge = thumb.TranslatePoint(new Point(2, thumb.Bounds.Height / 2), window)!.Value;
@@ -633,14 +726,30 @@ public sealed partial class CollectionWindowTests
     public Task HighContrastKeepsTheListThumbProminentAtRest(bool dark) => InCollectionWindow(window =>
     {
         window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-        var list = window.FindControl<ListBox>("OrchidList")!;
-        var (bar, thumb) = ListScrollbar(list);
-        var face = Assert.Single(thumb.GetVisualDescendants().OfType<Border>());
-        var surface = ColorOf(window.Background);
+        AssertHighContrastScrollbar(window, window.FindControl<ListBox>("OrchidList")!, ColorOf(window.Background));
+    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task HighContrastAlsoReachesOpenDialogs(bool dark) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var editor = await OpenNotes(window);
+            var input = editor.FindControl<TextBox>("NotesInput")!;
+            input.Text = string.Concat(Enumerable.Repeat("New roots.\n", 40));
+            editor.UpdateLayout();
+            AssertHighContrastScrollbar(editor, input, ColorOf(input.Background));
+        }, "Vanda Blue");
+
+    private static void AssertHighContrastScrollbar(Window window, Control view, Color surface)
+    {
+        var (bar, thumb, face) = AssertSlimScrollbar(view);
         var width = bar.Bounds.Width;
 
         // The headless platform has no system contrast switch. Exercise the live style change.
-        list.Classes.Set("highContrast", true);
+        Application.Current!.Resources["HighContrast"] = true;
         window.UpdateLayout();
         Assert.Equal(8, face.Bounds.Width);
         AssertContrast(Composite(face.Background, surface), surface, 7);
@@ -650,10 +759,10 @@ public sealed partial class CollectionWindowTests
         AssertContrast(Composite(face.Background, surface), surface, 7);
         Assert.Equal(width, bar.Bounds.Width);
         window.MouseMove(default);
-        list.Classes.Set("highContrast", false);
+        Application.Current.Resources["HighContrast"] = false;
         window.UpdateLayout();
         Assert.Equal(4, face.Bounds.Width);
-    }, Enumerable.Repeat("Vanda Blue", 30).ToArray());
+    }
 
     [Theory]
     [InlineData(false)]

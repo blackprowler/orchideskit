@@ -35,7 +35,7 @@
           <SolidColorBrush x:Key="LeafBrush" Color="#10B981" Opacity="0.85" />
           <SolidColorBrush x:Key="FlowerCenterBrush" Color="#FBBF24" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46556D" />
-          <SolidColorBrush x:Key="ListThumbBrush" Color="#798499" />
+          <SolidColorBrush x:Key="ScrollThumbBrush" Color="#798499" />
           <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="MenuEdgeBrush" Color="#DCE1EA" />
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#808B9D" />
@@ -82,7 +82,7 @@
           <SolidColorBrush x:Key="ProfileSurfaceBrush" Color="#202838" />
           <SolidColorBrush x:Key="MenuEdgeBrush" Color="#3D495B" />
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#8995AA" />
-          <StaticResource x:Key="ListThumbBrush" ResourceKey="ControlEdgeBrush" />
+          <StaticResource x:Key="ScrollThumbBrush" ResourceKey="ControlEdgeBrush" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#D5ABFF" />
           <SolidColorBrush x:Key="FocusBrush" Color="#95CDFF" />
           <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />
@@ -121,6 +121,40 @@
     </Style>
     <Style Selector=":is(Window).dialog">
       <Setter Property="Background" Value="{DynamicResource ProfileSurfaceBrush}" />
+    </Style>
+    <!-- Fluent's embedded viewers take this setting from the host control. -->
+    <Style Selector="ScrollViewer, ListBox, TextBox, ComboBox, AutoCompleteBox, MenuFlyoutPresenter">
+      <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
+    </Style>
+    <Style Selector="ScrollBar:vertical">
+      <Style Selector="^ /template/ Rectangle#TrackRect">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="^:not(:pointerover) /template/ RepeatButton">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+      <!-- Only the painted strip changes width. Keep Fluent's full thumb available for dragging. -->
+      <Style Selector="^ /template/ Thumb">
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Panel Background="Transparent">
+              <Border Width="4" CornerRadius="4" Background="{DynamicResource ScrollThumbBrush}"
+                      Classes.highContrast="{DynamicResource HighContrast}" />
+            </Panel>
+          </ControlTemplate>
+        </Setter>
+      </Style>
+      <Style Selector="^:pointerover /template/ Thumb /template/ Border,
+                       ^ /template/ Thumb:pressed /template/ Border,
+                       ^ /template/ Thumb /template/ Border.highContrast">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource SecondaryTextBrush}" />
+      </Style>
+      <Style Selector="^:pointerover /template/ Thumb /template/ Border.highContrast,
+                       ^ /template/ Thumb:pressed /template/ Border.highContrast">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      </Style>
     </Style>
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="{DynamicResource SectionSize}" />
