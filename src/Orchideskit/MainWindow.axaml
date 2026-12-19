@@ -69,7 +69,14 @@
       </Style>
     </Style>
     <Style Selector="Border#ProfileSurface">
-      <Setter Property="Padding" Value="40,32,28,12" />
+      <Setter Property="Padding" Value="40,32,16,12" />
+    </Style>
+    <Style Selector="StackPanel#ProfileContent">
+      <Setter Property="Margin" Value="0,0,8,12" />
+      <!-- Reserve the scrollbar's 16 DIPs without exposing scroll controls when everything fits. -->
+      <Style Selector="^.fits">
+        <Setter Property="Margin" Value="0,0,24,12" />
+      </Style>
     </Style>
     <Style Selector="Grid#Facts">
       <Setter Property="Margin" Value="0,26,0,22" />
@@ -91,7 +98,7 @@
     </Style>
     <ContainerQuery Name="workspace" Query="max-width:899">
       <Style Selector="Border#ProfileSurface">
-        <Setter Property="Padding" Value="24,22,12,12" />
+        <Setter Property="Padding" Value="24,22,0,12" />
       </Style>
       <Style Selector="Grid#Facts">
         <Setter Property="Margin" Value="0,18,0,16" />
@@ -345,7 +352,8 @@
     <Border Grid.Row="2" Grid.Column="1" x:Name="ProfileSurface" Background="{DynamicResource ProfileSurfaceBrush}">
       <Grid RowDefinitions="Auto,*">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" MaxWidth="752" />
+          <!-- 740 DIPs of reading width, 8 of spacing and 16 for the scrollbar. -->
+          <ColumnDefinition Width="*" MaxWidth="764" />
         </Grid.ColumnDefinitions>
         <TextBlock Text="Select an orchid to see its details." TextWrapping="Wrap"
                    Foreground="{DynamicResource SecondaryTextBrush}">
@@ -372,8 +380,8 @@
                       IsVisible="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
                       AutomationProperties.Name="Orchid details"
                       DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
-          <StackPanel Margin="0,0,12,12">
-            <WrapPanel ItemsAlignment="Justify" ItemSpacing="8" LineSpacing="8">
+          <StackPanel x:Name="ProfileContent" Classes.fits="{Binding !#Profile.ScrollBarMaximum.Y}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
                 <Grid x:Name="ProfileHeading" ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center"
                       Focusable="True" IsTabStop="False" KeyDown="OnHeadingKeyDown" AutomationProperties.HeadingLevel="1">
@@ -390,12 +398,13 @@
                 <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3"
                         HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="{Binding Classification, StringFormat='Classification: {0}'}">
-                  <AccessText Text="{Binding Classification}" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
+                  <AccessText Text="{Binding Classification}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
                               Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.AccessibilityView="Raw" />
                 </Border>
               </WrapPanel>
-              <Button Content="History" Click="OpenHistory" ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource HistoryIcon}" TabIndex="1" />
-            </WrapPanel>
+              <Button Grid.Column="1" VerticalAlignment="Top" Content="History" Click="OpenHistory"
+                      ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource HistoryIcon}" TabIndex="1" />
+            </Grid>
             <Grid x:Name="Facts" RowDefinitions="Auto,Auto,Auto">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" MaxWidth="184" />

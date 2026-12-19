@@ -147,6 +147,74 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
+    [InlineData(1280, 800, false)]
+    [InlineData(1280, 800, true)]
+    [InlineData(720, 600, false)]
+    [InlineData(720, 600, true)]
+    public Task HistoryStaysAtTopRightWhenThePlantNameWraps(int width, int height, bool largeText) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.Width = width;
+            window.Height = height;
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            if (largeText)
+            {
+                profile.Resources["PlantTitleSize"] = 32d;
+                profile.Resources["CaptionSize"] = 17d;
+            }
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            var cattleya = plants[1];
+            store.SaveClassification(cattleya.Id, Classification.Hybrid);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Rect Bounds(Control c) => new(c.TranslatePoint(default, profile)!.Value, c.Bounds.Size);
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            AssertProfile(window, plants[0]);
+            var history = Bounds(VisibleButton(window, "History"));
+            Press(window, PhysicalKey.ArrowDown);
+            AssertProfile(window, cattleya);
+            Assert.Equal(history, Bounds(VisibleButton(window, "History")));
+            Assert.Equal(0, history.Top);
+            // The viewport excludes the scrollbar only while scrolling is possible.
+            Assert.Equal(24, profile.Bounds.Width - history.Right);
+            Assert.True(new Rect(profile.Viewport).Contains(history));
+            // At minimum width the scrollbar fits inside the existing 24-DIP page margin.
+            if (width == window.MinWidth)
+                Assert.Equal(24, width - profile.TranslatePoint(history.TopRight, window)!.Value.X);
+
+            foreach (var value in new[] { cattleya.Name, $"#{cattleya.Id}", "Hybrid" })
+            {
+                var label = Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == value);
+                Assert.True(label.Bounds.Width >= label.TextLayout.Width, value);
+                Assert.True(label.Bounds.Height >= label.TextLayout.Height, value);
+                Assert.True(Bounds(label).Right < history.Left, value);
+            }
+        }, "Cattleya José María ‘Étoile de la Méditerranée’", "Cymbidium Snow");
+
+    [Fact]
+    public Task ProfileExposesScrollControlsOnlyOnOverflowWithoutMovingHistory() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            store.SaveNotes(store.List()[1].Id, string.Concat(Enumerable.Repeat("Blue pot\n", 60)));
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            var bars = profile.GetVisualDescendants().OfType<ScrollBar>();
+            Point? HistoryPosition() => VisibleButton(window, "History").TranslatePoint(default, window);
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var position = HistoryPosition();
+            Assert.DoesNotContain(bars, b => b.IsEffectivelyVisible);
+            Press(window, PhysicalKey.ArrowDown);
+            Assert.Single(bars, b => b.IsEffectivelyVisible && b.IsHitTestVisible && b.Opacity > 0);
+            Assert.Equal(position, HistoryPosition());
+            Press(window, PhysicalKey.ArrowUp);
+            Assert.DoesNotContain(bars, b => b.IsEffectivelyVisible);
+            Assert.Equal(position, HistoryPosition());
+        }, "Vanda Blue", "Vanda Blue");
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public Task CompactProfileKeepsFactsAndActionsBetweenIdentityAndNotes(bool narrow) =>
@@ -166,9 +234,11 @@ public sealed partial class CollectionWindowTests
             Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
             var profile = window.FindControl<ScrollViewer>("Profile")!;
             Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
-            Rect Label(string text) => Bounds(Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.IsEffectivelyVisible && t.Text == text));
+            TextBlock Text(string text) => Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == text);
+            Rect Label(string text) => Bounds(Text(text));
             var name = Label(plant.Name);
+            var badge = Bounds(Assert.IsType<Border>(Text(plant.Classification.ToString()).Parent));
             var history = Bounds(VisibleButton(window, "History"));
             var seller = Label("Bought from");
             var date = Label("Acquisition date");
@@ -176,10 +246,11 @@ public sealed partial class CollectionWindowTests
             var edit = Bounds(VisibleButton(window, "Edit details"));
             var archive = Bounds(VisibleButton(window, "Archive orchid"));
             // Headless glyphs are wide enough to wrap the actions and even the fact labels.
-            Assert.True(history.Center.Y >= name.Top);
-            if (!narrow)
-                Assert.True(history.Left > name.Right && history.Center.Y <= name.Bottom);
-            Assert.InRange(seller.Top - history.Bottom, narrow ? 16 : 24, narrow ? 24 : 32);
+            Assert.InRange(history.Center.Y, name.Top, name.Bottom);
+            Assert.True(history.Left > name.Right);
+            // The badge can wrap below the name, but History stays on the first line.
+            var headerBottom = Math.Max(history.Bottom, Math.Max(name.Bottom, badge.Bottom));
+            Assert.InRange(seller.Top - headerBottom, narrow ? 16 : 24, narrow ? 24 : 32);
             Assert.InRange(Label("Orchid Garden").Left - seller.Left, narrow ? 100 : 168, narrow ? 160 : 184);
             Assert.InRange(date.Top - seller.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
             Assert.InRange(price.Top - date.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
