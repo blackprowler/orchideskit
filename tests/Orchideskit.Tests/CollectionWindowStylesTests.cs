@@ -269,6 +269,41 @@ public sealed partial class CollectionWindowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public Task AcquisitionDateMatchesOtherProfileValuesWhenSetAndCleared(bool dark) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var store = new OrchidStore(path);
+            store.SaveSeller(Assert.Single(store.List()).Id, "Orchid Garden");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            Color Ink(string text) => ColorOf(Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == text).Foreground);
+
+            async Task SaveDate(string date)
+            {
+                ClickProfileAction(window, "Edit acquisition date");
+                var editor = Assert.Single(window.OwnedWindows);
+                editor.FindControl<TextBox>("DateInput")!.Text = date;
+                await SubmitEditor(editor);
+                window.UpdateLayout();
+            }
+
+            var missing = Ink("No price recorded");
+            var recorded = Ink("Orchid Garden");
+            Assert.NotEqual(recorded, missing);
+            Assert.Equal(missing, Ink("No date recorded"));
+            await SaveDate("2022-03");
+            Assert.Equal(recorded, Ink("March 2022"));
+            await SaveDate("");
+            Assert.Equal(missing, Ink("No date recorded"));
+        }, "Vanda Blue");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public Task MinimumProfileKeepsUnspecifiedIdentityAndDirectActionsInReach(bool archived) =>
         WithIsolatedCollection(async (window, path) =>
         {
