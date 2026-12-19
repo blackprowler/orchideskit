@@ -385,6 +385,12 @@
               <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
                 <Grid x:Name="ProfileHeading" ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center"
                       Focusable="True" IsTabStop="False" KeyDown="OnHeadingKeyDown" AutomationProperties.HeadingLevel="1">
+                  <Grid.FocusAdorner>
+                    <Template>
+                      <Border Width="2" HorizontalAlignment="Left" Background="{DynamicResource FocusBrush}"
+                              IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+                    </Template>
+                  </Grid.FocusAdorner>
                   <AutomationProperties.Name>
                     <MultiBinding StringFormat="{}{0}, ID {1}">
                       <Binding Path="Name" />

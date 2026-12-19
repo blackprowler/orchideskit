@@ -3386,6 +3386,52 @@ public sealed partial class CollectionWindowTests
             Assert.True(list.ContainerFromItem(child)!.IsFocused);
         }, "Vanda");
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task DivisionLinksMarkFocusBesideTheHeadingWithoutBoxingIt(bool dark, bool keyboard) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var store = new OrchidStore(path);
+            var mother = store.Add("Dendrobium Nobile");
+            store.SaveEvent(mother.Id, new(null, "Division", "2022", ""), "Cymbidium Amber");
+            var child = store.List()[0];
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            window.FindControl<ListBox>("OrchidList")!.SelectedItem = mother;
+            window.UpdateLayout();
+            var heading = window.FindControl<Grid>("ProfileHeading")!;
+            var layer = AdornerLayer.GetAdornerLayer(heading)!;
+            var surface = ColorOf(window.FindControl<Border>("ProfileSurface")!.Background);
+            foreach (var destination in new[] { child, mother })
+            {
+                var link = Assert.Single(window.FindControl<StackPanel>("DivisionLinks")!.Children.OfType<Button>());
+                if (keyboard)
+                {
+                    link.Focus(NavigationMethod.Tab);
+                    Press(window, PhysicalKey.Enter);
+                }
+                else
+                    Click(window, link);
+
+                AssertFocusedHeading(window, destination);
+                var marker = Assert.Single(layer.Children, c => AdornerLayer.GetAdornedElement(c) == heading);
+                var name = heading.Children.OfType<TextBlock>().Single(t => t.Text == destination.Name);
+                Assert.True(marker.IsEffectivelyVisible);
+                Assert.InRange(marker.Bounds.Width, 2, name.Bounds.Left);
+                Assert.InRange(marker.TranslatePoint(default, heading)!.Value.X, 0, name.Bounds.Left - marker.Bounds.Width);
+                Assert.True(marker.Bounds.Height >= name.FontSize);
+                AssertContrast(Composite(Assert.IsType<Border>(marker).Background, surface), surface, 3);
+
+                Press(window, PhysicalKey.Tab);
+                Assert.True(VisibleButton(window, "Edit details").IsFocused);
+                Assert.DoesNotContain(marker, layer.Children);
+            }
+        });
+
     [Fact]
     public Task DivisionLinksNavigateByIdThroughArchivedGenerations() =>
         WithIsolatedCollection(async (window, path) =>
