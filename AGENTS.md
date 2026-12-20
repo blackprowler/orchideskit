@@ -28,6 +28,10 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 Work on one behavior at a time. Run the full suite before changing code to establish a baseline. Investigate unexpected failures before proceeding.
 
+- **Learn from related fixes.** Check the closest existing implementation, its regression tests and relevant findings in the milestone log. Reuse a proven solution when the same requirement applies.
+- **Name what must stay unchanged.** Alongside the intended change, identify the existing behavior or state most at risk. Keep it covered through the change.
+- **Verify the test conditions.** Check that the data, action and resulting state actually exercise the requirement. For example, prove the view scrolled away from its starting position before testing that it returns.
+
 1. **Red:** For each feature or bug fix, first write a focused test in `tests/Orchideskit.Tests` (or use an existing failing test). Assert an observable outcome from the requirement, not the current implementation. Run it before changing production code. Confirm the test actually ran and failed for the expected reason. A build error, setup failure or zero matching tests is not red. If it passes, investigate what is missing before implementing anything.
 2. **Green:** Make the smallest general production change that satisfies the requirement. Rerun the same test unchanged and confirm it passes.
 3. **Refactor:** Clean up only while green. Rerun relevant tests after each edit. Run the full build and unfiltered suite below before moving to the next behavior and after the final code change.
@@ -60,5 +64,5 @@ For behavior-preserving refactors, start with passing coverage, adding character
 Codex, Google Antigravity and Pi use `.agents/skills/<name>/SKILL.md`. Keep a single copy with matching `name` and a task-specific `description` in YAML frontmatter.
 
 - [orchideskit-ui](.agents/skills/orchideskit-ui/SKILL.md) — use when designing, implementing or reviewing Avalonia UI, input, accessibility, copy or branding.
-- `desktop-smoke-test` — exercise Avalonia with an isolated collection.
+- [desktop-smoke-test](.agents/skills/desktop-smoke-test/SKILL.md) — check startup, persistence and affected UI transitions in an isolated collection.
 - `sqlite-schema-change` — evolve the schema without losing plants.

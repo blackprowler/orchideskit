@@ -21,6 +21,16 @@ Read the [desktop design guide](../../../docs/design/README.md) for visual decis
 | Invalid or failed | Keep the draft, identify the problem near the field or action and offer a next step. Make errors readable by assistive technology; don’t rely on a transient notification or raw exception. |
 | Saved or cancelled | Reflect a change only after persistence succeeds. Cancel makes no change. Preserve selection and scroll on return where possible; after Add, reveal the new row and return focus to name entry. |
 
+## Before coding: define the change
+
+Answer these briefly for the current behavior. No separate plan is needed. For a visual change, capture the affected states with disposable data before editing the UI.
+
+- **Reference:** Which approved decision and example govern this interaction? A sketch may show an older workflow. Resolve the action’s meaning and destination before choosing its placement. Ask if the agreed sources leave a product choice open.
+- **Consistency and scope:** Which existing control or value plays the same role? Compare its states and reuse the [shared styles](../../../docs/design/README.md#verified-shared-styles). For a shared change, identify affected windows, dialogs, popups and embedded controls. Flag mismatches outside the story rather than silently expanding it.
+- **Transition:** What triggers the change? What should move, wrap or scroll first as space runs out? Which controls stay put, and what happens to the selected ID, draft, filter, reading position and focus on entry and return?
+
+For example, switching from a short name to a wrapped name may move the ID and badge together below the name. At the same pane width, History should not move. “History is visible” would miss that regression.
+
 ## Trace input, not just appearance
 
 - Give fields persistent labels and controls meaningful accessible names. Use `AutomationProperties.Name` when the visible content doesn’t supply one. Check that same-name rows can be distinguished by ear as well as by sight.
@@ -28,13 +38,17 @@ Read the [desktop design guide](../../../docs/design/README.md) for visual decis
 - Scope Enter to the current safe default. Preserve multiline newlines, input-method composition, text editing shortcuts and OS shortcuts. Give an editor a visible Cancel and an Escape path. In a modal, move focus inside, keep Tab there and restore focus on dismissal. Never default to a destructive action.
 - **Example — Rename:** With two `Vanda` rows, open the older ID. Focus its current name. Enter in that editor must not fire the window’s `Add orchid` default. Escape returns to the same row unchanged. A failed save keeps the draft editable and the original row intact.
 
+## Test the transition
+
+- Exercise **A → B → A** where reversible. Hold other conditions fixed. Assert the intended difference and what must stay unchanged at each step. Compare positions relative to the same pane, not just control order. Compare equivalent values when missing, set and cleared.
+- Test both sides of a wrap, overflow or layout change. Verify the actual bounds and that the transition occurred. Avalonia headless windows can ignore resizing after `Show`. Set initial dimensions before showing, or resize the workspace directly for a layout test. Repeat real window resizing natively.
+- Check what the collector sees and what assistive technology exposes. Focus alone does not prove a visible outline. Hidden sizing labels must not create duplicate accessible names. Check the open popup or embedded viewer itself, not just its host’s style.
+
 ## Verify and report
 
-For UI changes, use [desktop-smoke-test](../desktop-smoke-test/SKILL.md) with a fresh disposable collection. Extend it for the changed task:
+Use [desktop-smoke-test](../desktop-smoke-test/SKILL.md) for UI changes. Run the affected flow by keyboard alone and then by pointer. Try cancellation, invalid input and a safe failure where applicable. Reopen to check saved changes. Check accessible names, reading order, announced feedback and [rendered contrast](../../../docs/design/README.md#color-by-role).
 
-- Run the flow by keyboard alone and then by pointer. Try cancellation, invalid input and a safe failure case where applicable. Check the result after reopening for saved changes.
-- Check light and dark themes at default and minimum window sizes (workspace: 1280×800 where it fits and 720×600 DIPs; see [desktop window sizing](../../../docs/design/README.md#desktop-window-sizing)). Repeat at increased display and text scaling where supported. Try a long accented name, duplicates and enough rows to scroll. Look for clipped IDs, hidden focus, jumping controls and unreachable actions.
-- Check accessible names, reading order, announced feedback and contrast in the affected states. Compare before/after views with the same disposable data for visual changes.
+Compare the running app with the approved reference during the story, not only at the final checkpoint. If a native check reveals a defect, reproduce it in a focused regression test before fixing it. If automation cannot capture the defect, explain why and record how to repeat the native check before and after the fix.
 
 For a review, put data risks and accessibility blockers before visual polish. Give the location, user impact, smallest fix and how to verify it. Distinguish code or screenshot observations from runtime checks. Report OS, theme, scale and unverified cases; a build cannot verify focus or screen reader output.
 
