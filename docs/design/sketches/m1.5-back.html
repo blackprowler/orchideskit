@@ -21,6 +21,7 @@
   fieldset label:hover, .reset:hover { background: #f1edfb }
   fieldset label:has(:checked) { background: #ede7fb; color: #503399; font-weight: 600 }
   .reset { color: #5d3caf; font-weight: 600 }
+  .hint a { color: inherit; margin-left: 12px }
   .hint { padding: 10px 16px; text-align: center; font-size: 14px; color: #46556d }
   .stage { overflow: auto; padding: 2px 0 12px }
   .window {
@@ -74,7 +75,9 @@
   .identity { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px }
   h1 { font-weight: 600; font-size: 1.7333em; line-height: 1.35; display: flex; gap: 10px; align-items: center; padding-inline: 4px; min-width: 0; outline: none }
   #name { overflow-wrap: anywhere }
-  h1 .id { font-size: 16px; font-weight: 400 }
+  .identity .id { font-size: 16px; font-weight: 400 }
+  .pair { display: flex; align-items: center; gap: 12px }
+  .pair:has(.id) { padding-inline: 4px }
   .from-link h1, h1:focus { outline: none; box-shadow: inset 2px 0 var(--focus) }
   .commands { display: flex; gap: 8px; align-items: center }
   .details { min-height: 0; overflow: auto; scrollbar-color: var(--thumb) transparent; scrollbar-width: thin; scrollbar-gutter: stable; padding-bottom: 20px; margin-left: -4px; padding-left: 4px }
@@ -93,7 +96,7 @@
   .event svg { background: var(--tint); color: var(--link); padding: 8px; width: 36px; height: 36px; border-radius: 50% }
   .event .leaf { background: var(--mint); color: var(--green) }
   body:has(#timeline:checked) .now, body:not(:has(#timeline:checked)) .later, .slot:not(:has(#back)) { display: none }
-  /* A single control moves between the five samples. Keep its place when there's no previous orchid. */
+  /* Move one real button. Hiding it must never move its neighbours. */
   #back { color: var(--link); white-space: nowrap }
   #back:disabled { visibility: hidden }
   .window button:enabled:hover { background: var(--tint); border-color: var(--link) }
@@ -112,8 +115,20 @@
   #side-link .copy { min-width: 0 }
   #side-link .previous { white-space: normal }
   #side-link .prefix { display: block; font-size: .93em; color: var(--muted); font-weight: 400 }
-  #leading .copy, #global .destination, #trailing .destination { display: none }
-  #above .copy { display: flex; min-width: 0; gap: 4px }
+  #leading .copy, #global .to, #global .destination, #trailing .to, #trailing .destination { display: none }
+  #above .copy, #tab .copy, #between .copy { display: flex; min-width: 0; gap: 4px }
+  /* C2 uses the profile's top margin for most of the return target. */
+  article:has(#tab #back) { padding-top: 0 }
+  #tab { margin: 0 var(--pad) 4px 0; flex: none }
+  #tab #back { padding: 3px 10px; background: var(--tint); border-color: transparent; border-radius: 0 0 8px 8px }
+  #tab #back:hover { border-color: var(--link) }
+  #tab #back:focus-visible { outline-offset: -2px }
+  /* F2 can only use the gap between the existing groups, not shift either one. */
+  #between { flex: 1 0 5em; container: gap / inline-size }
+  #between #back { margin: auto; padding: 4px 6px; border-color: transparent }
+  #between #back:hover { border-color: var(--link) }
+  @container gap (width < 22em) { #between .previous { display: none } }
+  @container gap (width < 9em) { #between .destination, #between .to { display: none } }
   @container window (width < 900px) {
     main { --pad: 24px; --top: 22px; --space: 18px }
     header.row { gap: 8px; padding-right: 12px }
@@ -136,8 +151,12 @@
   <symbol id="flower" viewBox="0 0 20 20"><path d="M7 6a3 3 0 1 1 6 0 3.2 3.2 0 1 1 2 6 3.1 3.1 0 1 1-5 3 3.1 3.1 0 1 1-5-3 3.2 3.2 0 1 1 2-6Z"/><circle cx="10" cy="10" r="2"/></symbol>
 </svg>
 <div class="bar">
-  <fieldset aria-label="Back placement">
-    <label><input type="radio" name="place" value="above" checked>C · Above name</label>
+  <fieldset id="refinements" aria-label="Back placement">
+    <label><input type="radio" name="place" value="tab">C2 · Profile tab</label>
+    <label><input type="radio" name="place" value="between" checked>F2 · Header gap</label>
+  </fieldset>
+  <fieldset id="originals" aria-label="Earlier placements">
+    <label><input type="radio" name="place" value="above">C · Above name</label>
     <label><input type="radio" name="place" value="leading">D · Leading arrow</label>
     <label><input type="radio" name="place" value="trailing">E · Top right</label>
     <label><input type="radio" name="place" value="global">F · App bar</label>
@@ -147,10 +166,13 @@
     <label><input type="radio" name="size" checked>720×600</label>
     <label><input type="radio" name="size" id="full">1280×800</label>
   </fieldset>
-  <label><input type="checkbox" id="timeline" checked>History below Notes</label>
+  <label><input type="checkbox" id="timeline">History below Notes</label>
   <label><input type="checkbox" id="large">Larger text</label>
   <label><input type="checkbox" id="dark">Dark</label>
-  <button class="reset" id="reset">Replay #117 → #116</button>
+  <fieldset aria-label="Compare the same orchid">
+    <button class="reset" id="direct">Select #116</button>
+    <button class="reset" id="reset">Follow #117 → #116</button>
+  </fieldset>
 </div>
 <p class="hint" aria-live="polite" id="hint"></p>
 <div class="stage">
@@ -169,6 +191,7 @@
     </svg>
     <span class="section active">My orchids <span class="chip">128</span></span>
     <span class="section"><svg><use href="#archive"/></svg>Archive</span>
+    <div class="slot" id="between"></div>
     <div class="collection row push"><span class="action"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg>Add orchid</span><span class="action quiet">More<svg><use href="#chevron"/></svg></span></div>
   </header>
   <main>
@@ -196,15 +219,22 @@
       <span class="thumb"></span><span class="grip"></span>
     </aside>
     <article>
+      <div class="slot" id="tab"></div>
       <div class="slot" id="above">
         <button id="back" class="action">
           <svg aria-hidden="true"><use href="#arrow"/></svg>
-          <span class="copy"><span class="prefix">Back</span><span class="destination"><span class="previous"></span><span class="number"></span></span></span>
+          <span class="copy">
+            <span class="prefix">Back<span class="to"> to</span></span>
+            <span class="destination"><span class="previous"></span><span class="number"></span></span>
+          </span>
         </button>
       </div>
       <div class="heading">
         <div class="slot" id="leading"></div>
-        <div class="identity"><h1 tabindex="-1"><span id="name"></span><span class="id" id="id"></span></h1><span class="chip">Unspecified</span></div>
+        <div class="identity">
+          <h1 tabindex="-1" aria-labelledby="name id"><span id="name"></span><span class="id" id="id"></span></h1>
+          <span class="pair"><span class="chip">Unspecified</span></span>
+        </div>
         <div class="commands">
           <div class="slot" id="trailing"></div>
           <span class="action now"><svg viewBox="0 0 20 20"><path d="M2 3v5h5m-5 0a8 8 0 1 1 1 7m7-10v6l4 2"/></svg>History</span>
@@ -230,7 +260,7 @@
   </main>
 </div>
 </div>
-<p class="hint">Placement mockup only. Try Back, the Mother or Child link, or the two list rows #116 and #117. Scroll the profile to read History. Nothing is saved.</p>
+<p class="hint">Placement sketch only. Try Back, Mother, Child or the list rows #116 and #117. Nothing is saved. <a id="round" href="?earlier">Earlier options C–G</a></p>
 <script>
   const $ = selector => document.querySelector(selector);
   const plants = {
@@ -239,12 +269,21 @@
     117: {name: 'Dendrobium Nobile', note: 'Small mark on the rim of the white pot.', relation: 'Child', other: 116,
       events: [['Repotting', '9 April 2026', 'New roots along the rim.'], ['Bloom', '16 March 2026', 'The oldest cane flowered first.'], ['Bloom', '3 April 2025', 'White flowers with pink tips.'], ['Repotting', '17 June 2024', 'Kept the larger division.']]}
   };
+  if (new URLSearchParams(location.search).has('earlier')) {
+    $('#refinements').remove();
+    $('#originals input').checked = true;
+    $('#timeline').checked = true;
+    $('#round').href = 'm1.5-back.html';
+    $('#round').textContent = 'Refinements C2 and F2';
+  } else {
+    $('#originals').remove();
+    $('.pair').prepend($('#id')); // Keep the ID and badge together as in the current profile.
+  }
   const back = $('#back');
   let current, previous;
   function place() {
     const slot = $('input[name=place]:checked').value;
     document.getElementById(slot).append(back);
-    $('.prefix').textContent = ['above', 'side-link'].includes(slot) ? 'Back to' : 'Back';
   }
   function show(id, from) {
     current = id;
@@ -285,6 +324,7 @@
   };
   $('#relative').onclick = () => { show(plants[current].other, current); $('h1').focus({preventScroll:true}); };
   back.onclick = () => { show(previous); $('h1').focus({preventScroll:true}); };
+  $('#direct').onclick = () => show(116);
   $('#reset').onclick = () => show(116, 117);
   place();
   show(116, 117);
