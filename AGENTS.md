@@ -10,9 +10,11 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 - `App.axaml.cs` selects the data directory. `MainWindow.axaml` and its code-behind own presentation and input, not business rules or SQL. Keep blocking I/O off the UI thread.
 - Keep paths and APIs portable. Use compiled bindings and check native publishing when changing dependencies.
 
-## Subagents and context
+## Delegation
 
-- Use subagents when broad searches, independent investigations or lengthy logs would crowd the main context window. Handle small, targeted tasks directly.
+- In an Orca session on Linux, act as coordinator. Automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) for Windows-native checks (Codex on Windows 11) and requested independent code reviews (Pi on Linux). Run Linux checks locally. Respect explicit user choices of host, agent and scope.
+- The coordinator owns implementation, integration, milestone updates and acceptance. A dispatched worker follows its brief, reports evidence and never delegates further. Standalone sessions can still work directly on their own host.
+- Use local subagents when broad searches, independent investigations or lengthy logs would crowd the main context window. Handle other small, targeted tasks directly.
 - Give each subagent a focused question and ask for concise findings with file paths and line numbers where useful. Verify key findings and review any edits without repeating the investigation.
 
 ## Milestone work

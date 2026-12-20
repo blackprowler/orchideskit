@@ -1,0 +1,3 @@
+interface:
+  display_name: "Orca Delegation"
+  short_description: "Route Windows checks and independent reviews in Orca"
