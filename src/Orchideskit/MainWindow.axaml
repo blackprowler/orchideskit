@@ -127,8 +127,8 @@
     </Grid.ColumnDefinitions>
     <Border Grid.ColumnSpan="2" Padding="10,0,16,0" BorderThickness="0,0,0,1"
             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-      <FlexPanel Wrap="Wrap" ColumnSpacing="8" JustifyContent="FlexEnd">
-        <Grid MinHeight="60" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8" Flex.Grow="1">
+      <FlexPanel x:Name="Header" Wrap="Wrap" ColumnSpacing="4" JustifyContent="FlexEnd">
+        <Grid MinHeight="60" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
           <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
           <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
             <Canvas Width="64" Height="64">
@@ -165,6 +165,20 @@
                   Tag="{StaticResource ArchiveIcon}" IsVisible="{Binding !#ShowMyOrchids.IsVisible}"
                   Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
         </Grid>
+        <!-- Reserve the same minimum gap whether the link history is empty or not. -->
+        <Panel Flex.Grow="1" Flex.Basis="80">
+          <Button x:Name="Back" Classes="quiet" ContentTemplate="{x:Null}" HorizontalAlignment="Center"
+                  Click="GoBack" IsVisible="False" IsEnabled="{Binding #Entry.IsEnabled}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" AutomationProperties.AccessibilityView="Raw">
+              <Path Classes="lineIcon" Data="M3 10H17 M9 4L3 10 9 16" Stroke="{Binding #Back.Foreground}" />
+              <local:BackLabel Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+                <AccessText x:Name="BackFull" AutomationProperties.AccessibilityView="Raw" />
+                <AccessText x:Name="BackId" AutomationProperties.AccessibilityView="Raw" />
+                <AccessText Text="Back" AutomationProperties.AccessibilityView="Raw" />
+              </local:BackLabel>
+            </Grid>
+          </Button>
+        </Panel>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8" VerticalAlignment="Center">
           <Button x:Name="OpenAddAction" Content="Add orchid"
                   ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
@@ -248,7 +262,7 @@
                  AutomationProperties.LiveSetting="Polite"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <local:OrchidResults Grid.Row="1" x:Name="OrchidList" Background="Transparent" Padding="0,6,0,0"
-                           SelectionChanged="SelectionChanged" DoubleTapped="OnListDoubleTapped"
+                           SelectionChanged="SelectionChanged" Tapped="OnListTapped" DoubleTapped="OnListTapped"
                            BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
                            AutomationProperties.Name="Collection">
         <!-- On Linux, AT-SPI misses focus changes for some virtualized rows as they scroll into view. -->
@@ -317,7 +331,7 @@
       </Thumb.Template>
     </Thumb>
     <Border Grid.Row="2" Grid.Column="1" x:Name="ProfileSurface" Background="{DynamicResource ProfileSurfaceBrush}">
-      <Grid RowDefinitions="Auto,*">
+      <Grid>
         <Grid.ColumnDefinitions>
           <!-- 740 DIPs of reading width, 8 of spacing and 16 for the scrollbar. -->
           <ColumnDefinition Width="*" MaxWidth="764" />
@@ -331,19 +345,8 @@
             </MultiBinding>
           </TextBlock.IsVisible>
         </TextBlock>
-        <Panel IsVisible="{Binding #Profile.IsVisible}">
-          <Button x:Name="Back" Content="Back" Margin="0,0,0,12" AutomationProperties.Name="Back to list" ToolTip.Tip="Back to list"
-                  Click="BackToCollection" IsVisible="False" DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
-            <AutomationProperties.HelpText>
-              <MultiBinding StringFormat="{}{0}, ID {1}">
-                <Binding Path="Name" />
-                <Binding Path="Id" />
-              </MultiBinding>
-            </AutomationProperties.HelpText>
-          </Button>
-        </Panel>
         <!-- Keep the existing Edit details → History → Archive → scroll keyboard path. -->
-        <ScrollViewer Grid.Row="1" x:Name="Profile" Focusable="True" TabIndex="3"
+        <ScrollViewer x:Name="Profile" Focusable="True" TabIndex="3"
                       IsVisible="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
                       AutomationProperties.Name="Orchid details"
                       DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">

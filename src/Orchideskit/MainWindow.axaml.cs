@@ -18,6 +18,9 @@ public partial class MainWindow : Window
     private FileStream? _collectionLease;
     private string? _damagedPath;
     private readonly List<Orchid> _orchids = [];
+    private sealed record ReturnPoint(long Id, string? Search, Vector Offset, ReturnPoint? Earlier);
+    private ReturnPoint? _previous;
+    private bool _enteredProfile;
     private bool _showArchive;
     private bool _addOpen;
     private bool _addedInRow;
@@ -60,7 +63,12 @@ public partial class MainWindow : Window
         Workspace.SizeChanged += (_, _) => UpdateDivider();
         Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
-        OrchidList.GotFocus += (_, _) => Back.IsVisible = false;
+        OrchidList.GotFocus += (_, e) =>
+        {
+            // Shift+Tab from the heading passes through the list on the way to Back.
+            if (e.NavigationMethod != NavigationMethod.Tab)
+                EndLinkNavigation();
+        };
         // MenuItem focuses on hover as well as arrow keys. Arrowing back under a
         // stationary pointer must show the outline even though :pointerover is still true.
         var menus = new[] { MoreAction.Flyout, EditDetailsAction.Flyout }.OfType<MenuFlyout>();
@@ -321,21 +329,29 @@ public partial class MainWindow : Window
 
     private void SwitchCollection(object? sender, RoutedEventArgs e)
     {
-        _showArchive = !_showArchive;
+        ShowSection(!_showArchive);
+        SearchInput.Clear();
+        RefreshResults();
+        SearchInput.Focus();
+    }
+
+    private void ShowSection(bool archive)
+    {
+        _showArchive = archive;
         CollectionTitle.Text = _showArchive ? "Archive" : "My orchids";
         Grid.SetColumn(CurrentSection, _showArchive ? 2 : 1);
         ShowMyOrchids.IsVisible = _showArchive;
         UpdateAddVisibility();
         Message.Text = FirstOrchidHint;
-        SearchInput.Clear();
-        RefreshResults();
-        SearchInput.Focus();
     }
 
     private void SearchChanged(object? sender, TextChangingEventArgs e) => RefreshResults();
 
     private void RefreshResults(Orchid? openProfile = null)
     {
+        // A new search, section or collection must not inherit the previous selection's links.
+        if (openProfile is null)
+            EndLinkNavigation();
         var fragment = SearchInput.Text ?? "";
         var total = 0;
         var matches = 0;
@@ -393,13 +409,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnListDoubleTapped(object? sender, TappedEventArgs e)
+    private void OnListTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Source is Control source && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { IsSelected: true })
+        if (e.Source is not Control source || source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { IsSelected: true })
+            return;
+
+        if (e.RoutedEvent == DoubleTappedEvent)
         {
             e.Handled = true;
             FocusProfile();
         }
+        else
+            EndLinkNavigation(); // A click on the already focused row doesn't raise GotFocus.
     }
 
     private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -425,10 +446,27 @@ public partial class MainWindow : Window
         }
     }
 
-    private void FocusProfile()
+    private void EndLinkNavigation()
+    {
+        _enteredProfile = false;
+        _previous = null;
+        Back.IsVisible = false;
+    }
+
+    private void FocusProfile(ReturnPoint? previous = null)
     {
         Profile.ScrollToHome();
-        Back.IsVisible = true;
+        _enteredProfile = true;
+        _previous = previous;
+        Back.IsVisible = previous is not null;
+        if (previous is not null)
+        {
+            var plant = _orchids.Single(p => p.Id == previous.Id);
+            BackFull.Text = $"Back to {plant.Name} #{plant.Id}";
+            BackId.Text = $"Back to #{plant.Id}";
+            AutomationProperties.SetName(Back, BackFull.Text);
+            ToolTip.SetTip(Back, BackFull.Text);
+        }
         ProfileHeading.Focus(NavigationMethod.Tab);
     }
 
@@ -441,7 +479,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            BackToCollection(sender, e);
+            BackToCollection();
         }
         else if (e.Key == Key.Tab)
         {
@@ -478,24 +516,44 @@ public partial class MainWindow : Window
         var label = $"{role}: {relative.Name} #{relative.Id}" + (relative.Archive is null ? "" : " (archived)");
         var link = new Button { Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap } };
         AutomationProperties.SetName(link, label);
-        link.Click += (sender, e) =>
+        link.Click += (_, _) =>
         {
-            if (_showArchive != (relative.Archive is not null))
-                SwitchCollection(sender, e);
-            else if (!relative.MatchesName(SearchInput.Text ?? ""))
-                SearchInput.Clear();
-            else if (!string.IsNullOrEmpty(SearchInput.Text))
-                RefreshResults(); // Drop any nonmatching row kept only for the previous profile.
-            OrchidList.SelectedItem = relative;
-            OrchidList.ScrollIntoView(relative);
-            FocusProfile();
+            if (OrchidList.SelectedItem is not Orchid source)
+                return;
+            var previous = new ReturnPoint(source.Id, SearchInput.Text, OrchidList.Scroll!.Offset, _previous);
+            var keepSearch = _showArchive == (relative.Archive is not null) && relative.MatchesName(SearchInput.Text ?? "");
+            OpenRelative(relative, keepSearch ? SearchInput.Text : "", previous);
         };
         DivisionLinks.Children.Add(link);
     }
 
-    private void BackToCollection(object? sender, RoutedEventArgs e)
+    private void GoBack(object? sender, RoutedEventArgs e)
     {
-        Back.IsVisible = false;
+        if (_previous is not { } previous)
+            return;
+
+        OpenRelative(_orchids.Single(p => p.Id == previous.Id), previous.Search, previous.Earlier);
+        // A section change can replace the rows and their scroll extent.
+        OrchidList.UpdateLayout();
+        OrchidList.Scroll!.Offset = previous.Offset;
+    }
+
+    private void OpenRelative(Orchid relative, string? search, ReturnPoint? previous)
+    {
+        var switchSection = _showArchive != (relative.Archive is not null);
+        if (switchSection)
+            ShowSection(relative.Archive is not null);
+        SearchInput.Text = search;
+        if (switchSection || !string.IsNullOrEmpty(search))
+            RefreshResults(relative);
+        OrchidList.SelectedItem = relative;
+        OrchidList.ScrollIntoView(relative);
+        FocusProfile(previous);
+    }
+
+    private void BackToCollection()
+    {
+        EndLinkNavigation();
         if (OrchidList.SelectedItem is Orchid plant && !plant.MatchesName(SearchInput.Text ?? ""))
             RefreshResults();
         FocusResult();
@@ -588,7 +646,6 @@ public partial class MainWindow : Window
         }
 
         _orchids[_orchids.IndexOf(plant)] = updated;
-        Back.IsVisible = false;
         RefreshResults();
         SearchInput.Focus();
     }
@@ -617,11 +674,11 @@ public partial class MainWindow : Window
         if (updated is not null)
         {
             _orchids[_orchids.IndexOf(plant)] = updated;
-            RefreshResults(Back.IsVisible ? updated : null);
+            RefreshResults(_enteredProfile ? updated : null);
             OrchidList.SelectedItem = updated;
         }
         // A rename from the list can take the row out of the current search.
-        if (editor is RenameWindow && !Back.IsVisible)
+        if (editor is RenameWindow && !_enteredProfile)
             FocusResult();
         else
             EditDetailsAction.Focus(NavigationMethod.Tab);
@@ -634,6 +691,8 @@ public partial class MainWindow : Window
     {
         Entry.IsVisible = !_showArchive && _addOpen;
         OpenAddAction.IsVisible = !_showArchive && !_addOpen;
+        // Recompute the flex gap when the trailing action group changes width.
+        Header.InvalidateMeasure();
     }
 
     private void OpenAdd(object? sender, RoutedEventArgs e)

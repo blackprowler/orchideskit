@@ -947,6 +947,95 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(start, Positions("128"));
         }, Enumerable.Repeat("Vanda Blue", 128).ToArray());
 
+    [Theory]
+    [InlineData(1280, 800, false)]
+    [InlineData(720, 600, false)]
+    [InlineData(720, 600, true)]
+    public Task BackFitsTheHeaderGapWithoutMovingTheProfile(int width, int height, bool large) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.Width = width;
+            window.Height = height;
+            if (large)
+            {
+                Application.Current!.Resources["SectionSize"] = 22d;
+                Application.Current.Resources["CaptionSize"] = 17d;
+            }
+            var store = new OrchidStore(path);
+            var mother = store.Add("Dendrobium Nobile");
+            store.SaveEvent(mother.Id, new(null, "Division", "2022", ""), "Cymbidium Amber");
+            var child = store.List()[0];
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            var back = window.FindControl<Button>("Back")!;
+            var archive = VisibleButton(window, "Archive");
+            var add = VisibleButton(window, "Add orchid");
+            Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
+            Rect[] Positions() => [Bounds(archive), Bounds(add), Bounds(VisibleButton(window, "More")),
+                Bounds(window.FindControl<Panel>("ProfileHeading")!), Bounds(VisibleButton(window, "History")),
+                Bounds(window.FindControl<Grid>("Facts")!), Bounds(VisibleButton(window, "Edit details")),
+                Bounds(window.FindControl<Border>("NotesSection")!), Bounds(list.ContainerFromItem(child)!)];
+
+            Click(window, list.ContainerFromItem(child)!);
+            Assert.False(back.IsEffectivelyVisible);
+            var direct = Positions();
+            Click(window, list.ContainerFromItem(mother)!);
+            Click(window, Assert.Single(window.FindControl<StackPanel>("DivisionLinks")!.Children.OfType<Button>()));
+            AssertProfile(window, child);
+            Assert.True(back.IsEffectivelyVisible);
+            Assert.Equal(direct, Positions());
+            var full = $"Back to {mother.Name} #{mother.Id}";
+            var peer = ControlAutomationPeer.CreatePeerForElement(back)!;
+            Assert.Equal(full, peer.GetName());
+            Assert.Equal(full, ToolTip.GetTip(back));
+            Assert.DoesNotContain(Descendants(peer), p => p.GetName()?.StartsWith("Back", StringComparison.Ordinal) == true);
+            // Wide fonts can put Add and More together on the next line, even with Back hidden.
+            Assert.True(Bounds(archive).Right <= Bounds(back).Left && Bounds(back).Bottom <= Bounds(archive).Bottom
+                && (Bounds(back).Right <= Bounds(add).Left || Bounds(back).Bottom <= Bounds(add).Top),
+                $"Archive {Bounds(archive)}, Back {Bounds(back)}, Add {Bounds(add)}");
+            var label = Assert.Single(back.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Bounds.Width > 0);
+            Assert.True(label.Bounds.Width >= label.TextLayout.Width, $"{label.Text} clipped at {label.Bounds}");
+            if (width == 1280)
+                Assert.Equal(full, label.Text);
+            else
+                Assert.Contains(label.Text, new[] { $"Back to #{mother.Id}", "Back" });
+            Click(window, list.ContainerFromItem(child)!);
+            Assert.False(back.IsEffectivelyVisible);
+            Assert.Equal(direct, Positions());
+        });
+
+    [Theory]
+    [InlineData(1280, 14)]
+    [InlineData(1280, 17)]
+    [InlineData(720, 14)]
+    public Task ClosingAddKeepsBackAndHeaderActionsInPlace(int width, double captionSize) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            window.Width = width;
+            Application.Current!.Resources["CaptionSize"] = captionSize;
+            var store = new OrchidStore(path);
+            var mother = store.Add("Dendrobium Nobile");
+            store.SaveEvent(mother.Id, new(null, "Division", "2022", ""), "Cymbidium Amber");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromItem(mother)!);
+            Click(window, Assert.Single(window.FindControl<StackPanel>("DivisionLinks")!.Children.OfType<Button>()));
+            var back = window.FindControl<Button>("Back")!;
+            var add = VisibleButton(window, "Add orchid");
+            var more = VisibleButton(window, "More");
+            Point Position(Control c) => c.TranslatePoint(default, window)!.Value;
+            var positions = (Position(back), Position(add), Position(more));
+            OpenAdd(window);
+            Press(window, PhysicalKey.Tab);
+            Press(window, PhysicalKey.Escape);
+            Assert.True(add.IsFocused);
+            Assert.True(back.IsEffectivelyVisible);
+            Assert.Equal(positions, (Position(back), Position(add), Position(more)));
+            Assert.True(Position(more).X + more.Bounds.Width <= width);
+        });
+
     [Fact]
     public Task LargeNavigationLeavesBothHeaderActionsReadableAtMinimumWidth() => WithIsolatedCollection(async (window, _) =>
     {
