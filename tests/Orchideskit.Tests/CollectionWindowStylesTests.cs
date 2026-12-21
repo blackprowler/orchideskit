@@ -17,6 +17,30 @@ namespace Orchideskit.Tests;
 
 public sealed partial class CollectionWindowTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DesktopStartupUsesTheSystemTextSize(bool dark) =>
+        WithIsolatedCollection(typeof(App).Assembly.EntryPoint!.DeclaringType!, async (window, _) =>
+        {
+            // Exercise the real startup path at the user's text setting without changing it.
+            var scale = OperatingSystem.IsWindows() && Microsoft.Win32.Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Accessibility", "TextScaleFactor", null) is int percent
+                ? percent / 100d : 1;
+            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var editor = await OpenNotes(window);
+            var title = window.FindControl<Panel>("ProfileHeading")!;
+            var labels = title.GetVisualDescendants().OfType<TextBlock>().ToArray();
+
+            Assert.Multiple(
+                () => Assert.Equal(14 * scale, window.FindControl<TextBlock>("SearchLabel")!.FontSize),
+                () => Assert.Equal(15 * scale, editor.FindControl<TextBox>("NotesInput")!.FontSize),
+                () => Assert.Equal(16 * scale, labels.Single(t => t.Text == "#1").FontSize),
+                () => Assert.Equal(18 * scale, VisibleButton(window, "Archive").FontSize),
+                () => Assert.Equal(26 * scale, labels.Single(t => t.Text == "Vanda Blue").FontSize),
+                () => Assert.Equal(new Size(1280, 800), window.ClientSize));
+        }, "Vanda Blue");
+
     [Fact]
     public Task WorkspaceMenuAndDialogUseGrayscaleTextOnlyOnLinux() =>
         InCollectionWindow(window =>

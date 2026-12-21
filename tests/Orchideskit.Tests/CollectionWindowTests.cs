@@ -1480,6 +1480,24 @@ public sealed partial class CollectionWindowTests
             Assert.Equal([saved[0], saved[1], renamed], list.Items.Cast<Orchid>());
         }, "Vanda", "Cattleya", "Vanda");
 
+    [Fact]
+    public Task FirstLaunchKeepsTheWindowInsideTheWorkArea() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            var screen = Assert.Single(window.Screens.All);
+            var area = screen.WorkingArea;
+            var size = PixelSize.FromSize(new Size(window.Width, window.Height), screen.Scaling);
+            // Simulate Windows cascading the next window past the taskbar.
+            window.Position = new PixelPoint(area.Right - size.Width + 12, area.Bottom - size.Height + 143);
+            Assert.False(area.Contains(new PixelRect(window.Position, size)));
+
+            await WaitForFeedback(window, window.Show);
+            var frame = PixelSize.FromSize(window.FrameSize ?? window.ClientSize, window.RenderScaling);
+            Assert.Equal(new Size(1280, 800), window.ClientSize);
+            Assert.True(area.Contains(new PixelRect(window.Position, frame)),
+                $"Window at {window.Position} with size {frame} exceeds work area {area}.");
+        });
+
     [Theory]
     [InlineData(0, 0, 1920, 1080, 1.5, 0, 0, 1264, 672)]
     [InlineData(-1600, 32, 1600, 1000, 1, -1600, 32, 1400, 900)]
@@ -1545,8 +1563,9 @@ public sealed partial class CollectionWindowTests
         {
             window.Width = 960;
             window.Height = 650;
-            window.Position = new PixelPoint(42, 30);
             await WaitForFeedback(window, window.Show);
+            window.Position = new PixelPoint(42, 30);
+            Assert.Equal(new PixelPoint(42, 30), window.Position);
             window.UpdateLayout();
             window.FindControl<TextBox>("NameInput")!.Text = "Draft";
             window.FindControl<Thumb>("Divider")!.Focus(NavigationMethod.Tab);
@@ -4670,7 +4689,10 @@ public sealed partial class CollectionWindowTests
         await updated.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    private static async Task WithIsolatedCollection(Func<MainWindow, string, Task> check, params string[] names)
+    private static Task WithIsolatedCollection(Func<MainWindow, string, Task> check, params string[] names) =>
+        WithIsolatedCollection(typeof(App), check, names);
+
+    private static async Task WithIsolatedCollection(Type entryPoint, Func<MainWindow, string, Task> check, params string[] names)
     {
         const string variable = "ORCHIDESKIT_DATA_DIR";
         var previous = Environment.GetEnvironmentVariable(variable);
@@ -4683,7 +4705,7 @@ public sealed partial class CollectionWindowTests
             foreach (var name in names)
                 store.Add(name);
 
-            await using var session = HeadlessUnitTestSession.StartNew(typeof(App));
+            await using var session = HeadlessUnitTestSession.StartNew(entryPoint);
             await session.Dispatch(async () =>
             {
                 var window = new MainWindow();

@@ -4,10 +4,6 @@
   <Application.Resources>
     <ResourceDictionary>
       <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
-      <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
-      <x:Double x:Key="CaptionSize">14</x:Double>
-      <x:Double x:Key="SectionSize">18</x:Double>
-      <x:Double x:Key="PlantTitleSize">26</x:Double>
       <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
       <!-- Keep the command string as Button.Content and decorate it without a second accessible label. -->
       <DataTemplate x:Key="IconAction" x:DataType="x:String">

@@ -46,6 +46,8 @@ public partial class MainWindow : Window
             bounds = bounds.Fit(screen.WorkingArea, screen.Scaling, new Size(MinWidth, MinHeight));
         if (saved)
             Position = new PixelPoint(bounds.X, bounds.Y);
+        else
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Width = bounds.Width;
         Height = bounds.Height;
         _listShare = bounds.ListShare is > 0 and <= .44 ? bounds.ListShare : null;

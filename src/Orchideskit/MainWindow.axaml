@@ -369,7 +369,7 @@
                 <TextBlock Margin="4,0,4,0" Text="{Binding Name}" TextWrapping="Wrap" FontSize="{DynamicResource PlantTitleSize}" FontWeight="SemiBold" />
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="4,0,4,0">
                   <TextBlock Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
-                             FontSize="16" Foreground="{DynamicResource SecondaryTextBrush}" />
+                             FontSize="{DynamicResource ProfileIdSize}" Foreground="{DynamicResource SecondaryTextBrush}" />
                   <Border Grid.Column="1" Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3"
                           HorizontalAlignment="Left" VerticalAlignment="Center"
                           AutomationProperties.Name="{Binding Classification, StringFormat='Classification: {0}'}">

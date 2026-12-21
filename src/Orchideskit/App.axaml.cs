@@ -21,10 +21,20 @@ public partial class App : Application
             });
     }
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
-
     internal WindowPlacement? InitialPlacement { get; init; }
+    internal double TextScale { get; init; } = 1;
     internal MainWindow? Workspace { get; private set; }
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        // Avalonia already scales the window for display DPI. Text size is independent.
+        Resources["CaptionSize"] = 14 * TextScale;
+        Resources["ControlContentThemeFontSize"] = 15 * TextScale;
+        Resources["ProfileIdSize"] = 16 * TextScale;
+        Resources["SectionSize"] = 18 * TextScale;
+        Resources["PlantTitleSize"] = 26 * TextScale;
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

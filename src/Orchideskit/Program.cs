@@ -17,6 +17,26 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
     {
         var initial = App.LoadPlacement();
-        return AppBuilder.Configure(() => new App { InitialPlacement = initial }).UsePlatformDetect().LogToTrace();
+        var textScale = LoadTextScale();
+        return AppBuilder.Configure(() => new App { InitialPlacement = initial, TextScale = textScale })
+            .UsePlatformDetect().LogToTrace();
+    }
+
+    private static double LoadTextScale()
+    {
+        if (!OperatingSystem.IsWindows())
+            return 1;
+
+        try
+        {
+            var value = Microsoft.Win32.Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Accessibility", "TextScaleFactor", null);
+            return value is int percent and >= 100 and <= 225 ? percent / 100d : 1;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            // Restricted access to desktop preferences must not block opening a collection.
+            return 1;
+        }
     }
 }
