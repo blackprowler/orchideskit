@@ -12,7 +12,8 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 ## Delegation
 
-- In an Orca session on Linux, act as coordinator. Automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) for Windows-native checks (Codex on Windows 11) and requested independent code reviews (Pi on Linux). Run Linux checks locally. Respect explicit user choices of host, agent and scope.
+- In an Orca session on Linux, act as coordinator. Automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) for Windows-native checks (Codex CLI on Windows 11) and requested independent code reviews (Pi on Linux). Run Linux checks locally. Respect explicit user choices of host, agent and scope.
+- Our [trusted Windows VM](README.md#orca-on-linux-and-windows) uses Codex CLI in YOLO mode. Verify the actual launch and report any mismatch. Leave host permissions unchanged. Full access never expands the worker's brief.
 - The coordinator owns implementation, integration, milestone updates and acceptance. A dispatched worker follows its brief, reports evidence and never delegates further. Standalone sessions can still work directly on their own host.
 - Use local subagents when broad searches, independent investigations or lengthy logs would crowd the main context window. Handle other small, targeted tasks directly.
 - Give each subagent a focused question and ask for concise findings with file paths and line numbers where useful. Verify key findings and review any edits without repeating the investigation.

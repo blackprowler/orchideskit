@@ -107,3 +107,38 @@ To enforce this on `main`, a repository administrator must require pull requests
 ## Coding agents
 
 Start Codex, Google Antigravity or Pi at the repository root. See [AGENTS.md](AGENTS.md) for project rules and [.agents/skills](.agents/skills) for shared workflows. Pi discovers project skills in trusted workspaces; run `/reload` after edits.
+
+### Orca on Linux and Windows
+
+The Linux coordinator runs local checks and delegates Windows verification to Codex on a [paired Windows 11 VM](https://orca.dev/docs/remote-servers). Requested independent reviews go to Pi on Linux. Each machine needs its own checkout of the same Git project.
+
+**On Windows**, open the checkout in Orca and sign in to Codex. Under **Settings → Agents**, select **CLI** for Codex. Our trusted VM uses **Agent permissions → Yolo**. This disables Codex's sandbox and approval prompts. Use it only on an isolated machine you trust. The [permission preset](https://orca.dev/docs/settings) can affect other agents and leaves custom launch arguments intact. Start a fresh worker to verify any change.
+
+**On Linux**, open a terminal at the repository root. Check that the host list includes the paired server, its agents include `codex` and Orca recognizes the local checkout. Replace `win11` with the paired server name if it differs.
+
+```sh
+orca-ide host list --json
+orca-ide agent installed --environment win11 --json
+orca-ide worktree current --environment local
+```
+
+If Orca reports that no workspace contains this directory, register the existing checkout once with `orca-ide repo add --environment local --path "$PWD" --kind git`. Launch the coordinator from the same directory.
+
+```sh
+orca-ide agent launch --environment local --agent codex --surface terminal --focus
+```
+
+**Check delegation** by asking the new coordinator to run this [read-only check](.agents/skills/orca-delegation/SKILL.md).
+
+> Delegate a read-only host check to Codex on win11 in the existing Orchideskit main workspace. Keep the worker open. Report the Windows version, full Git HEAD, agent, interface, permissions, Run ID and Dispatch ID. Do not edit files, build, run tests or launch the app.
+
+In the Windows workspace, look for the Codex terminal and its `permissions: YOLO mode` banner. A Codex chat uses the same coding agent with a different interface. Supervised workers inherit the host's preferences. A standalone `codex --yolo` session only tests that one launch.
+
+Workers normally close after reporting unless you ask to keep them open. To inspect a completed run from Linux, replace the placeholders with the full IDs from the coordinator.
+
+```sh
+orca-ide orchestration worker-show --dispatch '<dispatch-id>'
+orca-ide orchestration inbox --terminal 'run:<run-id>' --full
+```
+
+Match the report to the Dispatch ID and check for `state=succeeded` on the intended server. A successful host check confirms connectivity and agent identity. Builds, tests and desktop checks are separate tasks.
