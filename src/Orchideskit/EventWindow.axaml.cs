@@ -27,6 +27,10 @@ public partial class EventWindow : Window
             NoteInput.Text = Original.Note;
         }
         Kind.IsEnabled = !HasChildren;
+    }
+
+    private void FocusField(object? sender, RoutedEventArgs e)
+    {
         if (HasChildren)
             DateInput.Focus();
         else
@@ -114,10 +118,8 @@ public partial class EventWindow : Window
             SavedDivision = kind == "Division";
             Close(id);
         }
-        else if (HasChildren)
-            DateInput.Focus();
         else
-            Kind.Focus(NavigationMethod.Tab);
+            FocusField(sender, e);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

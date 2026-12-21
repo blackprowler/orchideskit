@@ -49,7 +49,7 @@ public partial class RenameWindow : Window
 
     private void CancelRename(object? sender, RoutedEventArgs e) => Close();
 
-    private void FocusName(object? sender, EventArgs e)
+    private void FocusName(object? sender, RoutedEventArgs e)
     {
         NameInput.Focus();
         NameInput.SelectAll();

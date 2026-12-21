@@ -3,7 +3,7 @@
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.SellerWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Edit seller" Width="380" SizeToContent="Height" CanResize="False"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusSeller">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="FocusSeller">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
     <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
     <TextBlock x:Name="SellerLabel" Classes="fieldLabel" Text="{Binding Id, StringFormat='Bought from (orchid #{0})'}" />

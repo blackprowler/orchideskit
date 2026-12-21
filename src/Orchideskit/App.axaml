@@ -37,6 +37,7 @@
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#808B9D" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#5D3CAF" />
           <SolidColorBrush x:Key="FocusBrush" Color="#1B407A" />
+          <BoxShadows x:Key="DialogFocusOutline">0 0 0 4 #1B407A, 0 0 0 2 #FFFFFF</BoxShadows>
           <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />
           <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ActionTextBrush" />
           <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ActionTextBrush" />
@@ -81,6 +82,7 @@
           <StaticResource x:Key="ScrollThumbBrush" ResourceKey="ControlEdgeBrush" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#D5ABFF" />
           <SolidColorBrush x:Key="FocusBrush" Color="#95CDFF" />
+          <BoxShadows x:Key="DialogFocusOutline">0 0 0 4 #95CDFF, 0 0 0 2 #202838</BoxShadows>
           <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />
           <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ActionTextBrush" />
           <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ActionTextBrush" />
@@ -195,8 +197,15 @@
       <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
     </Style>
     <!-- Restoring focus after a dialog doesn't always restore the keyboard adorner. -->
-    <Style Selector="Button:focus:not(:focus-visible)">
+    <Style Selector="Button:focus:not(:focus-visible):not(.accent) /template/ ContentPresenter">
       <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <!-- A separate ring stays visible over hover and the solid fill of primary actions. -->
+    <Style Selector=":is(Window).dialog Button:focus:not(:focus-visible)">
+      <Setter Property="ClipToBounds" Value="False" />
+      <Style Selector="^ /template/ ContentPresenter">
+        <Setter Property="BoxShadow" Value="{DynamicResource DialogFocusOutline}" />
+      </Style>
     </Style>
     <Style Selector="TextBox, ComboBox">
       <Setter Property="MinHeight" Value="36" />

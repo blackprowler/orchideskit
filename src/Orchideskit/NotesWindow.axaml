@@ -3,7 +3,7 @@
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.NotesWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Edit notes" Width="520" Height="340" MinWidth="440" MinHeight="300"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusNotes">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="FocusNotes">
   <Grid x:Name="Entry" Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="12">
     <StackPanel Spacing="4">
       <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />

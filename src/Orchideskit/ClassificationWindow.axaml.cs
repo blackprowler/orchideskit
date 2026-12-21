@@ -47,7 +47,7 @@ public partial class ClassificationWindow : Window
             e.Cancel = true;
     }
 
-    private void FocusChoice(object? sender, EventArgs e) => FocusSelection();
+    private void FocusChoice(object? sender, RoutedEventArgs e) => FocusSelection();
 
     private void FocusSelection() =>
         Choices.ContainerFromIndex(Choices.SelectedIndex)?.Focus(NavigationMethod.Tab);

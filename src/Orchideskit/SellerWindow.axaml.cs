@@ -44,7 +44,7 @@ public partial class SellerWindow : Window
             e.Cancel = true;
     }
 
-    private void FocusSeller(object? sender, EventArgs e) => SellerInput.Focus();
+    private void FocusSeller(object? sender, RoutedEventArgs e) => SellerInput.Focus();
 
     private void Cancel(object? sender, RoutedEventArgs e) => Close();
 }

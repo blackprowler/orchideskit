@@ -43,7 +43,7 @@ public partial class NotesWindow : Window
             e.Cancel = true;
     }
 
-    private void FocusNotes(object? sender, EventArgs e) => NotesInput.Focus();
+    private void FocusNotes(object? sender, RoutedEventArgs e) => NotesInput.Focus();
 
     private void Cancel(object? sender, RoutedEventArgs e) => Close();
 }

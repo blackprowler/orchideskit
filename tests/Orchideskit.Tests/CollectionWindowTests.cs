@@ -1741,6 +1741,39 @@ public sealed partial class CollectionWindowTests
     }, ["Vanda tricolor", .. Enumerable.Repeat("Vanda Blue", 30)]);
 
     [Fact]
+    public Task ResizingRespectsScrollingAwayFromTheFocusedRow() => InCollectionWindow(window =>
+    {
+        var workspace = window.FindControl<Grid>("Workspace")!;
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var scroll = Assert.Single(list.GetVisualDescendants().OfType<ScrollViewer>());
+        var row = list.ContainerFromIndex(0)!;
+        Click(window, row);
+        var height = row.Bounds.Height;
+        scroll.Offset = new Vector(0, 320);
+        window.UpdateLayout();
+        Assert.True(row.IsFocused);
+        Assert.Equal(320, scroll.Offset.Y);
+        Assert.True(row.TranslatePoint(new Point(0, height), list)!.Value.Y < 0);
+
+        workspace.Height = 600;
+        window.UpdateLayout();
+        Assert.Equal(600, workspace.Bounds.Height);
+        Assert.Equal(320, scroll.Offset.Y);
+        workspace.Width = 720;
+        window.UpdateLayout();
+        Assert.Equal(720, workspace.Bounds.Width);
+        Assert.True(row.Bounds.Height > height);
+        Assert.True(row.TranslatePoint(new Point(0, row.Bounds.Height), list)!.Value.Y < 0);
+        Assert.True(row.IsFocused);
+        Assert.Equal(0, list.SelectedIndex);
+
+        Press(window, PhysicalKey.ArrowDown);
+        var next = list.ContainerFromIndex(1)!;
+        Assert.True(next.IsFocused);
+        Assert.InRange(next.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - next.Bounds.Height);
+    }, Enumerable.Repeat("Vanda tricolor", 40).ToArray());
+
+    [Fact]
     public Task DividerRespectsScrollingAwayFromTheSelection() => InCollectionWindow(window =>
     {
         var list = window.FindControl<ListBox>("OrchidList")!;
@@ -2364,6 +2397,8 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("Not recorded", ProfileText(window));
             Press(editor, PhysicalKey.Tab);
             await SubmitEditor(editor);
+            window.UpdateLayout();
+            Assert.True(VisibleButton(window, "Edit details").IsFocused);
             Assert.Contains("Blue Orchid Garden", ProfileText(window));
             Assert.Equal("Blue Orchid Garden", new OrchidStore(path).List()[0].Seller);
             ReturnToResults(window);
@@ -2546,6 +2581,209 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("March 2022", ProfileText(window));
             Assert.Equal("2022-03", Assert.Single(new OrchidStore(path).List()).AcquisitionDate);
         }, "Vanda");
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("2023")]
+    [InlineData("2023-02")]
+    [InlineData("2023-02-14")]
+    public Task DismissingAcquisitionCalendarKeepsManualDatePrecision(string text) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var editor = await OpenDate(window);
+            var date = editor.FindControl<TextBox>("DateInput")!;
+            date.Text = text;
+            Press(editor, PhysicalKey.Tab);
+            var button = VisibleButton(editor, "Calendar");
+            Assert.True(button.IsFocused);
+            Assert.Equal("Acquisition date calendar", ControlAutomationPeer.CreatePeerForElement(button)!.GetName());
+            Press(editor, PhysicalKey.Enter);
+            var (popup, calendar) = OpenCalendarPopup(button);
+            Assert.True(calendar.IsFocused);
+            Assert.Equal("Acquisition date", ControlAutomationPeer.CreatePeerForElement(calendar)!.GetName());
+            Assert.Equal(text.Length == 10 ? new DateTime(2023, 2, 14) : (DateTime?)null, calendar.SelectedDate);
+            Press(popup, PhysicalKey.ArrowLeft);
+            Assert.NotNull(calendar.SelectedDate);
+            Press(popup, PhysicalKey.Escape);
+            Assert.False(button.Flyout!.IsOpen);
+            Assert.True(button.IsFocused);
+            Assert.Equal(text, date.Text);
+            Press(editor, PhysicalKey.Tab);
+            Assert.True(VisibleButton(editor, "Save changes").IsFocused);
+            await SubmitEditor(editor);
+            Assert.Equal(text == "" ? null : text, Assert.Single(new OrchidStore(path).List()).AcquisitionDate);
+        }, "Vanda");
+
+    // The usual headless overlay shares the window's visual tree and hides native popup focus bugs.
+    private static class SeparatePopups
+    {
+        public static AppBuilder BuildAvaloniaApp() =>
+            AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions { OverlayPopups = false });
+    }
+
+    private static WindowBaseAutomationPeer AutomationRoot(WindowBase window) =>
+        Assert.IsAssignableFrom<WindowBaseAutomationPeer>(ControlAutomationPeer.CreatePeerForElement(window));
+
+    [Theory]
+    [InlineData("More")]
+    [InlineData("Edit details")]
+    public Task WindowsMenuReportsFocusInTheMainWindow(string command) =>
+        WithIsolatedCollection(typeof(SeparatePopups), async (window, _) =>
+        {
+            if (!OperatingSystem.IsWindows())
+                window.Classes.Add("overlayMenus");
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Assert.Equal(new Size(720, 600), window.ClientSize);
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var button = VisibleButton(window, command);
+            window.MouseMove(default);
+            button.Focus(NavigationMethod.Tab);
+            var root = AutomationRoot(window);
+            var opener = ControlAutomationPeer.CreatePeerForElement(button);
+            Assert.Same(opener, root.GetFocus());
+            Press(window, PhysicalKey.Space);
+            var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+            Assert.True(menu.IsOpen);
+            var items = menu.Items.Cast<MenuItem>().ToArray();
+            Assert.Same(ControlAutomationPeer.CreatePeerForElement(items[0]), root.GetFocus());
+            foreach (var item in items)
+            {
+                Assert.True(item.Bounds.Width > 0 && item.Bounds.Height > 0);
+                var start = item.TranslatePoint(default, window)!.Value;
+                Assert.InRange(start.X, 0, window.Bounds.Width - item.Bounds.Width);
+                Assert.InRange(start.Y, 0, window.Bounds.Height - item.Bounds.Height);
+            }
+            Press(window, PhysicalKey.ArrowDown);
+            Assert.Same(ControlAutomationPeer.CreatePeerForElement(items[1]), root.GetFocus());
+            Press(window, PhysicalKey.Escape);
+            Assert.False(menu.IsOpen);
+            Assert.Same(opener, root.GetFocus());
+        }, "Vanda");
+
+    [Theory]
+    [InlineData("More")]
+    [InlineData("Edit details")]
+    public Task NativeMenuReportsFocusAndReturnsItToTheWindow(string command) =>
+        WithIsolatedCollection(typeof(SeparatePopups), async (window, _) =>
+        {
+            // Exercise the Linux native popup path on both hosts.
+            window.Classes.Remove("overlayMenus");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var button = VisibleButton(window, command);
+            var root = AutomationRoot(window);
+            window.MouseMove(default);
+            button.Focus(NavigationMethod.Tab);
+            var opener = ControlAutomationPeer.CreatePeerForElement(button);
+            Assert.Same(opener, root.GetFocus());
+            var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+            var items = menu.Items.Cast<MenuItem>().ToArray();
+            menu.ShowAt(button);
+            var popup = Assert.IsType<PopupRoot>(TopLevel.GetTopLevel(items[0]));
+            popup.UpdateLayout();
+            var popupRoot = AutomationRoot(popup);
+            Assert.True(items[0].IsFocused);
+            Assert.Null(root.GetFocus());
+            Assert.Same(ControlAutomationPeer.CreatePeerForElement(items[0]), popupRoot.GetFocus());
+            // Headless activates separate popup windows after Show. Hover both
+            // commands before moving away from the stationary pointer by keyboard.
+            popup.MouseMove(items[1].TranslatePoint(new Point(12, 12), popup)!.Value);
+            Assert.True(items[1].IsPointerOver && items[1].IsFocused);
+            popup.MouseMove(items[0].TranslatePoint(new Point(12, 12), popup)!.Value);
+            Assert.True(items[0].IsPointerOver && items[0].IsFocused);
+            Press(popup, PhysicalKey.ArrowDown);
+            Assert.True(items[1].IsFocused);
+            Assert.Same(ControlAutomationPeer.CreatePeerForElement(items[1]), popupRoot.GetFocus());
+            popup.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.Same(opener, root.GetFocus());
+        }, "Vanda");
+
+    [Theory]
+    [InlineData("Edit acquisition date")]
+    [InlineData("Archive orchid")]
+    public Task NativeCalendarReportsFocusAndReturnsItToTheDialog(string command) =>
+        WithIsolatedCollection(typeof(SeparatePopups), async (window, _) =>
+        {
+            var editor = await OpenProfileEditor(window, command);
+            var root = AutomationRoot(editor);
+            var button = VisibleButton(editor, "Calendar");
+            button.Focus(NavigationMethod.Tab);
+            Press(editor, PhysicalKey.Enter);
+            var (popup, calendar) = OpenCalendarPopup(button);
+            var popupRoot = AutomationRoot(Assert.IsType<PopupRoot>(popup));
+            Assert.True(calendar.IsFocused);
+            Assert.Null(AutomationRoot(window).GetFocus());
+            Assert.Null(root.GetFocus());
+            Assert.Same(ControlAutomationPeer.CreatePeerForElement(calendar), popupRoot.GetFocus());
+            popup.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            editor.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.Same(ControlAutomationPeer.CreatePeerForElement(button), root.GetFocus());
+        }, "Vanda");
+
+    [Fact]
+    public Task CalendarNavigationButtonsHaveDistinctAccessibleNames() =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            var editor = await OpenDate(window);
+            Press(editor, PhysicalKey.Tab);
+            Press(editor, PhysicalKey.Enter);
+            var button = VisibleButton(editor, "Calendar");
+            var (popup, calendar) = OpenCalendarPopup(button);
+            string Name(string part)
+            {
+                var arrow = Assert.Single(calendar.GetVisualDescendants().OfType<Button>(),
+                    b => b.Name == part && b.IsEffectivelyVisible);
+                var peer = ControlAutomationPeer.CreatePeerForElement(arrow)!;
+                Assert.True(peer.IsControlElement());
+                return peer.GetName();
+            }
+            Assert.Equal(["Previous period", "Next period"],
+                new[] { Name("PART_PreviousButton"), Name("PART_NextButton") });
+            Press(popup, PhysicalKey.Escape);
+            Assert.True(button.IsFocused);
+        }, "Vanda");
+
+    [Fact]
+    public Task AcquisitionCalendarAppliesOnlyAnExplicitDayToTheDraft() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            store.SaveAcquisitionDate(plants[0].Id, "2024-02-28");
+            var editor = await OpenDate(window);
+            var date = editor.FindControl<TextBox>("DateInput")!;
+            var button = VisibleButton(editor, "Calendar");
+            void Choose(string action)
+            {
+                Click(editor, button);
+                var (popup, calendar) = OpenCalendarPopup(button);
+                Assert.Equal(DateTime.Today, calendar.DisplayDateEnd);
+                Press(popup, PhysicalKey.ArrowRight);
+                Assert.Equal(new DateTime(2024, 2, 29), calendar.SelectedDate);
+                Assert.Equal("2024-02-28", date.Text);
+                Press(popup, PhysicalKey.Tab);
+                if (action == "Cancel")
+                    Press(popup, PhysicalKey.Tab);
+                var content = Assert.IsAssignableFrom<Control>(Assert.IsType<Flyout>(button.Flyout).Content);
+                var target = Assert.Single(content.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, action));
+                Assert.True(target.IsFocused);
+                Press(popup, PhysicalKey.Enter);
+                Assert.False(button.Flyout!.IsOpen);
+                Assert.Equal("2024-02-28", store.List()[0].AcquisitionDate);
+            }
+            Choose("Cancel");
+            Assert.Equal("2024-02-28", date.Text);
+            Choose("Use date");
+            Assert.Equal("2024-02-29", date.Text);
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            Assert.Equal([plants[0] with { AcquisitionDate = "2024-02-29" }, plants[1]], store.List());
+        }, "Vanda", "Vanda");
 
     [Theory]
     [InlineData(null, " 2022 ", "2022", "2022")]
@@ -2741,6 +2979,76 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("Species", ProfileText(window));
             Assert.Equal(Classification.Species, Assert.Single(store.List()).Classification);
         }, "Vanda");
+
+    [Fact]
+    public Task AutomationExposesTheFocusedHeadingAndItsSeparateClassification() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = store.List()[1];
+            store.SaveClassification(plant.Id, Classification.Hybrid);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Press(window, PhysicalKey.Tab);
+            Press(window, PhysicalKey.ArrowDown);
+            Press(window, PhysicalKey.Enter);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            var peers = Descendants(ControlAutomationPeer.CreatePeerForElement(profile)!).ToArray();
+            var heading = Assert.Single(peers, p => p.HasKeyboardFocus());
+            Assert.Equal(1, heading.GetHeadingLevel());
+            Assert.Equal($"{plant.Name}, ID {plant.Id}", heading.GetName());
+            var badge = Assert.Single(peers, p => p.GetName() == "Classification: Hybrid");
+            Assert.Multiple(
+                () => Assert.True(heading.IsControlElement()),
+                () => Assert.True(heading.IsContentElement()),
+                () => Assert.True(badge.IsControlElement()),
+                () => Assert.True(badge.IsContentElement()),
+                () => Assert.DoesNotContain(Descendants(heading), p => p.IsControlElement() &&
+                    (p.GetName() == plant.Name || p.GetName() == $"#{plant.Id}")));
+        }, "Vanda Blue", "Vanda Blue");
+
+    [Fact]
+    public Task EnterOnTheFirstTabFocusedRowMovesFocusToItsHeading() => InCollectionWindow(window =>
+    {
+        var list = window.FindControl<ListBox>("OrchidList")!;
+        var plant = Assert.IsType<Orchid>(list.Items[0]);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(list.ContainerFromIndex(0)!.IsFocused);
+        Assert.Null(list.SelectedItem);
+        Press(window, PhysicalKey.Enter);
+        AssertProfile(window, plant);
+        AssertFocusedHeading(window, plant);
+    }, "Vanda Blue", "Vanda Blue");
+
+    [Fact]
+    public Task TabReachesTheArchivedDuplicateAfterPassingThroughTheActiveList() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var archived = store.Add("Vanda Blue");
+            var active = store.Add("Vanda Blue");
+            store.Archive(archived.Id, "Given away", "2023-02", "");
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Assert.True(search.IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(list.ContainerFromItem(active)!.IsFocused);
+            Assert.Null(list.SelectedItem);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(window.FindControl<Thumb>("Divider")!.IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Archive").IsFocused);
+            Press(window, PhysicalKey.Enter);
+            Assert.True(search.IsFocused);
+            Assert.Equal(archived.Id, Assert.IsType<Orchid>(Assert.Single(list.Items)).Id);
+            Press(window, PhysicalKey.Tab);
+            Assert.Same(list.ContainerFromIndex(0), window.FocusManager!.GetFocusedElement());
+            Assert.Null(list.SelectedItem);
+            Press(window, PhysicalKey.Enter);
+            AssertFocusedHeading(window, archived);
+        });
 
     [Theory]
     [InlineData(true)]
@@ -3288,6 +3596,80 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("reopen", message.Text);
             Assert.False(VisibleButton(history, "Add event").IsEffectivelyEnabled);
             Assert.True(VisibleButton(history, "Close").IsFocused);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task RestoringFocusToAddEventWithoutAKeyboardAdornerShowsAnOutline(bool dark) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var store = new OrchidStore(path);
+            store.SaveEvent(Assert.Single(store.List()).Id, new(null, "Bloom", "2024", ""));
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var add = VisibleButton(history, "Add event");
+            var face = Assert.IsType<ContentPresenter>(add.Presenter);
+            var bounds = add.Bounds;
+            var selected = list.SelectedItem;
+            Assert.True(list.IsKeyboardFocusWithin);
+            var resting = face.BoxShadow;
+
+            // Windows can restore owner focus before the editor's Tab focus request.
+            Assert.True(add.Focus());
+            history.UpdateLayout();
+            Assert.True(add.IsFocused);
+            Assert.DoesNotContain(AdornerLayer.GetAdornerLayer(add)!.Children, c => AdornerLayer.GetAdornedElement(c) == add);
+            Assert.Equal(bounds, add.Bounds);
+            Assert.Equal(selected, list.SelectedItem);
+            Assert.NotEqual(resting, face.BoxShadow);
+            Assert.False(add.ClipToBounds);
+            Assert.False(face.ClipToBounds);
+            var outline = face.BoxShadow[0];
+            Assert.True(outline.Spread > 0);
+            AssertContrast(outline.Color, ColorOf(history.Background), 3);
+            Press(history, PhysicalKey.Tab);
+            Assert.True(VisibleButton(history, "Edit event").IsFocused);
+            Assert.Equal(resting, face.BoxShadow);
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task HoverKeepsRestoredEditEventFocusVisible(bool dark) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var store = new OrchidStore(path);
+            store.SaveEvent(Assert.Single(store.List()).Id, new(null, "Bloom", "2024", ""));
+            var history = await OpenProfileEditor(window, "History");
+            var list = await LoadedHistory(history);
+            var edit = VisibleButton(history, "Edit event");
+            var face = Assert.IsType<ContentPresenter>(edit.Presenter);
+            history.MouseMove(edit.TranslatePoint(new Point(8, 8), history)!.Value);
+            Assert.True(edit.IsPointerOver && list.IsKeyboardFocusWithin);
+            var hover = ColorOf(face.BorderBrush);
+            var before = face.BoxShadow;
+            var bounds = edit.Bounds;
+            Assert.True(edit.Focus());
+            history.UpdateLayout();
+            Assert.True(edit.IsFocused && edit.IsPointerOver);
+            var outline = ColorOf(face.BorderBrush);
+            Assert.NotEqual(hover, outline);
+            Assert.True(face.BorderThickness.Left > 0);
+            var surface = ColorOf(history.Background);
+            AssertContrast(outline, surface, 3);
+            AssertContrast(outline, Composite(face.Background, surface), 3);
+            // Hover and restored focus must differ by more than the border color.
+            Assert.NotEqual(before, face.BoxShadow);
+            Assert.False(edit.ClipToBounds);
+            Assert.True(face.BoxShadow[0].Spread > face.BoxShadow[1].Spread);
+            AssertContrast(face.BoxShadow[0].Color, surface, 3);
+            Assert.Equal(bounds, edit.Bounds);
+            history.MouseMove(default);
+            Assert.False(edit.IsPointerOver);
+            Assert.Equal(outline, ColorOf(face.BorderBrush));
         }, "Vanda");
 
     [Theory]
@@ -3932,6 +4314,54 @@ public sealed partial class CollectionWindowTests
         history.UpdateLayout();
         return list;
     }
+
+    [Theory]
+    [InlineData("Rename", "NameInput")]
+    [InlineData("Notes", "NotesInput")]
+    [InlineData("Seller", "SellerInput")]
+    [InlineData("Price", "PriceInput")]
+    [InlineData("Acquisition", "DateInput")]
+    [InlineData("Classification", "Choices")]
+    [InlineData("Archive", "Reason")]
+    [InlineData("Restore", "Confirm")]
+    [InlineData("Event", "Kind")]
+    [InlineData("Backup", "Cancel")]
+    public Task DialogReportsItsFirstFocusAfterLoading(string dialog, string target) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            await WaitForFeedback(window, window.Show);
+            var store = new OrchidStore(path);
+            Window editor = dialog switch
+            {
+                "Rename" => new RenameWindow { Store = store },
+                "Notes" => new NotesWindow { Store = store },
+                "Seller" => new SellerWindow { Store = store, Sellers = [] },
+                "Price" => new PriceWindow { Store = store },
+                "Acquisition" => new AcquisitionDateWindow { Store = store },
+                "Classification" => new ClassificationWindow { Store = store },
+                "Archive" or "Restore" => new ArchiveWindow { Store = store },
+                "Event" => new EventWindow { Store = store },
+                "Backup" => new ReplaceBackupWindow(),
+                _ => throw new ArgumentOutOfRangeException(nameof(dialog))
+            };
+            var plant = Assert.Single(store.List());
+            editor.DataContext = dialog == "Restore"
+                ? plant with { Archive = new ArchiveEntry("Given away", null, "") }
+                : plant;
+            // Windows UI Automation misses initial focus events before the dialog loads.
+            bool? loadedAtFirstFocus = null;
+            editor.GotFocus += (_, _) => loadedAtFirstFocus ??= editor.IsLoaded;
+            var closed = editor.ShowDialog(window);
+            if (dialog == "Restore")
+                Assert.Equal("Restore orchid", editor.Title);
+            Dispatcher.UIThread.RunJobs();
+            var field = editor.FindControl<Control>(target)!;
+            Assert.True(field.IsKeyboardFocusWithin);
+            Assert.True(loadedAtFirstFocus);
+            Assert.True(AutomationRoot(editor).GetFocus()!.HasKeyboardFocus());
+            editor.Close();
+            await closed;
+        }, "Vanda");
 
     private static Task<Window> OpenDate(MainWindow window) => OpenProfileEditor(window, "Edit acquisition date");
 

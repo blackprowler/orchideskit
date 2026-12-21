@@ -49,7 +49,7 @@ public partial class PriceWindow : Window
             e.Cancel = true;
     }
 
-    private void FocusPrice(object? sender, EventArgs e)
+    private void FocusPrice(object? sender, RoutedEventArgs e)
     {
         PriceInput.Focus();
         PriceInput.SelectAll();

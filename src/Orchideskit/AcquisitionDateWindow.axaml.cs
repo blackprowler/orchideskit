@@ -50,7 +50,7 @@ public partial class AcquisitionDateWindow : Window
             e.Cancel = true;
     }
 
-    private void FocusDate(object? sender, EventArgs e)
+    private void FocusDate(object? sender, RoutedEventArgs e)
     {
         DateInput.Focus();
         DateInput.SelectAll();

@@ -3,14 +3,18 @@
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.AcquisitionDateWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Edit acquisition date" Width="380" SizeToContent="Height" CanResize="False"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusDate">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="FocusDate">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
     <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
     <TextBlock x:Name="DateLabel" Text="{Binding Id, StringFormat='Acquisition date for #{0}'}"
                Classes="fieldLabel" />
-    <TextBox x:Name="DateInput" Text="{Binding AcquisitionDate, Mode=OneTime}"
-             AutomationProperties.LabeledBy="{Binding #DateLabel}"
-             AutomationProperties.HelpText="{Binding #Message.Text}" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBox x:Name="DateInput" Text="{Binding AcquisitionDate, Mode=OneTime}"
+               AutomationProperties.LabeledBy="{Binding #DateLabel}"
+               AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <local:DateCalendarButton Grid.Column="1" DateName="Acquisition date"
+                                DateText="{Binding #DateInput.Text, Mode=TwoWay}" />
+    </Grid>
     <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                Text="Use 2022, 2022-03 or 2022-03-15. Leave blank if unknown." />
     <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0" HorizontalAlignment="Right">

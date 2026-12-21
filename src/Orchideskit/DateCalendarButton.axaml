@@ -1,0 +1,29 @@
+<Button xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Orchideskit.DateCalendarButton" Content="Calendar">
+  <Button.Flyout>
+    <Flyout Placement="BottomEdgeAlignedRight" Opened="OpenCalendar">
+      <StackPanel Spacing="8" KeyboardNavigation.TabNavigation="Cycle">
+        <Calendar x:Name="Days" Focusable="True" KeyboardNavigation.TabNavigation="Once"
+                  AutomationProperties.HelpText="{Binding #DayPreview.Text}">
+          <Calendar.Styles>
+            <Style Selector="CalendarItem /template/ Button#PART_PreviousButton">
+              <Setter Property="AutomationProperties.Name" Value="Previous period" />
+            </Style>
+            <Style Selector="CalendarItem /template/ Button#PART_NextButton">
+              <Setter Property="AutomationProperties.Name" Value="Next period" />
+            </Style>
+          </Calendar.Styles>
+        </Calendar>
+        <TextBlock x:Name="DayPreview"
+                   Text="{Binding #Days.SelectedDate, StringFormat='{}{0:yyyy-MM-dd}', TargetNullValue='Choose a day'}"
+                   AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Content="Use date" Click="UseDate"
+                  IsEnabled="{Binding #Days.SelectedDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Content="Cancel" Click="DismissCalendar" />
+        </StackPanel>
+      </StackPanel>
+    </Flyout>
+  </Button.Flyout>
+</Button>

@@ -3,7 +3,7 @@
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.EventWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Add event" Width="440" Height="520" MinWidth="360" MinHeight="300"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="StartDraft">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="StartDraft" Loaded="FocusField">
   <Grid x:Name="Entry" Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
       <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Classes="section"

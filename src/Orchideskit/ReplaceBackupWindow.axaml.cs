@@ -9,7 +9,7 @@ public partial class ReplaceBackupWindow : Window
     public ReplaceBackupWindow()
     {
         InitializeComponent();
-        Opened += (_, _) => Cancel.Focus(NavigationMethod.Tab);
+        Loaded += (_, _) => Cancel.Focus(NavigationMethod.Tab);
         Cancel.Click += (_, _) => Close(false);
     }
 

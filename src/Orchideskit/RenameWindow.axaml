@@ -3,7 +3,7 @@
         xmlns:local="using:Orchideskit"
         x:Class="Orchideskit.RenameWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Rename orchid" Width="380" SizeToContent="Height" CanResize="False"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="FocusName">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="FocusName">
   <StackPanel x:Name="Entry" Margin="24" Spacing="4">
     <TextBlock x:Name="NameLabel" Text="{Binding Id, StringFormat='Orchid name for #{0}'}"
                Classes="fieldLabel" />

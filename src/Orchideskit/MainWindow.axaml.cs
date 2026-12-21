@@ -37,6 +37,9 @@ public partial class MainWindow : Window
     public MainWindow(WindowPlacement? placement)
     {
         InitializeComponent();
+        // Windows UI Automation loses the first focus event in a separate menu window.
+        if (OperatingSystem.IsWindows())
+            Classes.Add("overlayMenus");
         var saved = placement is { Width: > 0, Height: > 0 };
         var bounds = saved ? placement! : new WindowPlacement(0, 0, Width, Height, false, null);
         var screen = saved ? Screens.ScreenFromPoint(new PixelPoint(bounds.X, bounds.Y)) : null;
@@ -405,7 +408,12 @@ public partial class MainWindow : Window
             e.Handled = true;
             if (e.Source is ListBoxItem row)
             {
-                row.IsSelected = true;
+                if (!row.IsSelected)
+                {
+                    // Tab can reach a row before the profile's first layout.
+                    row.IsSelected = true;
+                    Profile.UpdateLayout();
+                }
                 FocusProfile();
             }
         }
