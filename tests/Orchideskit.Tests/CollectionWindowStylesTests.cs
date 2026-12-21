@@ -536,15 +536,22 @@ public sealed partial class CollectionWindowTests
             window.PickRecoveryPath = () => Task.FromResult<string?>(path + ".backup");
             ChooseMore(window, "Recover", keyboard: true);
             var dialog = Assert.Single(window.OwnedWindows);
-            dialog.UpdateLayout();
-            var cancel = VisibleButton(dialog, "Cancel");
-            var replace = VisibleButton(dialog, "Replace collection");
-            Assert.True(cancel.IsFocused);
-            Assert.Equal(18, cancel.FontSize);
-            AssertFits(dialog, cancel);
-            AssertFits(dialog, replace);
-            var destination = dialog.FindControl<TextBlock>("Destination")!;
-            Assert.True(destination.FindAncestorOfType<ScrollViewer>()!.Viewport.Height >= destination.FontSize);
+            try
+            {
+                dialog.UpdateLayout();
+                var cancel = VisibleButton(dialog, "Cancel");
+                var replace = VisibleButton(dialog, "Replace collection");
+                Assert.True(cancel.IsFocused);
+                Assert.Equal(18, cancel.FontSize);
+                AssertFits(dialog, cancel);
+                AssertFits(dialog, replace);
+                var destination = dialog.FindControl<TextBlock>("Destination")!;
+                Assert.True(destination.FindAncestorOfType<ScrollViewer>()!.Viewport.Height >= destination.FontSize);
+            }
+            finally
+            {
+                dialog.Close(false);
+            }
         }, "Vanda");
 
     [Theory]
@@ -1155,13 +1162,23 @@ public sealed partial class CollectionWindowTests
             var editor = await OpenNotes(window);
             var draft = editor.FindControl<TextBox>("NotesInput")!;
             draft.Text = "Small chip in the blue pot.";
-            editor.FindControl<Grid>("Entry")!.IsEnabled = false;
-            editor.UpdateLayout();
-            var text = Assert.Single(draft.GetVisualDescendants().OfType<TextPresenter>());
-            var edge = draft.GetVisualDescendants().OfType<Border>().First(b => b.BorderThickness.Left > 0);
-            var fill = Composite(edge.Background, ColorOf(editor.Background));
-            AssertReadable(Composite(text.Foreground, fill, text.Opacity), fill);
-            AssertContrast(Composite(edge.BorderBrush, fill), fill, 3);
+            var entry = editor.FindControl<Grid>("Entry")!;
+            entry.IsEnabled = false;
+            try
+            {
+                editor.UpdateLayout();
+                Assert.False(draft.IsEffectivelyEnabled);
+                var text = Assert.Single(draft.GetVisualDescendants().OfType<TextPresenter>());
+                var edge = draft.GetVisualDescendants().OfType<Border>().First(b => b.BorderThickness.Left > 0);
+                var fill = Composite(edge.Background, ColorOf(editor.Background));
+                AssertReadable(Composite(text.Foreground, fill, text.Opacity), fill);
+                AssertContrast(Composite(edge.BorderBrush, fill), fill, 3);
+            }
+            finally
+            {
+                entry.IsEnabled = true;
+                editor.Close();
+            }
         }, "Vanda");
 
     [Theory]

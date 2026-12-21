@@ -4690,12 +4690,14 @@ public sealed partial class CollectionWindowTests
                 try
                 {
                     await check(window, path);
-                    return true;
                 }
                 finally
                 {
                     window.Close();
                 }
+                // Linux can delete the lock file even when a pending operation prevented closing.
+                Assert.False(window.IsVisible, "The collection window refused to close after the test.");
+                return true;
             }, CancellationToken.None);
         }
         finally
