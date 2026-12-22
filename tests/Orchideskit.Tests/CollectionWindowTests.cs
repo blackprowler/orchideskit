@@ -349,7 +349,7 @@ public sealed partial class CollectionWindowTests
             editor.UpdateLayout();
             Assert.Single(editor.GetVisualDescendants().OfType<TextBox>()).Text = "Vanda Blue";
             await SubmitEditor(editor);
-            window.Close();
+            await CloseCollection(window);
             var reopened = new MainWindow();
             try
             {
@@ -3447,7 +3447,13 @@ public sealed partial class CollectionWindowTests
             Click(window, list.ContainerFromIndex(0)!);
             Press(window, PhysicalKey.Enter);
             AssertProfile(window, plant);
+            // Restoration clears the current archive fields but preserves the historical note.
+            var timeline = await LoadedTimeline(window);
             Assert.DoesNotContain("Misplaced", ProfileText(window));
+            Assert.DoesNotContain("Archive note", ProfileText(window));
+            var restoredOn = DateTime.Today.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal(["Restored", restoredOn, "Archived: Other", "2022", "Misplaced"], EventLabels(timeline));
+            Assert.DoesNotContain(timeline.GetVisualDescendants().OfType<Control>(), c => c.Focusable);
             var reopened = new OrchidStore(path);
             Assert.Equal(plant, Assert.Single(reopened.ListAll()));
             Assert.Equal(["Restored", "Archived: Other"], reopened.History(plant.Id).Select(h => h.Kind));
@@ -3490,7 +3496,7 @@ public sealed partial class CollectionWindowTests
             window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             await Task.Yield();
             Assert.Empty(window.OwnedWindows);
-            window.Close();
+            await CloseCollection(window);
             Assert.Equal(corrected, Assert.Single(new OrchidStore(path).ListAll()));
 
             var reopened = new MainWindow();
@@ -3507,7 +3513,7 @@ public sealed partial class CollectionWindowTests
                 Assert.Equal(restored, Assert.Single(store.ListAll()));
                 Assert.Equal(["Restored", "Archived: Sold", "Bloom"], store.History(plant.Id).Select(h => h.Kind));
             }
-            finally { reopened.Close(); }
+            finally { await CloseCollection(reopened); }
 
             async Task OpenArchivedPlant(MainWindow owner)
             {
@@ -4740,7 +4746,7 @@ public sealed partial class CollectionWindowTests
     }
 
     private static IEnumerable<string?> ProfileText(MainWindow window) =>
-        window.FindControl<ScrollViewer>("Profile")!.GetVisualDescendants().OfType<TextBlock>()
+        window.FindControl<StackPanel>("ProfileFields")!.GetVisualDescendants().OfType<TextBlock>()
             .Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
 
     private static IEnumerable<Button> VisibleClearButtons(Window window) =>
@@ -5119,6 +5125,17 @@ public sealed partial class CollectionWindowTests
         await updated.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    private static async Task CloseCollection(MainWindow window)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+        window.Close();
+        // A single close request finishes asynchronously while history is loading.
+        if (window.IsVisible)
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(window.IsVisible, "The collection window refused to close after the test.");
+    }
+
     private static Task WithIsolatedCollection(Func<MainWindow, string, Task> check, params string[] names) =>
         WithIsolatedCollection(typeof(App), check, names);
 
@@ -5145,10 +5162,8 @@ public sealed partial class CollectionWindowTests
                 }
                 finally
                 {
-                    window.Close();
+                    await CloseCollection(window);
                 }
-                // Linux can delete the lock file even when a pending operation prevented closing.
-                Assert.False(window.IsVisible, "The collection window refused to close after the test.");
                 return true;
             }, CancellationToken.None);
         }

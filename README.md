@@ -2,7 +2,7 @@
 
 A desktop app for tracking a personal orchid collection on Windows 11 and Linux. Add a plant by name; each gets its own ID, even when names match. Data stays on your computer.
 
-Search by name in **My orchids** or **Archive**. Select a row to see the plant’s ID, details and notes beside the list. Choose **History** to review or record events for that plant.
+Search by name in **My orchids** or **Archive**. Select a row to see that plant’s ID, details, notes and history. Events appear below Notes or beside the profile when there’s room. Choose **History** to add or edit an event.
 
 Drag the divider to resize the orchid list, or Tab to **Resize orchid list** and use Left and Right. Home and End take it to its limits. The window remembers its size, position, maximized state and preferred split when you close it.
 

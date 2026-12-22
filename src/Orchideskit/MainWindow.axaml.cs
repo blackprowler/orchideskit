@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -24,6 +25,10 @@ public partial class MainWindow : Window
     private bool _showArchive;
     private bool _addOpen;
     private bool _addedInRow;
+    private int _timelineRequest;
+    private int _pendingTimelineReads;
+    private bool _closeAfterTimelineReads;
+    private readonly TranslateTransform _pinnedProfile = new();
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
 
@@ -64,7 +69,14 @@ public partial class MainWindow : Window
         {
             if (change.Property == WindowStateProperty)
                 ScheduleCapture();
+            if (change.Property == FontSizeProperty)
+                LayoutHistory();
         };
+        ReadingArea.SizeChanged += (_, _) => LayoutHistory();
+        Profile.ScrollChanged += (_, _) => _pinnedProfile.Y = Profile.Offset.Y;
+        // Anchor to the event being read as columns change and earlier notes rewrap.
+        Timeline.ContainerPrepared += (_, e) => Profile.RegisterAnchorCandidate(e.Container);
+        Timeline.ContainerClearing += (_, e) => Profile.UnregisterAnchorCandidate(e.Container);
         Workspace.SizeChanged += (_, _) => UpdateDivider();
         Closed += (_, _) => _collectionLease?.Dispose();
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
@@ -83,6 +95,23 @@ public partial class MainWindow : Window
             item.PointerExited += (_, _) => item.Classes.Remove("hover");
             item.LostFocus += (_, _) => item.Classes.Remove("hover");
         }
+    }
+
+    private void LayoutHistory()
+    {
+        // The last 24 DIPs are always reserved for spacing and the scrollbar.
+        var space = ReadingArea.Bounds;
+        var wide = space.Width - 24 >= 62 * FontSize;
+        ReadingArea.ColumnDefinitions[0].MaxWidth = wide ? 1484 : 764;
+        ProfileContent.ColumnDefinitions[0].Width = new GridLength(wide ? 2 : 1, GridUnitType.Star);
+        ProfileContent.ColumnDefinitions[1].Width = wide ? new GridLength(3, GridUnitType.Star) : new GridLength(0);
+        Grid.SetRow(HistorySection, wide ? 0 : 1);
+        Grid.SetColumn(HistorySection, wide ? 1 : 0);
+        HistorySection.Classes.Set("wide", wide);
+        // Keep one continuous scroll path for History. Only a tall profile needs its own scrollbar.
+        Details.MaxHeight = wide ? Math.Max(0, space.Height - 12) : double.PositiveInfinity;
+        Details.RenderTransform = wide ? _pinnedProfile : null;
+        Details.Classes.Set("wide", wide);
     }
 
     private void MaximizeOnFirstActivation(object? sender, EventArgs e)
@@ -259,6 +288,13 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))
             e.Cancel = true;
+        // Even a superseded read can still have collection.db open.
+        if (!e.Cancel && _pendingTimelineReads > 0)
+        {
+            _closeAfterTimelineReads = true;
+            Workspace.IsEnabled = false;
+            e.Cancel = true;
+        }
         if (!e.Cancel && _collectionLease is not null)
         {
             CapturePlacement();
@@ -436,11 +472,13 @@ public partial class MainWindow : Window
     private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         DivisionLinks.Children.Clear();
+        RefreshTimeline();
         if (OrchidList.SelectedItem is not Orchid plant)
             return;
         ShowDivisions(plant);
         DivisionLinks.IsVisible = DivisionLinks.Children.Count > 0;
         ArchiveAction.Content = _showArchive ? "Restore orchid" : "Archive orchid";
+        Details.ScrollToHome();
         Profile.ScrollToHome();
 
         if (e.RemovedItems.Count == 1 && e.RemovedItems[0] is Orchid previous
@@ -456,6 +494,52 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void RefreshTimeline()
+    {
+        // A later selection can even return to the same ID before this read finishes.
+        var request = ++_timelineRequest;
+        Timeline.ItemsSource = null;
+        if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        TimelineMessage.Text = "Opening history…";
+        _pendingTimelineReads++;
+        try
+        {
+            var entries = await Task.Run(() => store.History(plant.Id));
+            if (request != _timelineRequest)
+                return;
+            Timeline.ItemsSource = entries;
+            TimelineMessage.Text = entries.Count == 0 ? "No events yet." : null;
+        }
+        catch (DbException)
+        {
+            if (request == _timelineRequest)
+                TimelineMessage.Text = "Couldn’t load events. Check access to the data folder and reopen History.";
+        }
+        finally
+        {
+            if (--_pendingTimelineReads == 0 && _closeAfterTimelineReads)
+            {
+                _closeAfterTimelineReads = false;
+                Workspace.IsEnabled = true;
+                Close();
+            }
+        }
+    }
+
+    public static FuncValueConverter<string, Geometry> EventIcon { get; } = new(kind =>
+        StreamGeometry.Parse(kind switch
+        {
+            "Bloom" => "M7 6a3 3 0 1 1 6 0 3.2 3.2 0 1 1 2 6 3.1 3.1 0 1 1-5 3 3.1 3.1 0 1 1-5-3 3.2 3.2 0 1 1 2-6Z M8 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+            "Repotting" => "M10 11V9Q3 9 3 3Q10 3 10 9Q10 3 17 2Q17 9 10 9 M4 11H16L14 18H6Z",
+            "Fertilizing" => "M10 2Q4 10 4 12A6 6 0 0 0 16 12Q16 10 10 2Z M7 12Q7 15 10 15",
+            "Division" => "M10 18V10M10 10L4 4M10 10L16 4M4 9V4H9M11 4H16V9",
+            "General note" => "M4 2H16V18H4Z M7 6H13 M7 10H13 M7 14H10",
+            "Restored" => "M7 3L2 8L7 13 M2 8H12A5 5 0 0 1 12 18H10",
+            _ => "M2 3H18V7H2Z M4 7V17H16V7 M8 10H12"
+        }));
+
     private void EndLinkNavigation()
     {
         _enteredProfile = false;
@@ -465,6 +549,7 @@ public partial class MainWindow : Window
 
     private void FocusProfile(ReturnPoint? previous = null)
     {
+        Details.ScrollToHome();
         Profile.ScrollToHome();
         _enteredProfile = true;
         _previous = previous;
@@ -639,6 +724,8 @@ public partial class MainWindow : Window
             OrchidList.SelectedItem = updated;
             OrchidList.ScrollIntoView(updated);
         }
+        else
+            RefreshTimeline();
         (sender as Button)?.Focus(NavigationMethod.Tab);
     }
 

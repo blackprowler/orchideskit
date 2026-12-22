@@ -307,10 +307,13 @@ public sealed partial class CollectionWindowTests
             }
         }, "Cattleya José María ‘Étoile de la Méditerranée’", "Cymbidium Snow");
 
-    [Fact]
-    public Task ProfileExposesScrollControlsOnlyOnOverflowWithoutMovingHistory() =>
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(1600)]
+    public Task ProfileExposesScrollControlsOnlyOnOverflowWithoutMovingHistory(int width) =>
         WithIsolatedCollection(async (window, path) =>
         {
+            window.Width = width;
             var store = new OrchidStore(path);
             store.SaveNotes(store.List()[1].Id, string.Concat(Enumerable.Repeat("Blue pot\n", 60)));
             await WaitForFeedback(window, window.Show);
