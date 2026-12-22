@@ -24,12 +24,18 @@
         <TextBlock x:Name="DateLabel" Text="Event date (optional)" Classes="fieldLabel" Margin="0,8,0,0" />
         <TextBlock Text="Use YYYY, YYYY-MM or YYYY-MM-DD." TextWrapping="Wrap"
                    Classes="caption" />
-        <TextBox x:Name="DateInput" AutomationProperties.LabeledBy="{Binding #DateLabel}"
-                 AutomationProperties.HelpText="{Binding #Message.Text}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox x:Name="DateInput" AutomationProperties.LabeledBy="{Binding #DateLabel}"
+                   AutomationProperties.HelpText="{Binding #Message.Text}" />
+          <local:DateCalendarButton Grid.Column="1" DateName="Event date"
+                                    DateText="{Binding #DateInput.Text, Mode=TwoWay}" />
+        </Grid>
         <StackPanel x:Name="FertilizerFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
           <TextBlock x:Name="FertilizerLabel" Text="Fertilizer used (optional)" Classes="fieldLabel" />
           <TextBox x:Name="FertilizerInput" AutomationProperties.LabeledBy="{Binding #FertilizerLabel}" />
         </StackPanel>
+        <TextBlock x:Name="DivisionHint" IsVisible="False" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Text="Save the division first. To add children, open History and edit this division." />
         <StackPanel x:Name="DivisionFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
           <TextBlock Text="New child plants (optional)" Classes="fieldLabel" />
           <TextBlock Text="Add only new plants. Each gets its own ID when you save." TextWrapping="Wrap" />

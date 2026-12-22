@@ -11,6 +11,7 @@ public partial class EventWindow : Window
     public required OrchidStore Store { get; init; }
     public HistoryEntry? Original { get; init; }
     public bool HasChildren { get; init; }
+    public bool AllowChildEntry { get; init; } = true;
     public bool SavedDivision { get; private set; }
 
     public EventWindow() => InitializeComponent();
@@ -40,7 +41,8 @@ public partial class EventWindow : Window
     private void KindChanged(object? sender, SelectionChangedEventArgs e)
     {
         FertilizerFields.IsVisible = Kind.SelectedItem is "Fertilizing";
-        DivisionFields.IsVisible = Kind.SelectedItem is "Division";
+        DivisionFields.IsVisible = Kind.SelectedItem is "Division" && AllowChildEntry;
+        DivisionHint.IsVisible = Kind.SelectedItem is "Division" && !AllowChildEntry;
     }
 
     private void AddChild(object? sender, RoutedEventArgs e)

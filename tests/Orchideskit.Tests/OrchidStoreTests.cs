@@ -9,7 +9,98 @@ public sealed class OrchidStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
 
-    private const long CurrentVersion = 8;
+    private const long CurrentVersion = 9;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecordingTimeUpgradePreservesVersionEightWithoutInventingTimes(bool recover)
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT NOT NULL, notes TEXT DEFAULT '',
+                seller TEXT DEFAULT '', purchase_price_cents INTEGER, acquisition_date TEXT, classification INTEGER DEFAULT 0,
+                division_id INTEGER REFERENCES events(id));
+            CREATE TABLE events (id INTEGER PRIMARY KEY, orchid_id INTEGER REFERENCES orchids(id), kind TEXT,
+                event_date TEXT, note TEXT, fertilizer TEXT);
+            CREATE TABLE archives (id INTEGER PRIMARY KEY, orchid_id INTEGER REFERENCES orchids(id), reason TEXT,
+                event_date TEXT, note TEXT, recorded_on TEXT, restored_on TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda', 'Blue pot', 'Maria', 1250, '2022-03', 1, NULL);
+            INSERT INTO events VALUES (9, 5, 'Division', '2023', 'Split', '');
+            INSERT INTO orchids VALUES (17, 'Vanda', '', '', NULL, NULL, 0, 9);
+            INSERT INTO events VALUES (21, 17, 'Fertilizing', NULL, 'Weekly', 'Mix');
+            INSERT INTO archives VALUES (8, 5, 'Sold', '2024-02', 'Fair', '2024-02-29', NULL);
+            PRAGMA user_version = 8;
+            """);
+        if (recover)
+        {
+            var backup = DatabasePath + ".v8";
+            File.Move(DatabasePath, backup);
+            var bytes = File.ReadAllBytes(backup);
+            new OrchidStore(DatabasePath).Recover(backup);
+            Assert.Equal(bytes, File.ReadAllBytes(backup));
+        }
+        var store = new OrchidStore(DatabasePath);
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
+        var plants = store.ListAll();
+        Assert.Equal([new Orchid(17, "Vanda", Origin: new(9, 5, "2023")),
+            new(5, "Vanda", "Blue pot", "Maria", 1250, "2022-03", Classification.Species, new("Sold", "2024-02", "Fair"))],
+            plants);
+        Assert.Equal("2024-02-29", ExecuteSql("SELECT recorded_on FROM archives WHERE id = 8;"));
+        Assert.Equal([new HistoryEntry(null, "Archived: Sold", "2024-02", "Fair"),
+            new(9, "Division", "2023", "Split")], store.History(5));
+        var feeding = Assert.Single(store.History(17));
+        Assert.Equal(new HistoryEntry(21, "Fertilizing", null, "Weekly", "Mix"), feeding);
+        Assert.Equal(21L, store.SaveEvent(17, feeding with { Note = "Monthly" }));
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal(2L, ExecuteSql("SELECT count(*) FROM events WHERE recorded_at IS NULL;"));
+        Assert.Equal(22L, reopened.SaveEvent(5, new(null, "Bloom", "2023-02-14", "Pink")));
+        Assert.Equal(1L, ExecuteSql("SELECT count(*) FROM events WHERE recorded_at IS NOT NULL AND id = 22;"));
+        Assert.Equal(plants, new OrchidStore(DatabasePath).ListAll());
+    }
+
+    [Fact]
+    public void RecordingTimeUpgradeFailureRollsBackDivisionLinkAndVersion()
+    {
+        ExecuteSql("""
+            CREATE TABLE orchids (id INTEGER PRIMARY KEY, name TEXT);
+            INSERT INTO orchids VALUES (5, 'Vanda'), (17, 'Vanda');
+            CREATE TABLE events (id INTEGER PRIMARY KEY, recorded_at TEXT);
+            INSERT INTO events VALUES (9, 'Original');
+            PRAGMA user_version = 7;
+            """);
+        Assert.Throws<SqliteException>(() => new OrchidStore(DatabasePath));
+        Assert.Equal(7L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(2L, ExecuteSql("SELECT count(*) FROM pragma_table_info('orchids');"));
+        Assert.Equal(2L, ExecuteSql("SELECT count(*) FROM orchids WHERE name = 'Vanda';"));
+        Assert.Equal("Original", ExecuteSql("SELECT recorded_at FROM events WHERE id = 9;"));
+    }
+
+    [Fact]
+    public void RecordingTimeSurvivesCorrectionBackupAndRecoverySeparatelyFromEventDate()
+    {
+        var store = new OrchidStore(DatabasePath);
+        var id = store.Add("Vanda").Id;
+        var year = DateTime.Today.AddYears(-1).ToString("yyyy", CultureInfo.InvariantCulture);
+        var before = DateTime.UtcNow;
+        var bloom = store.SaveEvent(id, new(null, "Bloom", year, "First bloom"));
+        var after = DateTime.UtcNow;
+        Assert.Equal(CurrentVersion, ExecuteSql("PRAGMA user_version;"));
+        var recorded = Assert.IsType<string>(ExecuteSql("SELECT recorded_at FROM events;"));
+        var time = DateTime.ParseExact(recorded, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        Assert.Equal(DateTimeKind.Utc, time.Kind);
+        Assert.InRange(time, before, after);
+        var edited = new HistoryEntry(bloom, "Bloom", year, "Three flowers");
+        Assert.Equal(bloom, new OrchidStore(DatabasePath).SaveEvent(id, edited));
+        var later = store.SaveEvent(id, new(null, "Repotting", null, "Bark"));
+        var backup = DatabasePath + ".backup";
+        store.Backup(backup);
+        Assert.True(store.Rename(id, "Changed"));
+        store.Recover(backup, replace: true);
+        var reopened = new OrchidStore(DatabasePath);
+        Assert.Equal([edited, new(later, "Repotting", null, "Bark")], reopened.History(id));
+        Assert.Equal(recorded, ExecuteSql("SELECT recorded_at FROM events WHERE kind = 'Bloom';"));
+        Assert.Equal(2L, ExecuteSql("SELECT count(recorded_at) FROM events;"));
+    }
 
     [Fact]
     public void RecoveryRestoresAnIndependentCollectionWithHistoryAndDivisionLinks()
@@ -151,6 +242,9 @@ public sealed class OrchidStoreTests : IDisposable
     [InlineData("PRAGMA foreign_keys = OFF; UPDATE orchids SET division_id = 42;")]
     [InlineData("UPDATE orchids SET acquisition_date = 'not a date';")]
     [InlineData("UPDATE orchids SET acquisition_date = '9999';")]
+    [InlineData("INSERT INTO events VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02');")]
+    [InlineData("INSERT INTO events VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02-29T12:00:00.0000000Z');")]
+    [InlineData("INSERT INTO events VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02-14T12:00:00.0000000');")]
     [InlineData("DROP TABLE orchids; DROP TABLE events; DROP TABLE archives; PRAGMA user_version = 0; CREATE TABLE orchids(id INTEGER UNIQUE, name TEXT); INSERT INTO orchids VALUES(NULL, 'Missing ID');")]
     [InlineData("ALTER TABLE orchids ADD COLUMN unrelated TEXT;")]
     [InlineData("CREATE TRIGGER unexpected AFTER INSERT ON orchids BEGIN DELETE FROM orchids; END;")]

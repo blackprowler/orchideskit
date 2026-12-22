@@ -494,7 +494,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void RefreshTimeline()
+    private async void RefreshTimeline(bool eventSaved = false)
     {
         // A later selection can even return to the same ID before this read finishes.
         var request = ++_timelineRequest;
@@ -502,6 +502,7 @@ public partial class MainWindow : Window
         if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant)
             return;
 
+        var confirmation = eventSaved ? $"Event saved for {plant.Name} #{plant.Id}." : null;
         TimelineMessage.Text = "Opening history…";
         _pendingTimelineReads++;
         try
@@ -510,12 +511,14 @@ public partial class MainWindow : Window
             if (request != _timelineRequest)
                 return;
             Timeline.ItemsSource = entries;
-            TimelineMessage.Text = entries.Count == 0 ? "No events yet." : null;
+            TimelineMessage.Text = confirmation ?? (entries.Count == 0 ? "No events yet." : null);
         }
         catch (DbException)
         {
             if (request == _timelineRequest)
-                TimelineMessage.Text = "Couldn’t load events. Check access to the data folder and reopen History.";
+                TimelineMessage.Text = eventSaved
+                    ? $"{confirmation} Couldn’t refresh events. Check folder access and open History to reload them."
+                    : "Couldn’t load events. Check access to the data folder and reopen History.";
         }
         finally
         {
@@ -525,6 +528,12 @@ public partial class MainWindow : Window
                 Workspace.IsEnabled = true;
                 Close();
             }
+        }
+
+        if (eventSaved && request == _timelineRequest && AddEventAction.IsFocused)
+        {
+            Profile.UpdateLayout();
+            TimelineMessage.BringIntoView();
         }
     }
 
@@ -706,6 +715,18 @@ public partial class MainWindow : Window
 
         var editor = new ClassificationWindow { DataContext = plant, Store = _store };
         await ShowEditor(editor, plant);
+    }
+
+    private async void AddEvent(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+            return;
+
+        var editor = new EventWindow { DataContext = plant, Store = _store, AllowChildEntry = false };
+        var savedId = await editor.ShowDialog<long?>(this);
+        AddEventAction.Focus(NavigationMethod.Tab);
+        if (savedId is not null)
+            RefreshTimeline(eventSaved: true);
     }
 
     private async void OpenHistory(object? sender, RoutedEventArgs e)

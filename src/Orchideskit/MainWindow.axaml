@@ -92,7 +92,7 @@
     </Style>
     <Style Selector="Border#HistorySection.wide">
       <Setter Property="Margin" Value="8,0,0,0" />
-      <Setter Property="Padding" Value="32,0,0,0" />
+      <Setter Property="Padding" Value="32,4,0,0" />
       <Setter Property="BorderThickness" Value="1,0,0,0" />
     </Style>
     <Style Selector="Grid#Facts">
@@ -477,7 +477,13 @@
             </ScrollViewer>
             <Border x:Name="HistorySection" Grid.Row="1" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
               <StackPanel>
-                <TextBlock Text="History" Classes="section" AutomationProperties.HeadingLevel="2" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="History" Classes="section" AutomationProperties.HeadingLevel="2"
+                             VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" x:Name="AddEventAction" Content="Add event" Classes="accent timelineAction" Click="AddEvent" TabIndex="5"
+                          AutomationProperties.HelpText="{Binding #TimelineMessage.Text}"
+                          ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}" />
+                </Grid>
                 <TextBlock x:Name="TimelineMessage" Margin="0,10,0,0" TextWrapping="Wrap" Classes="caption"
                            AutomationProperties.LiveSetting="Polite"
                            IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

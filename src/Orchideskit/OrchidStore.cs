@@ -1,10 +1,11 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace Orchideskit;
 
 public sealed class OrchidStore
 {
-    private const long CurrentVersion = 8;
+    private const long CurrentVersion = 9;
     private readonly string _connectionString;
 
     public OrchidStore(string databasePath)
@@ -120,6 +121,15 @@ public sealed class OrchidStore
                 """;
             command.ExecuteNonQuery();
         }
+        if (version < 9)
+        {
+            // Existing events have no known recording time, even when the event date is exact.
+            command.CommandText = """
+                ALTER TABLE events ADD COLUMN recorded_at TEXT;
+                PRAGMA user_version = 9;
+                """;
+            command.ExecuteNonQuery();
+        }
         transaction.Commit();
     }
 
@@ -152,7 +162,7 @@ public sealed class OrchidStore
         command.CommandText = """
             SELECT count(*) FROM pragma_table_list AS t
             WHERE t.schema = 'main' AND t.type = 'table'
-              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 6))
+              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 7))
               AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) AS c
                           WHERE c.name = 'id' AND c.type = 'INTEGER' AND c.pk = 1);
             """;
@@ -177,6 +187,14 @@ public sealed class OrchidStore
             while (names.Read())
                 if (names.IsDBNull(0) || string.IsNullOrWhiteSpace(names.GetString(0)))
                     throw new IOException("Missing orchid name.");
+        }
+        command.CommandText = "SELECT recorded_at FROM events WHERE recorded_at IS NOT NULL;";
+        using (var times = command.ExecuteReader())
+        {
+            while (times.Read())
+                if (!DateTime.TryParseExact(times.GetString(0), "O", CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out var time) || time.Kind != DateTimeKind.Utc)
+                    throw new IOException("Invalid event recording time.");
         }
         command.CommandText = """
             SELECT acquisition_date FROM orchids UNION ALL SELECT event_date FROM events
@@ -292,8 +310,8 @@ public sealed class OrchidStore
             DELETE FROM main.orchids;
             INSERT INTO main.orchids (id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id)
                 SELECT id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id FROM saved.orchids;
-            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer)
-                SELECT id, orchid_id, kind, event_date, note, fertilizer FROM saved.events;
+            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at)
+                SELECT id, orchid_id, kind, event_date, note, fertilizer, recorded_at FROM saved.events;
             INSERT INTO main.archives (id, orchid_id, reason, event_date, note, recorded_on, restored_on)
                 SELECT id, orchid_id, reason, event_date, note, recorded_on, restored_on FROM saved.archives;
             """;
@@ -437,8 +455,8 @@ public sealed class OrchidStore
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = entry.EventId is null ? """
-            INSERT INTO events (orchid_id, kind, event_date, note, fertilizer)
-            SELECT id, $kind, $date, $note, $fertilizer FROM orchids WHERE id = $orchid
+            INSERT INTO events (orchid_id, kind, event_date, note, fertilizer, recorded_at)
+            SELECT id, $kind, $date, $note, $fertilizer, $recorded FROM orchids WHERE id = $orchid
             RETURNING id;
             """ : """
             UPDATE events SET kind = $kind, event_date = $date, note = $note, fertilizer = $fertilizer
@@ -448,6 +466,8 @@ public sealed class OrchidStore
             """;
         if (entry.EventId is long eventId)
             command.Parameters.AddWithValue("$event", eventId);
+        else
+            command.Parameters.AddWithValue("$recorded", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$orchid", orchidId);
         command.Parameters.AddWithValue("$kind", entry.Kind);
         command.Parameters.AddWithValue("$date", (object?)entry.Date ?? DBNull.Value);

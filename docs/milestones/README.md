@@ -32,7 +32,7 @@ On Windows 11, [minimum size and the divider](01.5-windows-validation.md#w02b-ev
 
 [Shared controls and typography](01.5-desktop-experience.md#m15-v01-verification), the [persistent list scrollbar](01.5-desktop-experience.md#m15-v02a-verification), the [resize divider](01.5-desktop-experience.md#m15-v02b-verification), [navigation and list appearance](01.5-desktop-experience.md#m15-v03a-verification), [search](01.5-desktop-experience.md#m15-v03b-verification), [on-demand Add](01.5-desktop-experience.md#m15-v03c-verification), [repeated adds](01.5-desktop-experience.md#m15-v03d-verification), [draft preservation](01.5-desktop-experience.md#m15-v03e-verification), the [Edit details menu](01.5-desktop-experience.md#m15-v04a-verification) and [profile presentation](01.5-desktop-experience.md#m15-v04b-verification) passed their initial checks.
 
-The [plant timeline](01.5-desktop-experience.md#m15-06-verification) is complete. History appears below Notes or beside the profile and keeps the current event in view as the window changes size. **[M1.5-07 — Record one event](01.5-desktop-experience.md#m15-07-record-one-event)** is next.
+The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the current event in view as the window changes size. [Add event](01.5-desktop-experience.md#m15-07-verification) records one event for the selected orchid, including in Archive. New entries keep their recording time separately from the event date. **[M1.5-08 — Correct one event](01.5-desktop-experience.md#m15-08-correct-one-event)** is next.
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 

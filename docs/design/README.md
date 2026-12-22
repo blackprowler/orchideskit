@@ -50,6 +50,8 @@ Give the [History button](../milestones/01.5-desktop-experience.md#m15-v04c-hist
 
 The [plant timeline](../milestones/01.5-desktop-experience.md#m15-06-verification) lists events newest first, with undated entries last. Keep the date next to the event type when it fits. Let it wrap below at larger text sizes. Keep fertilizer and notes on separate lines. Each entry can anchor the scroll position while the layout changes.
 
+Place the primary **Add event** action beside the timeline’s History heading. Tab reaches it after the reading area. On return, keep the button focused and show the [save confirmation](../milestones/01.5-desktop-experience.md#m15-07-verification) directly below it. Bring the confirmation into view when space is tight. Keep the same focus outline as the dialog buttons if the platform restores focus without a keyboard adorner. Use the shared calendar beside the date field. Only **Use date** replaces the typed value.
+
 Use the stacked layout up to 740 DIPs of reading width. Once 62 times the body font size fits after the sidebar, padding and scrollbar allowance, use two columns up to a combined 1460 DIPs. Tab from the profile actions to scroll long notes if they have their own scrollbar, then to scroll History. The focus outline extends beyond the reading area. Check that the adorner is visible without covering the text.
 
 ### Desktop window sizing

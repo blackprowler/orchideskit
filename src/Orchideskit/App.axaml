@@ -201,7 +201,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
     </Style>
     <!-- A separate ring stays visible over hover and the solid fill of primary actions. -->
-    <Style Selector=":is(Window).dialog Button:focus:not(:focus-visible)">
+    <Style Selector=":is(Window).dialog Button:focus:not(:focus-visible), Button.timelineAction:focus:not(:focus-visible)">
       <Setter Property="ClipToBounds" Value="False" />
       <Style Selector="^ /template/ ContentPresenter">
         <Setter Property="BoxShadow" Value="{DynamicResource DialogFocusOutline}" />
