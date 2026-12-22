@@ -60,15 +60,15 @@ public partial class HistoryWindow : Window
             DataContext = DataContext,
             Original = entry,
             Store = Store,
-            HasChildren = entry?.EventId is long id && Plants.Any(p => p.Origin?.EventId == id)
+            HasChildren = entry?.HasChildren(Plants) == true
         };
-        var savedId = await editor.ShowDialog<long?>(this);
-        if (savedId is null)
+        var saved = await editor.ShowDialog<HistoryEntry?>(this);
+        if (saved is null)
         {
             (sender as Button)?.Focus(NavigationMethod.Tab);
             return;
         }
-        if (editor.SavedDivision)
+        if (saved.Kind == "Division")
         {
             _refreshingPlants = true;
             Entries.ItemsSource = null;
@@ -89,7 +89,7 @@ public partial class HistoryWindow : Window
                 _refreshingPlants = false;
             }
         }
-        await RefreshHistory(savedId);
+        await RefreshHistory(saved.EventId);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

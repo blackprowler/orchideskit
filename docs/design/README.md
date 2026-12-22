@@ -52,6 +52,8 @@ The [plant timeline](../milestones/01.5-desktop-experience.md#m15-06-verificatio
 
 Place the primary **Add event** action beside the timeline’s History heading. Tab reaches it after the reading area. On return, keep the button focused and show the [save confirmation](../milestones/01.5-desktop-experience.md#m15-07-verification) directly below it. Bring the confirmation into view when space is tight. Keep the same focus outline as the dialog buttons if the platform restores focus without a keyboard adorner. Use the shared calendar beside the date field. Only **Use date** replaces the typed value.
 
+Give each manually recorded event a quiet **Edit** button on the right. Include the event type and date in its accessible name. Tab from **Add event** through these buttons in timeline order. Leave automatic archive and restoration entries read-only. Cancel returns focus to the same button. After a [correction](../milestones/01.5-desktop-experience.md#m15-08-verification), follow the event by ID to its new position and keep **Edit** visibly focused, even when the note is taller than the window.
+
 Use the stacked layout up to 740 DIPs of reading width. Once 62 times the body font size fits after the sidebar, padding and scrollbar allowance, use two columns up to a combined 1460 DIPs. Tab from the profile actions to scroll long notes if they have their own scrollbar, then to scroll History. The focus outline extends beyond the reading area. Check that the adorner is visible without covering the text.
 
 ### Desktop window sizing

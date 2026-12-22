@@ -494,7 +494,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void RefreshTimeline(bool eventSaved = false)
+    private async void RefreshTimeline(bool eventSaved = false, long? editedId = null)
     {
         // A later selection can even return to the same ID before this read finishes.
         var request = ++_timelineRequest;
@@ -533,7 +533,16 @@ public partial class MainWindow : Window
         if (eventSaved && request == _timelineRequest && AddEventAction.IsFocused)
         {
             Profile.UpdateLayout();
-            TimelineMessage.BringIntoView();
+            var row = editedId is long id
+                ? Timeline.GetRealizedContainers().FirstOrDefault(c => c.DataContext is HistoryEntry entry && entry.EventId == id)
+                : null;
+            if (row is not null)
+            {
+                row.FindDescendantOfType<Button>()?.Focus(NavigationMethod.Tab);
+                row.BringIntoView();
+            }
+            else
+                TimelineMessage.BringIntoView();
         }
     }
 
@@ -717,16 +726,36 @@ public partial class MainWindow : Window
         await ShowEditor(editor, plant);
     }
 
-    private async void AddEvent(object? sender, RoutedEventArgs e)
+    private async void OpenEvent(object? sender, RoutedEventArgs e)
     {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
+        if (_store is null || OrchidList.SelectedItem is not Orchid plant || sender is not Button action)
             return;
 
-        var editor = new EventWindow { DataContext = plant, Store = _store, AllowChildEntry = false };
-        var savedId = await editor.ShowDialog<long?>(this);
+        var entry = action.DataContext as HistoryEntry;
+        var editor = new EventWindow
+        {
+            DataContext = plant,
+            Store = _store,
+            Original = entry,
+            HasChildren = entry?.HasChildren(_orchids) == true,
+            AllowChildEntry = false
+        };
+        var saved = await editor.ShowDialog<HistoryEntry?>(this);
+        if (saved is null)
+        {
+            action.Focus(NavigationMethod.Tab);
+            return;
+        }
+        if (editor.HasChildren && saved.Date != entry?.Date)
+        {
+            // The profile links and the list both hold the children's original division date.
+            for (var i = 0; i < _orchids.Count; i++)
+                if (_orchids[i].Origin is { } origin && origin.EventId == saved.EventId)
+                    _orchids[i] = _orchids[i] with { Origin = origin with { Date = saved.Date } };
+            RefreshDivisionLinks(plant);
+        }
         AddEventAction.Focus(NavigationMethod.Tab);
-        if (savedId is not null)
-            RefreshTimeline(eventSaved: true);
+        RefreshTimeline(eventSaved: true, editedId: entry?.EventId);
     }
 
     private async void OpenHistory(object? sender, RoutedEventArgs e)
@@ -740,14 +769,18 @@ public partial class MainWindow : Window
         {
             _orchids.Clear();
             _orchids.AddRange(history.Plants);
-            var updated = _orchids.Single(p => p.Id == plant.Id);
-            RefreshResults(updated);
-            OrchidList.SelectedItem = updated;
-            OrchidList.ScrollIntoView(updated);
+            RefreshDivisionLinks(_orchids.Single(p => p.Id == plant.Id));
         }
         else
             RefreshTimeline();
         (sender as Button)?.Focus(NavigationMethod.Tab);
+    }
+
+    private void RefreshDivisionLinks(Orchid plant)
+    {
+        RefreshResults(plant);
+        OrchidList.SelectedItem = plant;
+        OrchidList.ScrollIntoView(plant);
     }
 
     private async void ChangeArchive(object? sender, RoutedEventArgs e)

@@ -12,7 +12,6 @@ public partial class EventWindow : Window
     public HistoryEntry? Original { get; init; }
     public bool HasChildren { get; init; }
     public bool AllowChildEntry { get; init; } = true;
-    public bool SavedDivision { get; private set; }
 
     public EventWindow() => InitializeComponent();
 
@@ -28,6 +27,12 @@ public partial class EventWindow : Window
             NoteInput.Text = Original.Note;
         }
         Kind.IsEnabled = !HasChildren;
+        if (!AllowChildEntry)
+        {
+            var guidance = HasChildren ? "You can’t change the type while children are linked. "
+                : Original?.Kind == "Division" ? "" : "Save the division first. ";
+            DivisionHint.Text = guidance + "To add children, open History and edit this division.";
+        }
     }
 
     private void FocusField(object? sender, RoutedEventArgs e)
@@ -116,10 +121,7 @@ public partial class EventWindow : Window
         }
         Entry.IsEnabled = true;
         if (id is not null)
-        {
-            SavedDivision = kind == "Division";
-            Close(id);
-        }
+            Close(draft with { EventId = id });
         else
             FocusField(sender, e);
     }

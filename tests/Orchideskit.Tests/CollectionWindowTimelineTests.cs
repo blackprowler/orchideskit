@@ -16,6 +16,243 @@ namespace Orchideskit.Tests;
 public sealed partial class CollectionWindowTests
 {
     [Theory]
+    [InlineData(720, 600)]
+    [InlineData(1600, 900)]
+    public Task TimelineFollowsTheCorrectedEventAcrossPages(int width, int height) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            var chosen = plants[1];
+            for (var i = 1; i <= 40; i++)
+                store.SaveEvent(chosen.Id, new(null, "Bloom", "2024", $"Flower {i}"));
+            var id = store.SaveEvent(chosen.Id, new(null, "Bloom", "2025", "First double spike"));
+            var original = store.History(chosen.Id);
+            string RecordingTime()
+            {
+                using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+                connection.Open();
+                using var query = connection.CreateCommand();
+                query.CommandText = "SELECT recorded_at FROM events WHERE id = $id AND orchid_id = $plant";
+                query.Parameters.AddWithValue("$id", id);
+                query.Parameters.AddWithValue("$plant", chosen.Id);
+                return Assert.IsType<string>(query.ExecuteScalar());
+            }
+            var recorded = RecordingTime();
+            window.Width = width;
+            window.Height = height;
+            await WaitForFeedback(window, window.Show);
+            var search = window.FindControl<TextBox>("SearchInput")!;
+            search.Text = "Blue";
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(1)!);
+            var timeline = await LoadedTimeline(window);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            double Top(Control control) => control.TranslatePoint(default, profile)!.Value.Y;
+            VisibleButton(window, "Add event").Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Tab);
+            var edit = TimelineEdit(timeline, 0);
+            Assert.True(edit.IsFocused);
+            Assert.Equal("Edit Bloom, 2025", ControlAutomationPeer.CreatePeerForElement(edit)!.GetName());
+            var last = original.Count - 1;
+            Assert.True(Top(timeline.ContainerFromIndex(last)!) > 2 * profile.Viewport.Height);
+            var start = profile.Offset.Y;
+            await ChangeDate("2025", "2022-09", last);
+            Assert.True(profile.Offset.Y > start + profile.Viewport.Height);
+            Assert.True(Top(timeline.ContainerFromIndex(0)!) < -profile.Viewport.Height);
+            await ChangeDate("2022-09", "2025", 0);
+            Assert.Equal(original, new OrchidStore(path).History(chosen.Id));
+            Assert.Empty(store.History(plants[0].Id));
+
+            async Task ChangeDate(string before, string after, int index)
+            {
+                Press(window, PhysicalKey.Enter);
+                var editor = Assert.Single(window.OwnedWindows);
+                editor.UpdateLayout();
+                Assert.Equal("Edit event", editor.Title);
+                Assert.Equal(chosen, editor.DataContext);
+                var date = editor.FindControl<TextBox>("DateInput")!;
+                Assert.Equal(before, date.Text);
+                date.Text = after;
+                VisibleButton(editor, "Save changes").Focus();
+                await SubmitEditor(editor);
+                await LoadedTimeline(window);
+                AssertProfile(window, chosen);
+                Assert.Equal("Blue", search.Text);
+                Assert.Equal(original[0] with { Date = after }, timeline.Items[index]);
+                Assert.Equal(recorded, RecordingTime());
+                var row = timeline.ContainerFromIndex(index)!;
+                var action = TimelineEdit(timeline, index);
+                Assert.True(action.IsFocused);
+                var ring = Assert.Single(AdornerLayer.GetAdornerLayer(action)!.Children,
+                    c => AdornerLayer.GetAdornedElement(c) == action);
+                Assert.True(ring.IsEffectivelyVisible);
+                Assert.InRange(Top(ring), 0, profile.Viewport.Height - ring.Bounds.Height);
+                Assert.InRange(Top(row), 0, profile.Viewport.Height - row.Bounds.Height);
+            }
+        }, "Vanda Blue", "Vanda Blue");
+
+    private static Button TimelineEdit(ItemsControl timeline, int index) =>
+        Assert.Single(timeline.ContainerFromIndex(index)!.GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && Equals(b.Content, "Edit"));
+
+    [Fact]
+    public Task BackdatingAnOversizedNoteKeepsItsEditActionVisible() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plant = store.Add("Vanda");
+            for (var i = 1; i <= 12; i++)
+                store.SaveEvent(plant.Id, new(null, "Bloom", "2024", $"Flower {i}"));
+            store.SaveEvent(plant.Id, new(null, "General note", "2025", string.Concat(Enumerable.Repeat("Petals\n", 70))));
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var timeline = await LoadedTimeline(window);
+            var profile = window.FindControl<ScrollViewer>("Profile")!;
+            Assert.True(timeline.ContainerFromIndex(0)!.Bounds.Height > profile.Viewport.Height);
+            var first = TimelineEdit(timeline, 0);
+            first.BringIntoView();
+            window.UpdateLayout();
+            var editor = OpenEvent(window, first);
+            editor.FindControl<TextBox>("DateInput")!.Clear();
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedTimeline(window);
+            var edit = TimelineEdit(timeline, 12);
+            Assert.Equal("Edit General note, Date unknown", ControlAutomationPeer.CreatePeerForElement(edit)!.GetName());
+            Assert.True(edit.IsFocused);
+            Assert.InRange(edit.TranslatePoint(default, profile)!.Value.Y, 0, profile.Viewport.Height - edit.Bounds.Height);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task TimelineCorrectsFertilizingInPlaceEvenInArchive(bool failRefresh) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var plants = store.List();
+            var chosen = plants[1];
+            var id = store.SaveEvent(chosen.Id, new(null, "Fertilizing", "2024-02", "Two buds", "Grow"));
+            store.Archive(chosen.Id, "Sold", "2025", "Basket");
+            var original = store.History(chosen.Id);
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            Click(window, VisibleButton(window, "Archive"));
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            var timeline = await LoadedTimeline(window);
+            var edit = TimelineEdit(timeline, 1);
+            var editor = OpenEvent(window, edit);
+            var type = editor.FindControl<ComboBox>("Kind")!;
+            Assert.True(type.IsKeyboardFocusWithin);
+            Assert.Equal("Fertilizing", type.SelectedItem);
+            Assert.Equal("Grow", editor.FindControl<TextBox>("FertilizerInput")!.Text);
+            type.SelectedItem = "Bloom";
+            editor.UpdateLayout();
+            Assert.False(editor.FindControl<TextBox>("FertilizerInput")!.IsEffectivelyVisible);
+            editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            await Task.Yield();
+            Assert.True(edit.IsFocused);
+            Assert.Equal(original, store.History(chosen.Id));
+            Assert.Contains("Grow", EventLabels(timeline));
+
+            editor = OpenEvent(window, edit);
+            type = editor.FindControl<ComboBox>("Kind")!;
+            type.SelectedItem = "Bloom";
+            await FailProfileSave(editor, type, path, offline: true, "try again");
+            Assert.Equal("Bloom", type.SelectedItem);
+            Assert.Equal("Two buds", editor.FindControl<TextBox>("NoteInput")!.Text);
+            Assert.Equal(original, store.History(chosen.Id));
+            if (failRefresh)
+            {
+                editor.Closing += (_, _) =>
+                {
+                    File.Move(path, path + ".saved");
+                    Directory.CreateDirectory(path);
+                };
+            }
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedTimeline(window);
+            if (failRefresh)
+            {
+                Assert.Empty(timeline.Items);
+                var add = VisibleButton(window, "Add event");
+                Assert.True(add.IsFocused);
+                var feedback = ControlAutomationPeer.CreatePeerForElement(add)!.GetHelpText();
+                Assert.Contains($"saved for Vanda #{chosen.Id}", feedback);
+                Assert.Contains("History", feedback);
+                Directory.Delete(path);
+                File.Move(path + ".saved", path);
+                Click(window, VisibleButton(window, "History"));
+                var history = Assert.Single(window.OwnedWindows);
+                Assert.Equal(2, (await LoadedHistory(history)).ItemCount);
+                Click(history, VisibleButton(history, "Close"));
+                await Task.Yield();
+                await LoadedTimeline(window);
+            }
+            else
+                Assert.True(TimelineEdit(timeline, 1).IsFocused);
+
+            Assert.Equal(["Archived: Sold", "2025", "Basket", "Bloom", "February 2024", "Two buds"], EventLabels(timeline));
+            var reopened = new OrchidStore(path);
+            Assert.Equal([original[0], new HistoryEntry(id, "Bloom", "2024-02", "Two buds")], reopened.History(chosen.Id));
+            Assert.Empty(reopened.History(plants[0].Id));
+            Assert.Equal(plants[0], Assert.Single(reopened.List()));
+            VisibleButton(window, "Restore orchid");
+        }, "Vanda", "Vanda");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task TimelineCorrectsLinkedDivisionWithoutChangingItsType(bool archiveChild) =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var store = new OrchidStore(path);
+            var mother = store.Add("Vanda");
+            var id = store.SaveEvent(mother.Id, new(null, "Division", "2024", "One child"), "Léa");
+            var child = store.List()[0];
+            if (archiveChild)
+                store.Archive(child.Id, "Sold", "2025", "Basket");
+            var before = store.ListAll()[0];
+            await WaitForFeedback(window, window.Show);
+            window.UpdateLayout();
+            var list = window.FindControl<ListBox>("OrchidList")!;
+            Click(window, list.ContainerFromItem(mother)!);
+            var timeline = await LoadedTimeline(window);
+            Assert.Contains("Division · 2024", ProfileText(window));
+            var editor = OpenEvent(window, TimelineEdit(timeline, 0));
+            var type = editor.FindControl<ComboBox>("Kind")!;
+            Assert.Equal("Division", type.SelectedItem);
+            Assert.False(type.IsEffectivelyEnabled);
+            var hint = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text?.Contains("History") == true);
+            Assert.DoesNotContain("Save the division first", hint.Text);
+            Assert.Contains("linked", hint.Text);
+            var date = editor.FindControl<TextBox>("DateInput")!;
+            Assert.True(date.IsFocused);
+            date.Text = "2023-02";
+            editor.FindControl<TextBox>("NoteInput")!.Text = "Two roots";
+            VisibleButton(editor, "Save changes").Focus();
+            await SubmitEditor(editor);
+            await LoadedTimeline(window);
+            Assert.True(TimelineEdit(timeline, 0).IsFocused);
+            Assert.Equal(new HistoryEntry(id, "Division", "2023-02", "Two roots"), Assert.Single(timeline.Items));
+            Assert.Contains("Division · February 2023", ProfileText(window));
+            Assert.DoesNotContain("Division · 2024", ProfileText(window));
+            var corrected = before with { Origin = new DivisionOrigin(id!.Value, mother.Id, "2023-02") };
+            Assert.Equal([corrected, mother], new OrchidStore(path).ListAll());
+            var link = Assert.Single(window.FindControl<StackPanel>("DivisionLinks")!.Children.OfType<Button>());
+            Click(window, link);
+            Assert.Equal(corrected, list.SelectedItem);
+            Assert.Contains("Division · February 2023", ProfileText(window));
+        });
+
+    [Theory]
     [InlineData("Bloom", "")]
     [InlineData("Repotting", "")]
     [InlineData("Division", "")]
@@ -308,6 +545,10 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(["Bloom", "12 May 2025", "Three flowers", "Fertilizing", "September 2024",
                 "Orchid Grow", "Half strength", "Repotting", "2023", "Fresh bark",
                 "General note", "Date unknown", "New roots"], EventLabels(timeline));
+            Assert.Equal(["Edit Bloom, 12 May 2025", "Edit Fertilizing, September 2024",
+                "Edit Repotting, 2023", "Edit General note, Date unknown"],
+                timeline.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible)
+                    .Select(b => ControlAutomationPeer.CreatePeerForElement(b)!.GetName()));
 
             Press(window, PhysicalKey.ArrowDown);
             Assert.Contains($"#{basket.Id}", ProfileText(window));
@@ -546,7 +787,8 @@ public sealed partial class CollectionWindowTests
         });
 
     private static string[] EventLabels(ItemsControl timeline) =>
-        timeline.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
+        timeline.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.FindAncestorOfType<Button>() is null)
             .Select(t => t.Text!).ToArray();
 
     private static async Task<ItemsControl> LoadedTimeline(MainWindow window)

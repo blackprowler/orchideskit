@@ -34,8 +34,7 @@
           <TextBlock x:Name="FertilizerLabel" Text="Fertilizer used (optional)" Classes="fieldLabel" />
           <TextBox x:Name="FertilizerInput" AutomationProperties.LabeledBy="{Binding #FertilizerLabel}" />
         </StackPanel>
-        <TextBlock x:Name="DivisionHint" IsVisible="False" TextWrapping="Wrap" Margin="0,8,0,0"
-                   Text="Save the division first. To add children, open History and edit this division." />
+        <TextBlock x:Name="DivisionHint" IsVisible="False" TextWrapping="Wrap" Margin="0,8,0,0" />
         <StackPanel x:Name="DivisionFields" Spacing="4" IsVisible="False" Margin="0,8,0,0">
           <TextBlock Text="New child plants (optional)" Classes="fieldLabel" />
           <TextBlock Text="Add only new plants. Each gets its own ID when you save." TextWrapping="Wrap" />

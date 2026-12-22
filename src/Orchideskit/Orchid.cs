@@ -17,6 +17,9 @@ public sealed record HistoryEntry(long? EventId, string Kind, string? Date, stri
     public string DateText => Orchid.FormatDate(Date) ?? "Date unknown";
     public string Description => string.Join(", ", new[] { Kind, DateText, Fertilizer, Note }.Where(s => s.Length > 0));
 
+    public bool HasChildren(IEnumerable<Orchid> plants) =>
+        EventId is long id && plants.Any(p => p.Origin?.EventId == id);
+
     public bool IsValid(DateOnly today) => Kinds.Contains(Kind) && (Kind == "Fertilizing" || Fertilizer == "")
         && Orchid.IsValidEventDate(Date, today);
 }
