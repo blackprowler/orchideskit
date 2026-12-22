@@ -2604,7 +2604,7 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(text.Length == 10 ? new DateTime(2023, 2, 14) : (DateTime?)null, calendar.SelectedDate);
             Press(popup, PhysicalKey.ArrowLeft);
             Assert.NotNull(calendar.SelectedDate);
-            Press(popup, PhysicalKey.Escape);
+            DismissCalendar(editor, popup, PhysicalKey.Escape);
             Assert.False(button.Flyout!.IsOpen);
             Assert.True(button.IsFocused);
             Assert.Equal(text, date.Text);
@@ -2704,6 +2704,133 @@ public sealed partial class CollectionWindowTests
         }, "Vanda");
 
     [Theory]
+    [InlineData("Edit acquisition date", "Acquisition date")]
+    [InlineData("Archive orchid", "Archive date")]
+    [InlineData("Add event", "Event date")]
+    public Task WindowsCalendarReportsFocusInTheActiveWindow(string command, string name) =>
+        WithIsolatedCollection(typeof(SeparatePopups), async (window, _) =>
+        {
+            Window editor;
+            if (command == "Add event")
+            {
+                await WaitForFeedback(window, window.Show);
+                window.UpdateLayout();
+                Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+                await LoadedTimeline(window);
+                editor = OpenEvent(window, VisibleButton(window, command));
+            }
+            else
+                editor = await OpenProfileEditor(window, command);
+
+            var input = editor.FindControl<TextBox>("DateInput")!;
+            input.Text = "2024-02";
+            var button = WindowsCalendarButton(editor);
+            button.Focus(NavigationMethod.Tab);
+            var opener = ControlAutomationPeer.CreatePeerForElement(button);
+            CheckDismissal("Escape");
+            CheckDismissal("Cancel");
+            CheckDismissal("Use date");
+
+            void CheckDismissal(string dismiss)
+            {
+                Assert.Same(opener, AutomationRoot(editor).GetFocus());
+                Press(editor, PhysicalKey.Enter);
+                Dispatcher.UIThread.RunJobs();
+                // A popup can have local focus while Windows still queries the editor.
+                var picker = Assert.Single(editor.OwnedWindows);
+                Assert.True(picker.IsActive);
+                // Headless marks every shown window active, including the workspace behind a modal.
+                Assert.Null(AutomationRoot(editor).GetFocus());
+                Assert.Equal(WindowDecorations.None, picker.WindowDecorations);
+                Assert.False(picker.ShowInTaskbar);
+                var calendar = Assert.Single(picker.GetVisualDescendants().OfType<Calendar>());
+                var peer = ControlAutomationPeer.CreatePeerForElement(calendar)!;
+                Assert.Same(peer, AutomationRoot(picker).GetFocus());
+                Assert.Equal(name, peer.GetName());
+                Assert.Null(calendar.SelectedDate);
+                Press(picker, PhysicalKey.ArrowRight);
+                Assert.Equal(new DateTime(2024, 2, 2), calendar.SelectedDate);
+                Assert.Same(peer, AutomationRoot(picker).GetFocus());
+                Assert.Equal("2024-02", input.Text);
+
+                if (dismiss != "Escape")
+                {
+                    Press(picker, PhysicalKey.Tab);
+                    if (dismiss == "Cancel")
+                        Press(picker, PhysicalKey.Tab);
+                    Assert.True(VisibleButton(picker, dismiss).IsFocused);
+                }
+                var key = dismiss == "Escape" ? PhysicalKey.Escape : PhysicalKey.Enter;
+                DismissCalendar(editor, picker, key);
+                Assert.True(editor.IsActive);
+                Assert.Same(opener, AutomationRoot(editor).GetFocus());
+                Assert.Equal(dismiss == "Use date" ? "2024-02-02" : "2024-02", input.Text);
+            }
+        }, "Vanda");
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public Task WindowsCalendarFitsTheWorkAreaBeyondTheEditor(bool nearBottom, bool nearLeft) =>
+        WithIsolatedCollection(async (window, _) =>
+        {
+            var editor = await OpenDate(window);
+            var area = Assert.Single(editor.Screens.All).WorkingArea;
+            var button = WindowsCalendarButton(editor);
+            editor.Position = new PixelPoint(nearLeft ? area.X - 100 : area.X + 300,
+                nearBottom ? area.Bottom - (int)editor.ClientSize.Height : area.Y + 20);
+            var top = button.PointToScreen(default);
+            var bottom = button.PointToScreen(new Point(button.Bounds.Width, button.Bounds.Height));
+            Assert.True(area.Contains(top) && area.Contains(bottom));
+            Click(editor, button);
+            var (popup, calendar) = OpenCalendarPopup(button);
+            var picker = Assert.IsType<Window>(popup);
+            var size = PixelSize.FromSize(picker.ClientSize, picker.RenderScaling);
+            var bounds = new PixelRect(picker.Position, size);
+            Assert.True(calendar.Bounds.Height > editor.ClientSize.Height);
+            Assert.True(picker.ClientSize.Height > calendar.Bounds.Height);
+            Assert.True(area.Contains(bounds), $"{bounds} exceeds {area}.");
+            Assert.Equal(nearBottom, bottom.Y + size.Height > area.Bottom);
+            Assert.True(nearBottom ? bounds.Bottom < top.Y : bounds.Y > bottom.Y,
+                $"Calendar {bounds} should clear the button from {top} to {bottom}.");
+            Assert.Equal(nearLeft, bottom.X - size.Width < area.X);
+            Assert.Equal(nearLeft ? area.X : bottom.X - size.Width, bounds.X);
+            DismissCalendar(editor, picker, PhysicalKey.Escape);
+        }, "Vanda");
+
+    [Fact]
+    public Task OutsidePressDismissesWindowsCalendarWithoutSavingTheEditor() =>
+        WithIsolatedCollection(async (window, path) =>
+        {
+            var editor = await OpenDate(window);
+            var input = editor.FindControl<TextBox>("DateInput")!;
+            input.Text = "2024-02";
+            var save = VisibleButton(editor, "Save changes");
+            var clicks = 0;
+            save.Click += (_, _) => clicks++;
+            var button = WindowsCalendarButton(editor);
+            Click(editor, button);
+            var (picker, days) = OpenCalendarPopup(button);
+            Press(picker, PhysicalKey.ArrowRight);
+            Assert.Equal(new DateTime(2024, 2, 2), days.SelectedDate);
+            Assert.True(save.IsEffectivelyEnabled);
+            Click(editor, save);
+            Assert.Equal(0, clicks);
+            Assert.Empty(editor.OwnedWindows);
+            Assert.True(button.IsFocused);
+            Assert.Equal("2024-02", input.Text);
+            Assert.Null(Assert.Single(new OrchidStore(path).List()).AcquisitionDate);
+
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            editor.Closed += (_, _) => closed.TrySetResult();
+            Click(editor, save);
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(1, clicks);
+            Assert.Equal("2024-02", Assert.Single(new OrchidStore(path).List()).AcquisitionDate);
+        }, "Vanda");
+
+    [Theory]
     [InlineData("Edit acquisition date")]
     [InlineData("Archive orchid")]
     public Task NativeCalendarReportsFocusAndReturnsItToTheDialog(string command) =>
@@ -2712,6 +2839,8 @@ public sealed partial class CollectionWindowTests
             var editor = await OpenProfileEditor(window, command);
             var root = AutomationRoot(editor);
             var button = VisibleButton(editor, "Calendar");
+            // Exercise the Linux native popup path on both hosts.
+            button.Classes.Remove("windowCalendar");
             button.Focus(NavigationMethod.Tab);
             Press(editor, PhysicalKey.Enter);
             var (popup, calendar) = OpenCalendarPopup(button);
@@ -2744,7 +2873,7 @@ public sealed partial class CollectionWindowTests
             }
             Assert.Equal(["Previous period", "Next period"],
                 new[] { Name("PART_PreviousButton"), Name("PART_NextButton") });
-            Press(popup, PhysicalKey.Escape);
+            DismissCalendar(editor, popup, PhysicalKey.Escape);
             Assert.True(button.IsFocused);
         }, "Vanda");
 
@@ -2772,7 +2901,7 @@ public sealed partial class CollectionWindowTests
                 var content = Assert.IsAssignableFrom<Control>(Assert.IsType<Flyout>(button.Flyout).Content);
                 var target = Assert.Single(content.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, action));
                 Assert.True(target.IsFocused);
-                Press(popup, PhysicalKey.Enter);
+                DismissCalendar(editor, popup, PhysicalKey.Enter);
                 Assert.False(button.Flyout!.IsOpen);
                 Assert.Equal("2024-02-28", store.List()[0].AcquisitionDate);
             }
@@ -3240,7 +3369,7 @@ public sealed partial class CollectionWindowTests
             Assert.True(calendar.IsKeyboardFocusWithin);
             Assert.Equal(text.Length == 10 ? new DateTime(2023, 2, 14) : (DateTime?)null, calendar.SelectedDate);
             Press(popup, PhysicalKey.ArrowLeft);
-            Press(popup, PhysicalKey.Escape);
+            DismissCalendar(editor, popup, PhysicalKey.Escape);
             Assert.False(button.Flyout!.IsOpen);
             Assert.True(button.IsFocused);
             Assert.Equal(text, date.Text);
@@ -3278,7 +3407,7 @@ public sealed partial class CollectionWindowTests
             Press(popup, PhysicalKey.Tab);
             var apply = Assert.Single(popup.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Use date"));
             Assert.True(apply.IsFocused);
-            Press(popup, PhysicalKey.Enter);
+            DismissCalendar(editor, popup, PhysicalKey.Enter);
             Assert.False(button.Flyout!.IsOpen);
             Assert.True(button.IsFocused);
             Assert.Equal("2024-02-29", date.Text);
@@ -3310,16 +3439,38 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(new DateTime(2023, 2, 2), calendar.SelectedDate);
             Assert.Contains("2023-02-02", peer.GetHelpText());
             Assert.True(calendar.IsFocused);
-            Press(popup, PhysicalKey.Escape);
+            DismissCalendar(editor, popup, PhysicalKey.Escape);
             Assert.Equal("2023-02", date.Text);
             Click(editor, VisibleButton(editor, "Cancel"));
         }, "Vanda");
 
+    private static Button WindowsCalendarButton(Window editor)
+    {
+        var button = VisibleButton(editor, "Calendar");
+        if (!OperatingSystem.IsWindows())
+            button.Classes.Add("windowCalendar");
+        return button;
+    }
+
+    private static void DismissCalendar(Window editor, TopLevel popup, PhysicalKey key)
+    {
+        popup.KeyPressQwerty(key, RawInputModifiers.None);
+        editor.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Assert.Empty(editor.OwnedWindows);
+    }
+
     private static (TopLevel Popup, Calendar Calendar) OpenCalendarPopup(Button button)
     {
         var flyout = Assert.IsType<Flyout>(button.Flyout);
-        Assert.True(flyout.IsOpen);
+        Dispatcher.UIThread.RunJobs();
         var popup = TopLevel.GetTopLevel(Assert.IsAssignableFrom<Control>(flyout.Content))!;
+        if (button.Classes.Contains("windowCalendar"))
+        {
+            var editor = Assert.IsAssignableFrom<Window>(TopLevel.GetTopLevel(button));
+            Assert.Same(popup, Assert.Single(editor.OwnedWindows));
+        }
+        else
+            Assert.True(flyout.IsOpen);
         popup.UpdateLayout();
         return (popup, Assert.Single(popup.GetVisualDescendants().OfType<Calendar>()));
     }

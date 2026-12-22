@@ -3,7 +3,7 @@
         x:Class="Orchideskit.DateCalendarButton" Content="Calendar">
   <Button.Flyout>
     <Flyout Placement="BottomEdgeAlignedRight" Opened="OpenCalendar">
-      <StackPanel Spacing="8" KeyboardNavigation.TabNavigation="Cycle">
+      <StackPanel x:Name="CalendarPanel" Spacing="8" KeyboardNavigation.TabNavigation="Cycle">
         <Calendar x:Name="Days" Focusable="True" KeyboardNavigation.TabNavigation="Once"
                   AutomationProperties.HelpText="{Binding #DayPreview.Text}">
           <Calendar.Styles>

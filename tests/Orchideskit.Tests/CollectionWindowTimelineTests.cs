@@ -441,10 +441,10 @@ public sealed partial class CollectionWindowTests
             if (text.Length == 10)
             {
                 Press(popup, PhysicalKey.Tab);
-                Press(popup, PhysicalKey.Enter);
+                DismissCalendar(editor, popup, PhysicalKey.Enter);
             }
             else
-                Press(popup, PhysicalKey.Escape);
+                DismissCalendar(editor, popup, PhysicalKey.Escape);
             Assert.True(button.IsFocused);
             Assert.Equal(expected ?? "", date.Text);
             Press(editor, PhysicalKey.Tab);
