@@ -104,39 +104,43 @@ public sealed partial class OrchidStore
     public long? SaveEvent(long orchidId, HistoryEntry entry, params string[] childNames) =>
         SaveEventWithChildren(orchidId, entry, childNames).Id;
 
-    internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
-        long orchidId, HistoryEntry entry, string[] childNames)
+    internal IReadOnlyList<Orchid> SaveEventSession(Orchid[] recipients, HistoryEntry entry)
     {
-        if (childNames.Length > 0 && entry.Kind != "Division")
-            throw new ArgumentException("Only divisions can create child plants.", nameof(childNames));
-        var names = childNames.Select(Orchid.NormalizeName).ToArray();
-        if (!entry.IsValid(DateOnly.FromDateTime(DateTime.Today)))
-            throw new ArgumentException("Invalid event details or date.", nameof(entry));
+        if (recipients.Length == 0 || recipients.DistinctBy(plant => plant.Id).Count() != recipients.Length)
+            throw new ArgumentException("Choose one or more distinct orchids.", nameof(recipients));
+        if (entry.EventId is not null)
+            throw new ArgumentException("A session can only add new events.", nameof(entry));
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = entry.EventId is null ? """
-            INSERT INTO events (orchid_id, kind, event_date, note, fertilizer, recorded_at)
-            SELECT id, $kind, $date, $note, $fertilizer, $recorded FROM orchids WHERE id = $orchid
-            RETURNING id;
-            """ : """
-            UPDATE events SET kind = $kind, event_date = $date, note = $note, fertilizer = $fertilizer
-            WHERE id = $event AND orchid_id = $orchid
-              AND ($kind = 'Division' OR NOT EXISTS (SELECT 1 FROM orchids WHERE division_id = $event))
-            RETURNING id;
-            """;
-        if (entry.EventId is long eventId)
-            command.Parameters.AddWithValue("$event", eventId);
-        else
-            command.Parameters.AddWithValue("$recorded", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$orchid", orchidId);
-        command.Parameters.AddWithValue("$kind", entry.Kind);
-        command.Parameters.AddWithValue("$date", (object?)entry.Date ?? DBNull.Value);
-        command.Parameters.AddWithValue("$note", entry.Note);
-        command.Parameters.AddWithValue("$fertilizer", entry.Fertilizer);
+        var target = PrepareEvent(command, entry);
+        foreach (var plant in recipients)
+        {
+            target.Value = plant.Id;
+            // INSERT ... SELECT returns no ID for a missing plant. Roll back the entire set.
+            if (command.ExecuteScalar() is not long)
+                return [];
+        }
+        transaction.Commit();
+        return recipients;
+    }
+
+    internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
+        long orchidId, HistoryEntry entry, string[] childNames)
+    {
+        if (childNames.Length > 0 && entry.Kind != "Division")
+            throw new ArgumentException("Only divisions can create child plants.", nameof(childNames));
+        var names = childNames.Select(Orchid.NormalizeName).ToArray();
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        PrepareEvent(command, entry).Value = orchidId;
         if (command.ExecuteScalar() is not long savedId)
             return (null, []);
 
@@ -154,6 +158,38 @@ public sealed partial class OrchidStore
         }
         transaction.Commit();
         return (savedId, children);
+    }
+
+    private static SqliteParameter PrepareEvent(SqliteCommand command, HistoryEntry entry)
+    {
+        if (!entry.IsValid(DateOnly.FromDateTime(DateTime.Today)))
+            throw new ArgumentException("Invalid event details or date.", nameof(entry));
+
+        if (entry.EventId is long eventId)
+        {
+            command.CommandText = """
+                UPDATE events SET kind = $kind, event_date = $date, note = $note, fertilizer = $fertilizer
+                WHERE id = $event AND orchid_id = $orchid
+                  AND ($kind = 'Division' OR NOT EXISTS (SELECT 1 FROM orchids WHERE division_id = $event))
+                RETURNING id;
+                """;
+            command.Parameters.AddWithValue("$event", eventId);
+        }
+        else
+        {
+            command.CommandText = """
+                INSERT INTO events (orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id)
+                SELECT id, $kind, $date, $note, $fertilizer, $recorded, $session FROM orchids WHERE id = $orchid
+                RETURNING id;
+                """;
+            command.Parameters.AddWithValue("$recorded", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$session", Guid.NewGuid().ToString("N"));
+        }
+        command.Parameters.AddWithValue("$kind", entry.Kind);
+        command.Parameters.AddWithValue("$date", (object?)entry.Date ?? DBNull.Value);
+        command.Parameters.AddWithValue("$note", entry.Note);
+        command.Parameters.AddWithValue("$fertilizer", entry.Fertilizer);
+        return command.Parameters.Add("$orchid", SqliteType.Integer);
     }
 
     public IReadOnlyList<HistoryEntry> History(long orchidId)

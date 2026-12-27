@@ -69,6 +69,7 @@ public partial class MainWindow : Window
     private void WireWorkspaceEvents()
     {
         Choices.ChoiceChanged += Review.SetChecked;
+        Review.AddEvent.Click += OpenSelectionEvent;
         Review.ReviewChanged += (id, value) =>
         {
             Choices.SetChecked(id, value);

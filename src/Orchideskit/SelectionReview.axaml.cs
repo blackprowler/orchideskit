@@ -18,6 +18,10 @@ public partial class SelectionReview : UserControl
 
     public event Action<long, bool>? ReviewChanged;
 
+    internal IReadOnlyList<Orchid> CheckedPlants => _selected;
+
+    internal static string Quantity(int count) => count == 1 ? "1 orchid" : $"{count} orchids";
+
     public bool Contains(long id) => IndexOf(id) >= 0;
 
     private int IndexOf(long id)
@@ -72,5 +76,7 @@ public partial class SelectionReview : UserControl
         _removed = removed;
         Undo.IsVisible = removed.HasValue;
         Total.Text = $"{_selected.Count} selected";
+        AddEvent.IsEnabled = _selected.Count > 0;
+        AddEvent.Content = AddEvent.IsEnabled ? $"Add event to {Quantity(_selected.Count)}" : "Add event";
     }
 }

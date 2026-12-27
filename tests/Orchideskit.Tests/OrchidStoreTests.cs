@@ -9,7 +9,7 @@ public sealed class OrchidStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
 
-    private const long CurrentVersion = 9;
+    private const long CurrentVersion = 10;
 
     [Theory]
     [InlineData(false)]
@@ -242,9 +242,9 @@ public sealed class OrchidStoreTests : IDisposable
     [InlineData("PRAGMA foreign_keys = OFF; UPDATE orchids SET division_id = 42;")]
     [InlineData("UPDATE orchids SET acquisition_date = 'not a date';")]
     [InlineData("UPDATE orchids SET acquisition_date = '9999';")]
-    [InlineData("INSERT INTO events VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02');")]
-    [InlineData("INSERT INTO events VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02-29T12:00:00.0000000Z');")]
-    [InlineData("INSERT INTO events VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02-14T12:00:00.0000000');")]
+    [InlineData("INSERT INTO events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at) VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02');")]
+    [InlineData("INSERT INTO events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at) VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02-29T12:00:00.0000000Z');")]
+    [InlineData("INSERT INTO events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at) VALUES (1, 1, 'Bloom', '2023', '', '', '2023-02-14T12:00:00.0000000');")]
     [InlineData("DROP TABLE orchids; DROP TABLE events; DROP TABLE archives; PRAGMA user_version = 0; CREATE TABLE orchids(id INTEGER UNIQUE, name TEXT); INSERT INTO orchids VALUES(NULL, 'Missing ID');")]
     [InlineData("ALTER TABLE orchids ADD COLUMN unrelated TEXT;")]
     [InlineData("CREATE TRIGGER unexpected AFTER INSERT ON orchids BEGIN DELETE FROM orchids; END;")]

@@ -36,7 +36,9 @@ The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the c
 
 [Select orchids](01.5-desktop-experience.md#m15-10-verification) keeps checked plants across searches. Review every name and ID, remove a plant from the selection or undo the removal even when the search has no matches.
 
-**[M1.5-11 — Record one session for several orchids](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids)** is next.
+[Record one session for several orchids](01.5-desktop-experience.md#m15-11-verification) saves one event per recipient in a single transaction. Expand the confirmation in History to check the names and IDs. Each mother’s Division has its own **Add child** action.
+
+**[M1.5-12 — Find a recorded session](01.5-desktop-experience.md#m15-12-find-a-recorded-session) · Ready.**
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 

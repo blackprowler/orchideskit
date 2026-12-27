@@ -43,12 +43,18 @@ public sealed partial class OrchidStore
         command.CommandText = """
             SELECT count(*) FROM pragma_table_list AS t
             WHERE t.schema = 'main' AND t.type = 'table'
-              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 7))
+              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 8))
               AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) AS c
                           WHERE c.name = 'id' AND c.type = 'INTEGER' AND c.pk = 1);
             """;
         if ((long)command.ExecuteScalar()! != 3)
             throw new IOException("Unrecognized collection tables.");
+        command.CommandText = """
+            SELECT count(*) FROM pragma_table_info('events')
+            WHERE name IN ('id', 'orchid_id', 'kind', 'event_date', 'note', 'fertilizer', 'recorded_at', 'session_id');
+            """;
+        if ((long)command.ExecuteScalar()! != 8)
+            throw new IOException("Unrecognized event columns.");
     }
 
     private static void ValidateBackupIntegrity(SqliteCommand command)
@@ -77,14 +83,7 @@ public sealed partial class OrchidStore
                 if (names.IsDBNull(0) || string.IsNullOrWhiteSpace(names.GetString(0)))
                     throw new IOException("Missing orchid name.");
         }
-        command.CommandText = "SELECT recorded_at FROM events WHERE recorded_at IS NOT NULL;";
-        using (var times = command.ExecuteReader())
-        {
-            while (times.Read())
-                if (!DateTime.TryParseExact(times.GetString(0), "O", CultureInfo.InvariantCulture,
-                        DateTimeStyles.RoundtripKind, out var time) || time.Kind != DateTimeKind.Utc)
-                    throw new IOException("Invalid event recording time.");
-        }
+        ValidateEventSessions(command);
         command.CommandText = """
             SELECT acquisition_date FROM orchids UNION ALL SELECT event_date FROM events
             UNION ALL SELECT event_date FROM archives UNION ALL SELECT recorded_on FROM archives
@@ -95,6 +94,35 @@ public sealed partial class OrchidStore
         while (dates.Read())
             if (!dates.IsDBNull(0) && !Orchid.IsValidEventDate(dates.GetString(0), today))
                 throw new IOException("Invalid collection date.");
+    }
+
+    private static void ValidateEventSessions(SqliteCommand command)
+    {
+        command.CommandText = "SELECT recorded_at FROM events WHERE recorded_at IS NOT NULL;";
+        using (var times = command.ExecuteReader())
+        {
+            while (times.Read())
+                if (times.GetValue(0) is not string value || !DateTime.TryParseExact(value, "O", CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out var time) || time.Kind != DateTimeKind.Utc)
+                    throw new IOException("Invalid event recording time.");
+        }
+
+        // A backup may lack the unique index. Corrections can change any of the event details.
+        command.CommandText = """
+            SELECT session_id, count(*) = count(DISTINCT orchids.id)
+                AND count(*) = count(recorded_at) AND count(DISTINCT recorded_at) = 1 AS consistent
+            FROM events LEFT JOIN orchids ON orchids.id = events.orchid_id
+            WHERE session_id IS NOT NULL GROUP BY session_id COLLATE BINARY;
+            """;
+        using var sessions = command.ExecuteReader();
+        while (sessions.Read())
+        {
+            if (sessions.GetValue(0) is not string value || !Guid.TryParseExact(value, "N", out var id)
+                || id == Guid.Empty || id.ToString("N") != value)
+                throw new IOException("Invalid event session ID.");
+            if (!sessions.GetBoolean(1))
+                throw new IOException("Inconsistent event session.");
+        }
     }
 
     // SQLITE_CORRUPT and SQLITE_NOTADB only. A newer schema, lock or I/O error is not corruption.
@@ -199,8 +227,8 @@ public sealed partial class OrchidStore
             DELETE FROM main.orchids;
             INSERT INTO main.orchids (id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id)
                 SELECT id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id FROM saved.orchids;
-            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at)
-                SELECT id, orchid_id, kind, event_date, note, fertilizer, recorded_at FROM saved.events;
+            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id)
+                SELECT id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id FROM saved.events;
             INSERT INTO main.archives (id, orchid_id, reason, event_date, note, recorded_on, restored_on)
                 SELECT id, orchid_id, reason, event_date, note, recorded_on, restored_on FROM saved.archives;
             """;

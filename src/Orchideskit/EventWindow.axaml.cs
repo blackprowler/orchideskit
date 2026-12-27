@@ -1,20 +1,64 @@
+using System.Collections.ObjectModel;
 using System.Data.Common;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace Orchideskit;
 
 public partial class EventWindow : Window
 {
+    private readonly ObservableCollection<Orchid>? _recipients;
+
     public required OrchidStore Store { get; init; }
     public HistoryEntry? Original { get; init; }
     public bool HasChildren { get; init; }
     public bool AddingChildren { get; init; }
     public IReadOnlyList<Orchid> SavedChildren { get; private set; } = [];
+    internal IReadOnlyList<Orchid> SavedRecipients { get; private set; } = [];
 
     public EventWindow() => InitializeComponent();
+
+    internal EventWindow(IReadOnlyList<Orchid> plants) : this()
+    {
+        _recipients = new(plants);
+        MinWidth = 720;
+        Entry.ColumnDefinitions[0].Width = GridLength.Star;
+        PlantHeading.IsVisible = false;
+        RecipientPanel.IsVisible = true;
+        Recipients.ItemsSource = _recipients;
+        UpdateRecipients(_recipients.Count);
+    }
+
+    private void UpdateRecipients(int count)
+    {
+        var quantity = SelectionReview.Quantity(count);
+        RecipientCount.Text = $"Adding to {quantity}";
+        Recipients.Classes.Set("single", count == 1);
+        SaveAction.Content = $"Save to {quantity}";
+        SaveAction.IsEnabled = count > 0;
+    }
+
+    private void RevealRecipient(object? sender, FocusChangedEventArgs e)
+    {
+        if (e.NavigationMethod == NavigationMethod.Tab && sender is Border row && row.Bounds.Height <= RecipientScroll.Viewport.Height)
+            row.BringIntoView();
+    }
+
+    private void RemoveRecipient(object? sender, RoutedEventArgs e)
+    {
+        if (_recipients is not { Count: > 1 } || sender is not Button { DataContext: Orchid plant })
+            return;
+
+        var index = _recipients.IndexOf(plant);
+        _recipients.RemoveAt(index);
+        UpdateRecipients(_recipients.Count);
+        var next = Recipients.ContainerFromIndex(Math.Min(index, _recipients.Count - 1));
+        if (_recipients.Count == 1 || next?.FindDescendantOfType<Button>()?.Focus(NavigationMethod.Tab) != true)
+            FocusField();
+    }
 
     private void StartDraft(object? sender, EventArgs e)
     {
@@ -28,7 +72,9 @@ public partial class EventWindow : Window
             NoteInput.Text = Original.Note;
         }
         Kind.IsEnabled = !HasChildren && !AddingChildren;
-        if (!AddingChildren)
+        if (_recipients is not null)
+            DivisionHint.Text = "Save the divisions first. Then choose Add child in each mother’s History.";
+        else if (!AddingChildren)
         {
             var guidance = Original?.Kind == "Division" ? "" : "Save the division first. ";
             if (HasChildren)
@@ -84,7 +130,7 @@ public partial class EventWindow : Window
 
     private async void Save(object? sender, RoutedEventArgs e)
     {
-        if (!Entry.IsEnabled || DataContext is not Orchid plant)
+        if (!Entry.IsEnabled || !SaveAction.IsEnabled || (_recipients is null && DataContext is not Orchid))
             return;
 
         if (!TryBuildDraft(out var draft, out var names))
@@ -92,22 +138,50 @@ public partial class EventWindow : Window
 
         Entry.IsEnabled = false;
         Message.Text = "Saving…";
-        long? id = null;
+        HistoryEntry? saved = null;
         try
         {
-            (id, SavedChildren) = await Task.Run(() => Store.SaveEventWithChildren(plant.Id, draft, names));
-            if (id is null)
-                Message.Text = $"This event or orchid #{plant.Id} is no longer available. Cancel and reopen your collection.";
+            saved = await SaveDraft(draft, names);
         }
         catch (DbException)
         {
-            Message.Text = $"Couldn’t save the event for #{plant.Id}. Check access to the data folder and try again.";
+            Message.Text = DataContext is Orchid plant
+                ? $"Couldn’t save the event for #{plant.Id}. Check access to the data folder and try again."
+                : "No events were saved. Check access to the data folder and try again.";
+        }
+        catch (ArgumentException)
+        {
+            Message.Text = "Nothing was saved. Check the event details and selected orchids, then try again.";
         }
         Entry.IsEnabled = true;
-        if (id is not null)
-            Close(draft with { EventId = id });
+        if (saved is not null)
+            Close(saved);
         else
             FocusField();
+    }
+
+    private async Task<HistoryEntry?> SaveDraft(HistoryEntry draft, string[] names)
+    {
+        if (_recipients is not null)
+        {
+            var targets = _recipients.ToArray();
+            SavedRecipients = await Task.Run(() => Store.SaveEventSession(targets, draft));
+            if (SavedRecipients.Count > 0)
+                return draft;
+            Message.Text = "An orchid is no longer available. Nothing was saved. Cancel and reopen your collection.";
+            return null;
+        }
+
+        if (DataContext is not Orchid plant)
+            return null;
+        var (id, children) = await Task.Run(() => Store.SaveEventWithChildren(plant.Id, draft, names));
+        if (id is null)
+        {
+            Message.Text = $"This event or orchid #{plant.Id} is no longer available. Cancel and reopen your collection.";
+            return null;
+        }
+        SavedChildren = children;
+        return draft with { EventId = id };
     }
 
     private bool TryBuildDraft(out HistoryEntry draft, out string[] names)

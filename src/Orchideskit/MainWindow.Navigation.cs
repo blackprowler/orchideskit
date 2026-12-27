@@ -159,6 +159,7 @@ public partial class MainWindow
 
     private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        Receipt.Clear();
         DivisionLinks.Children.Clear();
         var timelineLoad = RefreshTimeline();
         if (OrchidList.SelectedItem is not Orchid plant)

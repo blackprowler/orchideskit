@@ -21,6 +21,7 @@
         <TextBlock x:Name="Total" Text="0 selected" FontSize="{DynamicResource PlantTitleSize}" FontWeight="SemiBold"
                    TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1"
                    AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="AddEvent" Classes="accent timelineAction" TabIndex="2" Content="Add event" IsEnabled="False" />
         <Button x:Name="Undo" TabIndex="2" Content="Undo removal" IsVisible="False" Click="UndoRemoval" />
       </WrapPanel>
       <TextBlock Grid.Row="1" Text="Check orchids in the list. You can search again without losing your selection."

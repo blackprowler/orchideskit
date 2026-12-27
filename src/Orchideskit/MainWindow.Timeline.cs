@@ -82,6 +82,32 @@ public partial class MainWindow
             TimelineMessage.BringIntoView();
     }
 
+    private async void OpenSelectionEvent(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || Review.CheckedPlants.Count == 0)
+            return;
+
+        var editor = new EventWindow(Review.CheckedPlants) { Store = _store, Width = Math.Min(800, ClientSize.Width) };
+        var saved = await editor.ShowDialog<HistoryEntry?>(this);
+        if (saved is null)
+        {
+            Review.AddEvent.Focus(NavigationMethod.Tab);
+            return;
+        }
+
+        var recipients = editor.SavedRecipients;
+        var plant = recipients.FirstOrDefault(p => p.MatchesName(SearchInput.Text ?? "")) ?? recipients[0];
+        EndSelection();
+        RefreshResults(plant);
+        // Selection starts the normal History read. Keep its failure and retry separate from the receipt.
+        OrchidList.SelectedItem = plant;
+        OrchidList.ScrollIntoView(plant);
+        Receipt.Confirm(saved.Kind, recipients);
+        // On the first selection the receipt isn't attached until the profile lays out.
+        Profile.UpdateLayout();
+        Receipt.FocusConfirmation();
+    }
+
     private async void OpenEvent(object? sender, RoutedEventArgs e)
     {
         if (_store is null || OrchidList.SelectedItem is not Orchid plant || e.Source is not Button action)
@@ -103,6 +129,7 @@ public partial class MainWindow
             action.Focus(NavigationMethod.Tab);
             return;
         }
+        Receipt.Clear();
         if (editor.SavedChildren.Count > 0 || (editor.HasChildren && saved.Date != entry?.Date))
         {
             // The profile links and the list both hold the children's original division date.

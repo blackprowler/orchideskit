@@ -4,11 +4,13 @@ A desktop app for tracking a personal orchid collection on Windows 11 and Linux.
 
 Search by name in **My orchids** or **Archive**. Select a row to see that plant’s ID, details, notes and history. Events appear below Notes or beside the profile when there’s room.
 
-In **My orchids**, close the Add row and choose **Select orchids** above Search. Click a row or use the arrow keys and Space. The review shows every checked name and ID even when the search has no matches. **Remove** unchecks one plant and **Undo removal** restores it. **Cancel selection** clears the checks and returns to browsing. This temporary selection doesn’t change any plant or record events.
+In **My orchids**, close the Add row and choose **Select orchids** above Search. Click a row or use the arrow keys and Space. The review shows every checked name and ID even when the search has no matches. **Remove** unchecks one plant and **Undo removal** restores it. **Cancel selection** clears the checks and returns to browsing.
+
+To record one event for several plants, check their IDs and choose **Add event to 3 orchids**. The count follows your selection. You can remove recipients in the editor or choose **Cancel** to return to the original checks. Enter the details once and choose **Save to 3 orchids**. Either every recipient gets one event or nothing is saved. Expand the confirmation in History to review the saved names and IDs.
 
 Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **Edit** beside an event to correct it.
 
-To record a division, save a **Division** event on the mother’s timeline. Choose **Add child** on that event and keep or change the suggested name. You can add several names before saving or return to the same division later. Each child gets its own ID and starts without a purchase price. Follow the dated **Mother** and **Child** links to move between profiles, including archived orchids.
+To record a division, save a **Division** event for one or more mothers. On each mother’s timeline, choose **Add child** on her division and keep or change the suggested name. You can add several names before saving or return to the same division later. Each child gets its own ID and starts without a purchase price. Follow the dated **Mother** and **Child** links to move between profiles, including archived orchids.
 
 If a save succeeds but the timeline cannot refresh, check access to the collection folder and choose **Reload History**. This reloads the saved events without submitting the change again.
 

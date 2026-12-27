@@ -10,7 +10,7 @@ using static Orchideskit.Tests.Harness.HeadlessCollectionHarness;
 
 namespace Orchideskit.Tests.Harness;
 
-public sealed class CollectionAppDriver
+public sealed partial class CollectionAppDriver
 {
     private CollectionAppDriver(MainWindow window, string dataDirectory, string databasePath)
     {
