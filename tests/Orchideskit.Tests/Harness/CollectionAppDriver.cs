@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -32,6 +33,8 @@ public sealed class CollectionAppDriver
     public string? MatchCount => Find<TextBlock>("MatchCount").Text;
     public string? CollectionTotal => Find<TextBlock>("CollectionTotal").Text;
     public string? TimelineMessage => Find<TextBlock>("TimelineMessage").Text;
+    public string? CurrentSection => Find<TextBlock>("CollectionTitle").Text;
+    public bool ProfileHeadingFocused => Find<Control>("ProfileHeading").IsFocused;
 
     public IReadOnlyList<HistoryEntry> TimelineEntries =>
         Find<ItemsControl>("Timeline").Items.Cast<HistoryEntry>().ToArray();
@@ -179,27 +182,111 @@ public sealed class CollectionAppDriver
         var dialog = Assert.Single(Window.OwnedWindows);
         dialog.UpdateLayout();
         PopulateEventDialog(dialog, kind, date, note, fertilizer);
-        VisibleButton(dialog, "Save changes").Focus();
-        await SubmitDialogAsync(dialog);
-        await WaitForTimelineLoadedAsync();
+        await SaveEventDraftAsync();
     }
 
     public async Task EditTimelineEventAsync(int index, string? kind = null, string? date = null,
         string? note = null, Action<Window>? beforeSubmit = null)
     {
-        var timeline = Find<ItemsControl>("Timeline");
-        var row = Require(timeline.ContainerFromIndex(index));
-        var edit = Assert.Single(row.GetVisualDescendants().OfType<Button>(),
-            b => b.IsEffectivelyVisible && Equals(b.Content, "Edit"));
+        var edit = TimelineAction(TimelineEntries[index], "Edit");
+        edit.BringIntoView();
+        Window.UpdateLayout();
         Click(Window, edit);
         var dialog = Assert.Single(Window.OwnedWindows);
         dialog.UpdateLayout();
         PopulateEventDialog(dialog, kind, date, note, null);
         beforeSubmit?.Invoke(dialog);
+        await SaveEventDraftAsync();
+    }
+
+    public bool CanChangeEventType =>
+        Require(EventDialog.FindControl<ComboBox>("Kind")).IsEffectivelyEnabled;
+
+    public bool TimelineActionFocused(HistoryEntry entry, string label) =>
+        TimelineAction(entry, label).IsFocused;
+
+    public void BeginAddingChildren(HistoryEntry division)
+    {
+        var action = TimelineAction(division, "Add child");
+        var name = ControlAutomationPeer.CreatePeerForElement(action).GetName();
+        Assert.Contains("Add child", name);
+        Assert.Contains(division.DateText, name);
+        Assert.True(action.Focus(NavigationMethod.Tab));
+        Press(Window, PhysicalKey.Enter);
+        EventDialog.UpdateLayout();
+    }
+
+    private Window EventDialog => Assert.Single(Window.OwnedWindows);
+
+    private TextBox[] ChildFields => EventDialog.GetVisualDescendants().OfType<TextBox>()
+        .Where(input => input.IsEffectivelyVisible &&
+            ControlAutomationPeer.CreatePeerForElement(input).GetName() == "New child name").ToArray();
+
+    public string[] ChildNames => ChildFields.Select(input => input.Text ?? "").ToArray();
+    public bool ChildNameFocused(int index) => ChildFields[index].IsFocused;
+    public void SetChildName(int index, string name) => ChildFields[index].Text = name;
+
+    public void AddAnotherChild()
+    {
+        var dialog = EventDialog;
+        Assert.True(VisibleButton(dialog, "Add child").Focus(NavigationMethod.Tab));
+        Press(dialog, PhysicalKey.Enter);
+    }
+
+    public async Task CancelEventAsync()
+    {
+        EventDialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        await Task.Yield();
+        Assert.Empty(Window.OwnedWindows);
+        Window.UpdateLayout();
+    }
+
+    public async Task<string?> AttemptRejectedSaveAsync()
+    {
+        var dialog = EventDialog;
+        var save = VisibleButton(dialog, "Save changes");
+        Click(dialog, save);
+        await WaitUntilAsync(() => save.IsEffectivelyEnabled || !dialog.IsVisible);
+        Assert.True(dialog.IsVisible, "A rejected save must keep the draft open.");
+        return Require(dialog.FindControl<TextBlock>("Message")).Text;
+    }
+
+    public async Task SaveEventDraftAsync(Action? onClosing = null)
+    {
+        var dialog = EventDialog;
+        if (onClosing is not null)
+            dialog.Closing += (_, _) => onClosing();
         VisibleButton(dialog, "Save changes").Focus();
         await SubmitDialogAsync(dialog);
         await WaitForTimelineLoadedAsync();
     }
+
+    public async Task ReloadHistoryAsync()
+    {
+        var reload = VisibleButton(Window, "Reload History");
+        Assert.True(reload.Focus(NavigationMethod.Tab));
+        Press(Window, PhysicalKey.Enter);
+        Assert.Empty(Window.OwnedWindows);
+        await WaitForTimelineLoadedAsync();
+    }
+
+    public async Task FollowProfileLinkAsync(string label, string divisionDate)
+    {
+        var link = Assert.Single(Find<StackPanel>("DivisionLinks").GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && ControlAutomationPeer.CreatePeerForElement(b)?.GetName() == label);
+        var profile = VisibleProfileText;
+        Assert.Contains(label, profile);
+        var heading = profile.TakeWhile(text => text != label)
+            .LastOrDefault(text => text.StartsWith("Division · ", StringComparison.Ordinal));
+        Assert.Equal($"Division · {divisionDate}", heading);
+        Assert.True(link.Focus(NavigationMethod.Tab));
+        Press(Window, PhysicalKey.Enter);
+        await WaitForTimelineLoadedAsync();
+    }
+
+    private Button TimelineAction(HistoryEntry entry, string label) =>
+        VisibleButton(Require(Find<ItemsControl>("Timeline").ContainerFromItem(entry)), label);
 
     public async Task BackUpToAsync(string path, bool confirmOverwrite = false)
     {
@@ -299,9 +386,12 @@ public sealed class CollectionAppDriver
         return value.Value;
     }
 
-    private static Button VisibleButton(Window window, string label) =>
-        Assert.Single(window.GetVisualDescendants().OfType<Button>(),
-            b => b.IsEffectivelyVisible && Equals(b.Content, label));
+    private static Button VisibleButton(Control scope, string label)
+    {
+        var actions = scope.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToArray();
+        Assert.Contains(label, actions.Select(b => b.Content));
+        return Assert.Single(actions, b => Equals(b.Content, label));
+    }
 
     private static void Click(TopLevel topLevel, Control target)
     {

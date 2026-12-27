@@ -12,11 +12,11 @@ TEST_CS_LIMIT = 600
 
 # Ratcheted ceilings for legacy files only. Files may shrink, never grow past their ceiling.
 LEGACY_LINE_CEILINGS = {
-    'src/Orchideskit/MainWindow.axaml': 543,
-    'tests/Orchideskit.Tests/CollectionWindowTests.cs': 5183,
-    'tests/Orchideskit.Tests/CollectionWindowStylesTests.cs': 1255,
+    'src/Orchideskit/MainWindow.axaml': 512,
+    'tests/Orchideskit.Tests/CollectionWindowTests.cs': 5145,
+    'tests/Orchideskit.Tests/CollectionWindowStylesTests.cs': 1253,
     'tests/Orchideskit.Tests/OrchidStoreTests.cs': 1105,
-    'tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs': 804,
+    'tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs': 803,
 }
 
 # Explicit human-approved suppression allowlist: {(rel_posix_path, rule_name)}.

@@ -101,7 +101,11 @@ public sealed partial class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
-    public long? SaveEvent(long orchidId, HistoryEntry entry, params string[] childNames)
+    public long? SaveEvent(long orchidId, HistoryEntry entry, params string[] childNames) =>
+        SaveEventWithChildren(orchidId, entry, childNames).Id;
+
+    internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
+        long orchidId, HistoryEntry entry, string[] childNames)
     {
         if (childNames.Length > 0 && entry.Kind != "Division")
             throw new ArgumentException("Only divisions can create child plants.", nameof(childNames));
@@ -134,20 +138,22 @@ public sealed partial class OrchidStore
         command.Parameters.AddWithValue("$note", entry.Note);
         command.Parameters.AddWithValue("$fertilizer", entry.Fertilizer);
         if (command.ExecuteScalar() is not long savedId)
-            return null;
+            return (null, []);
 
+        var children = new List<Orchid>(names.Length);
         command.Parameters.Clear();
-        command.CommandText = "INSERT INTO orchids (name, division_id) VALUES ($name, $division);";
+        command.CommandText = "INSERT INTO orchids (name, division_id) VALUES ($name, $division) RETURNING id;";
         command.Parameters.AddWithValue("$division", savedId);
         var childName = command.Parameters.Add("$name", SqliteType.Text);
         foreach (var name in names)
         {
             childName.Value = name;
-            if (command.ExecuteNonQuery() != 1)
-                return null;
+            if (command.ExecuteScalar() is not long id)
+                return (null, []);
+            children.Add(new Orchid(id, name, Origin: new DivisionOrigin(savedId, orchidId, entry.Date)));
         }
         transaction.Commit();
-        return savedId;
+        return (savedId, children);
     }
 
     public IReadOnlyList<HistoryEntry> History(long orchidId)

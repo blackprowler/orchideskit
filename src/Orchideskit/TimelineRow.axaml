@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.TimelineRow" x:DataType="local:HistoryEntry">
+  <Grid ColumnDefinitions="36,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14" Margin="0,20,0,0">
+    <Border Grid.RowSpan="2" Classes="connector" Width="1" Margin="0,40,0,-16" HorizontalAlignment="Center"
+            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+    <Border Height="36" CornerRadius="18" VerticalAlignment="Top"
+            Background="{DynamicResource SystemControlHighlightListAccentLowBrush}">
+      <Path Classes="lineIcon" HorizontalAlignment="Center" Stroke="{DynamicResource ActionTextBrush}"
+            Data="{Binding Kind, Converter={x:Static local:TimelineRow.EventIcon}}" />
+    </Border>
+    <StackPanel Grid.Column="1" Spacing="5">
+      <WrapPanel ItemSpacing="12" LineSpacing="4">
+        <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding DateText}" TextWrapping="Wrap" Classes="caption" VerticalAlignment="Center" />
+      </WrapPanel>
+      <TextBlock Text="{Binding Fertilizer}" TextWrapping="Wrap"
+                 IsVisible="{Binding Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding Note}" TextWrapping="Wrap"
+                 IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+    <Button Grid.Column="2" x:Name="EditAction" Content="Edit" Classes="quiet timelineAction" VerticalAlignment="Top"
+            IsVisible="{Binding EventId, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Focusable="{Binding $self.IsVisible}" TabIndex="6">
+      <AutomationProperties.Name>
+        <MultiBinding StringFormat="Edit {0}, {1}">
+          <Binding Path="Kind" />
+          <Binding Path="DateText" />
+        </MultiBinding>
+      </AutomationProperties.Name>
+    </Button>
+    <Button x:Name="AddChildAction" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+            Content="Add child" Classes="quiet timelineAction" Margin="0,6,0,0"
+            IsVisible="{Binding Kind, Converter={x:Static local:TimelineRow.IsDivision}}"
+            Focusable="{Binding $self.IsVisible}" TabIndex="6"
+            AutomationProperties.Name="{Binding DateText, StringFormat='Add child, Division, {0}'}" />
+  </Grid>
+</UserControl>

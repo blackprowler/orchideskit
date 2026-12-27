@@ -219,10 +219,11 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
-    [InlineData(1280, "Rhynchostylis Méditerranéenne")]
-    [InlineData(720, "Rhynchostylis Méditerranéenne")]
-    [InlineData(1280, "Cattleya Méditerranée")]
-    public Task ProfileIdAndBadgeMoveTogetherFromTheFirstLineToBelowTheName(int startWidth, string plantName) =>
+    [InlineData(1280, "Rhynchostylis Méditerranéenne", true)]
+    [InlineData(720, "Rhynchostylis Méditerranéenne", true)]
+    [InlineData(1280, "Cattleya Méditerranée", false)]
+    [InlineData(1280, "Cattleya Méditerranée ‘Léa’", true)]
+    public Task ProfileIdAndBadgeMoveTogetherFromTheFirstLineToBelowTheName(int startWidth, string plantName, bool wrapsAtDefaultWidth) =>
         WithIsolatedCollection(async (window, path) =>
         {
             var store = new OrchidStore(path);
@@ -230,9 +231,7 @@ public sealed partial class CollectionWindowTests
             store.SaveClassification(plant.Id, Classification.Hybrid);
             var workspace = window.FindControl<Grid>("Workspace")!;
             workspace.Width = startWidth;
-            await WaitForFeedback(window, window.Show);
-            window.UpdateLayout();
-            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            await OpenFirstTimeline(window);
             var profile = window.FindControl<ScrollViewer>("Profile")!;
             TextBlock Label(string text) => Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == text);
             var name = Label(plant.Name);
@@ -247,10 +246,10 @@ public sealed partial class CollectionWindowTests
                 var badge = Bounds(Assert.IsType<Border>(Label("Hybrid").Parent));
                 Assert.InRange(badge.Left - id.Right, 8, 16);
                 Assert.InRange(Math.Abs(id.Center.Y - badge.Center.Y), 0, 1);
-                Assert.True(badge.Right < Bounds(VisibleButton(window, "History")).Left);
+                Assert.True(badge.Right < Bounds(window.FindControl<Panel>("ProfileHeading")!).Right);
                 if (width == 1280)
                 {
-                    Assert.True(name.TextLayout.TextLines.Count > 1, $"Name {name.Bounds}, ID {id}, History {Bounds(VisibleButton(window, "History"))}");
+                    Assert.Equal(wrapsAtDefaultWidth, name.TextLayout.TextLines.Count > 1);
                     Assert.InRange(id.Left - name.TextLayout.Width, 8, 16);
                     Assert.InRange(Math.Abs(id.Center.Y - name.TextLayout.TextLines[0].Height / 2), 0, 1);
                 }
@@ -267,7 +266,7 @@ public sealed partial class CollectionWindowTests
     [InlineData(1280, 800, true)]
     [InlineData(720, 600, false)]
     [InlineData(720, 600, true)]
-    public Task HistoryStaysAtTopRightWhenThePlantNameWraps(int width, int height, bool largeText) =>
+    public Task ProfileHeadingKeepsTheRightMarginWhenThePlantNameWraps(int width, int height, bool largeText) =>
         WithIsolatedCollection(async (window, path) =>
         {
             window.Width = width;
@@ -282,55 +281,56 @@ public sealed partial class CollectionWindowTests
             var plants = store.List();
             var cattleya = plants[1];
             store.SaveClassification(cattleya.Id, Classification.Hybrid);
-            await WaitForFeedback(window, window.Show);
-            window.UpdateLayout();
+            await OpenFirstTimeline(window);
             Rect Bounds(Control c) => new(c.TranslatePoint(default, profile)!.Value, c.Bounds.Size);
-            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
             AssertProfile(window, plants[0]);
-            var history = Bounds(VisibleButton(window, "History"));
+            var title = window.FindControl<Panel>("ProfileHeading")!;
+            var corner = Bounds(title).TopRight;
             Press(window, PhysicalKey.ArrowDown);
             AssertProfile(window, cattleya);
-            Assert.Equal(history, Bounds(VisibleButton(window, "History")));
-            Assert.Equal(0, history.Top);
+            Assert.DoesNotContain(profile.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && Equals(b.Content, "History"));
+            var heading = Bounds(title);
+            Assert.Equal(corner, heading.TopRight);
+            Assert.Equal(0, heading.Top);
             // The viewport excludes the scrollbar only while scrolling is possible.
-            Assert.Equal(24, profile.Bounds.Width - history.Right);
-            Assert.True(new Rect(profile.Viewport).Contains(history));
+            Assert.Equal(24, profile.Bounds.Width - heading.Right);
+            Assert.True(new Rect(profile.Viewport).Contains(heading));
             // At minimum width the scrollbar fits inside the existing 24-DIP page margin.
             if (width == window.MinWidth)
-                Assert.Equal(24, width - profile.TranslatePoint(history.TopRight, window)!.Value.X);
+                Assert.Equal(24, width - profile.TranslatePoint(heading.TopRight, window)!.Value.X);
 
             foreach (var value in new[] { cattleya.Name, $"#{cattleya.Id}", "Hybrid" })
             {
                 var label = Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == value);
                 Assert.True(label.Bounds.Width >= label.TextLayout.Width, value);
                 Assert.True(label.Bounds.Height >= label.TextLayout.Height, value);
-                Assert.True(Bounds(label).Right < history.Left, value);
+                Assert.True(heading.Contains(Bounds(label)), value);
             }
         }, "Cattleya José María ‘Étoile de la Méditerranée’", "Cymbidium Snow");
 
     [Theory]
     [InlineData(1280)]
     [InlineData(1600)]
-    public Task ProfileExposesScrollControlsOnlyOnOverflowWithoutMovingHistory(int width) =>
+    public Task ProfileExposesScrollControlsOnlyOnOverflowWithoutMovingTheHeading(int width) =>
         WithIsolatedCollection(async (window, path) =>
         {
             window.Width = width;
             var store = new OrchidStore(path);
             store.SaveNotes(store.List()[1].Id, string.Concat(Enumerable.Repeat("Blue pot\n", 60)));
-            await WaitForFeedback(window, window.Show);
-            window.UpdateLayout();
+            await OpenFirstTimeline(window);
             var profile = window.FindControl<ScrollViewer>("Profile")!;
             var bars = profile.GetVisualDescendants().OfType<ScrollBar>();
-            Point? HistoryPosition() => VisibleButton(window, "History").TranslatePoint(default, window);
-            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
-            var position = HistoryPosition();
+            var title = window.FindControl<Panel>("ProfileHeading")!;
+            Point? HeadingCorner() => title.TranslatePoint(new Point(title.Bounds.Width, 0), window);
+            var position = HeadingCorner();
             Assert.DoesNotContain(bars, b => b.IsEffectivelyVisible);
             Press(window, PhysicalKey.ArrowDown);
             Assert.Single(bars, b => b.IsEffectivelyVisible && b.IsHitTestVisible && b.Opacity > 0);
-            Assert.Equal(position, HistoryPosition());
+            Assert.Equal(position, HeadingCorner());
             Press(window, PhysicalKey.ArrowUp);
             Assert.DoesNotContain(bars, b => b.IsEffectivelyVisible);
-            Assert.Equal(position, HistoryPosition());
+            Assert.Equal(position, HeadingCorner());
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
@@ -348,9 +348,7 @@ public sealed partial class CollectionWindowTests
                 window.Width = window.MinWidth;
                 window.Height = window.MinHeight;
             }
-            await WaitForFeedback(window, window.Show);
-            window.UpdateLayout();
-            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
+            await OpenFirstTimeline(window);
             var profile = window.FindControl<ScrollViewer>("Profile")!;
             Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
             TextBlock Text(string text) => Assert.Single(profile.GetVisualDescendants().OfType<TextBlock>(),
@@ -358,17 +356,13 @@ public sealed partial class CollectionWindowTests
             Rect Label(string text) => Bounds(Text(text));
             var name = Label(plant.Name);
             var badge = Bounds(Assert.IsType<Border>(Text(plant.Classification.ToString()).Parent));
-            var history = Bounds(VisibleButton(window, "History"));
             var seller = Label("Bought from");
             var date = Label("Acquisition date");
             var price = Label("Purchase price");
             var edit = Bounds(VisibleButton(window, "Edit details"));
             var archive = Bounds(VisibleButton(window, "Archive orchid"));
             // Headless glyphs are wide enough to wrap the actions and even the fact labels.
-            Assert.InRange(history.Center.Y, name.Top, name.Bottom);
-            Assert.True(history.Left > name.Right);
-            // The badge can wrap below the name, but History stays on the first line.
-            var headerBottom = Math.Max(history.Bottom, Math.Max(name.Bottom, badge.Bottom));
+            var headerBottom = Math.Max(name.Bottom, badge.Bottom);
             Assert.InRange(seller.Top - headerBottom, narrow ? 16 : 24, narrow ? 24 : 32);
             Assert.InRange(Label("Orchid Garden").Left - seller.Left, narrow ? 100 : 168, narrow ? 160 : 184);
             Assert.InRange(date.Top - seller.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
@@ -453,7 +447,7 @@ public sealed partial class CollectionWindowTests
                 Assert.True(label.Bounds.Width >= label.TextLayout.Width, value);
                 AssertInView(label);
             }
-            foreach (var command in new[] { "Edit details", "History", archived ? "Restore orchid" : "Archive orchid" })
+            foreach (var command in new[] { "Edit details", archived ? "Restore orchid" : "Archive orchid" })
             {
                 Press(window, PhysicalKey.Tab);
                 var action = VisibleButton(window, command);
@@ -486,7 +480,7 @@ public sealed partial class CollectionWindowTests
             AssertContrast(Composite(icon.Stroke, surface), surface, 3);
         }
 
-        string[] labels = ["Edit details", "History", "Archive orchid"];
+        string[] labels = ["Edit details", "Archive orchid"];
         foreach (var label in labels)
         {
             var button = VisibleButton(window, label);
@@ -633,7 +627,7 @@ public sealed partial class CollectionWindowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task HistoryAndProfileMatchTheCollectionScrollbar(bool dark) =>
+    public Task TimelineAndProfileMatchTheCollectionScrollbar(bool dark) =>
         WithIsolatedCollection(async (window, path) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -643,47 +637,49 @@ public sealed partial class CollectionWindowTests
             for (var i = 0; i < 16; i++)
                 store.SaveEvent(id, new(null, "Bloom", "2025", "First flower"));
 
-            var history = await OpenProfileEditor(window, "History");
-            var entries = await LoadedHistory(history);
-            var (bar, thumb, face) = AssertSlimScrollbar(entries);
+            window.Width = 1600;
+            var entries = await OpenFirstTimeline(window);
+            var scroller = window.FindControl<ScrollViewer>("Profile")!;
+            var (bar, thumb, face) = AssertSlimScrollbar(scroller);
             var collection = AssertSlimScrollbar(window.FindControl<ListBox>("OrchidList")!).Face;
-            var profile = AssertSlimScrollbar(window.FindControl<ScrollViewer>("Profile")!).Face;
+            var profile = AssertSlimScrollbar(window.FindControl<ScrollViewer>("Details")!).Face;
             Assert.Equal(ColorOf(collection.Background), ColorOf(face.Background));
             Assert.Equal(ColorOf(collection.Background), ColorOf(profile.Background));
 
+            var edit = TimelineEdit(entries, 0);
+            Assert.True(edit.Focus(NavigationMethod.Tab));
             var row = entries.ContainerFromIndex(0)!;
             var size = row.Bounds.Size;
-            var edge = thumb.TranslatePoint(new Point(2, thumb.Bounds.Height / 2), history)!.Value;
-            history.MouseMove(edge);
-            history.UpdateLayout();
+            var edge = thumb.TranslatePoint(new Point(2, thumb.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(edge);
+            window.UpdateLayout();
             Assert.Equal(8, face.Bounds.Width);
             Assert.True(row.Bounds.Width <= bar.TranslatePoint(default, row)!.Value.X);
             var end = edge.WithY(edge.Y + 60);
-            history.MouseDown(edge, MouseButton.Left);
-            history.MouseMove(end, RawInputModifiers.LeftMouseButton);
-            history.MouseUp(end, MouseButton.Left);
-            history.MouseMove(default);
-            history.UpdateLayout();
+            Assert.True(edit.IsFocused);
+            window.MouseDown(edge, MouseButton.Left);
+            Assert.True(scroller.IsFocused);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left);
+            window.MouseMove(default);
+            window.UpdateLayout();
             Assert.True(bar.Value > 0);
             Assert.Equal(4, face.Bounds.Width);
             Assert.Equal(size, row.Bounds.Size);
-            Assert.True(row.IsFocused);
+            Assert.True(scroller.IsFocused);
+            var dragged = bar.Value;
+            Press(window, PhysicalKey.PageDown);
+            Assert.True(bar.Value > dragged && scroller.IsFocused);
         }, Enumerable.Repeat("Vanda Sunset", 30).ToArray());
 
     [Theory]
     [InlineData("Edit notes", "NotesInput")]
     [InlineData("Archive orchid", "NoteInput")]
-    [InlineData("History", "NoteInput")]
+    [InlineData("Add event", "NoteInput")]
     public Task OverflowingNotesKeepTheSlimScrollbarBesideTheText(string action, string inputName) =>
         WithIsolatedCollection(async (window, _) =>
         {
             var editor = await OpenProfileEditor(window, action);
-            if (action == "History")
-            {
-                await LoadedHistory(editor);
-                Click(editor, VisibleButton(editor, "Add event"));
-                editor = Assert.Single(editor.OwnedWindows);
-            }
             var input = editor.FindControl<TextBox>(inputName)!;
             input.Text = string.Concat(Enumerable.Repeat("New roots.\n", 40));
             editor.UpdateLayout();
@@ -714,7 +710,9 @@ public sealed partial class CollectionWindowTests
 
     private static (ScrollBar Bar, Thumb Thumb, Border Face) AssertSlimScrollbar(Visual view)
     {
-        var bar = Assert.Single(view.GetVisualDescendants().OfType<ScrollBar>(), b => b.IsEffectivelyVisible);
+        // In the wide workspace the timeline and the nested profile scroll independently.
+        var bar = Assert.Single(view.GetVisualDescendants().OfType<ScrollBar>(),
+            b => b.IsEffectivelyVisible && (view is not ScrollViewer || b.FindAncestorOfType<ScrollViewer>() == view));
         var thumb = Assert.Single(bar.GetVisualDescendants().OfType<Thumb>());
         var face = Assert.Single(thumb.GetVisualDescendants().OfType<Border>());
         Assert.Equal(4, face.Bounds.Width);
@@ -1008,7 +1006,7 @@ public sealed partial class CollectionWindowTests
             var add = VisibleButton(window, "Add orchid");
             Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
             Rect[] Positions() => [Bounds(archive), Bounds(add), Bounds(VisibleButton(window, "More")),
-                Bounds(window.FindControl<Panel>("ProfileHeading")!), Bounds(VisibleButton(window, "History")),
+                Bounds(window.FindControl<Panel>("ProfileHeading")!), Bounds(VisibleButton(window, "Add event")),
                 Bounds(window.FindControl<Grid>("Facts")!), Bounds(VisibleButton(window, "Edit details")),
                 Bounds(window.FindControl<Border>("NotesSection")!), Bounds(list.ContainerFromItem(child)!)];
 

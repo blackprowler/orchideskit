@@ -189,12 +189,7 @@ public sealed partial class CollectionWindowTests
                 Assert.Contains("History", feedback);
                 Directory.Delete(path);
                 File.Move(path + ".saved", path);
-                Click(window, VisibleButton(window, "History"));
-                var history = Assert.Single(window.OwnedWindows);
-                Assert.Equal(2, (await LoadedHistory(history)).ItemCount);
-                Click(history, VisibleButton(history, "Close"));
-                await Task.Yield();
-                await LoadedTimeline(window);
+                Assert.Equal(2, (await ReloadTimeline(window)).ItemCount);
             }
             else
                 Assert.True(TimelineEdit(timeline, 1).IsFocused);
@@ -234,6 +229,9 @@ public sealed partial class CollectionWindowTests
                 t => t.IsEffectivelyVisible && t.Text?.Contains("History") == true);
             Assert.DoesNotContain("Save the division first", hint.Text);
             Assert.Contains("linked", hint.Text);
+            Assert.Contains("Add child", hint.Text);
+            Assert.DoesNotContain(editor.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && Equals(b.Content, "Add child"));
             var date = editor.FindControl<TextBox>("DateInput")!;
             Assert.True(date.IsFocused);
             date.Text = "2023-02";
@@ -396,14 +394,7 @@ public sealed partial class CollectionWindowTests
                 Assert.Contains("History", message.Text);
                 Directory.Delete(path);
                 File.Move(path + ".saved", path);
-                profile.ScrollToHome();
-                window.UpdateLayout();
-                Click(window, VisibleButton(window, "History"));
-                var history = Assert.Single(window.OwnedWindows);
-                Assert.Single((await LoadedHistory(history)).Items);
-                Click(history, VisibleButton(history, "Close"));
-                await Task.Yield();
-                await LoadedTimeline(window);
+                Assert.Single((await ReloadTimeline(window)).Items);
                 Assert.False(message.IsEffectivelyVisible);
             }
             var saved = Assert.Single(new OrchidStore(path).History(plant.Id));
@@ -477,8 +468,10 @@ public sealed partial class CollectionWindowTests
             editor.UpdateLayout();
             Assert.DoesNotContain(editor.GetVisualDescendants().OfType<Button>(),
                 b => b.IsEffectivelyVisible && Equals(b.Content, "Add child"));
-            Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(),
+            var hint = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
                 t => t.IsEffectivelyVisible && t.Text?.Contains("History") == true);
+            Assert.Contains("Save the division first", hint.Text);
+            Assert.Contains("Add child", hint.Text);
             editor.FindControl<TextBox>("DateInput")!.Text = "2023";
             VisibleButton(editor, "Save changes").Focus();
             await SubmitEditor(editor);
@@ -578,27 +571,25 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Fact]
-    public Task ClosingHistoryReplacesTheEmptyTimelineWithTheSavedEvent() =>
+    public Task SavingTheFirstEventReplacesTheEmptyTimelineAndReturnsFocusToAddEvent() =>
         WithIsolatedCollection(async (window, _) =>
         {
-            var history = await OpenProfileEditor(window, "History");
-            await LoadedHistory(history);
-            Assert.Empty((await LoadedTimeline(window)).Items);
+            Assert.Empty((await OpenFirstTimeline(window)).Items);
             var message = window.FindControl<TextBlock>("TimelineMessage")!;
             Assert.True(message.IsEffectivelyVisible);
             Assert.Equal("No events yet.", message.Text);
-            var editor = OpenEvent(history, VisibleButton(history, "Add event"));
+            var add = VisibleButton(window, "Add event");
+            var editor = OpenEvent(window, add);
             editor.FindControl<ComboBox>("Kind")!.SelectedItem = "Bloom";
             editor.FindControl<TextBox>("DateInput")!.Text = "2024";
             editor.FindControl<TextBox>("NoteInput")!.Text = "First flowers";
             VisibleButton(editor, "Save changes").Focus();
             await SubmitEditor(editor);
-            await LoadedHistory(history);
-            Click(history, VisibleButton(history, "Close"));
-            await Task.Yield();
-            Assert.True(VisibleButton(window, "History").IsFocused);
             Assert.Equal(["Bloom", "2024", "First flowers"], EventLabels(await LoadedTimeline(window)));
-            Assert.False(message.IsEffectivelyVisible);
+            Assert.True(add.IsFocused);
+            Assert.True(message.IsEffectivelyVisible);
+            Assert.Contains("saved for Vanda", message.Text);
+            Assert.DoesNotContain("No events yet.", message.Text);
         }, "Vanda");
 
     [Theory]
@@ -633,7 +624,7 @@ public sealed partial class CollectionWindowTests
         });
 
     [Fact]
-    public Task UnavailableTimelineClearsOldEventsAndRecoversThroughHistory() =>
+    public Task UnavailableTimelineClearsOldEventsAndReloadsInTheWorkspace() =>
         WithIsolatedCollection(async (window, path) =>
         {
             var store = new OrchidStore(path);
@@ -651,18 +642,26 @@ public sealed partial class CollectionWindowTests
             Assert.Empty((await LoadedTimeline(window)).Items);
             var error = window.FindControl<TextBlock>("TimelineMessage")!;
             Assert.True(error.IsEffectivelyVisible);
-            Assert.Contains("reopen History", error.Text);
+            Assert.Contains("Reload History", error.Text);
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(error));
             Assert.True(list.IsKeyboardFocusWithin);
             Directory.Delete(path);
             File.Move(path + ".original", path);
-            Click(window, VisibleButton(window, "History"));
-            var dialog = Assert.Single(window.OwnedWindows);
-            await LoadedHistory(dialog);
-            Click(dialog, VisibleButton(dialog, "Close"));
-            await Task.Yield();
-            Assert.Equal(["Division", "Date unknown", "New division"], EventLabels(await LoadedTimeline(window)));
+            Assert.Equal(["Division", "Date unknown", "New division"], EventLabels(await ReloadTimeline(window)));
         }, "Vanda", "Vanda");
+
+    private static async Task<ItemsControl> ReloadTimeline(MainWindow window)
+    {
+        var reload = VisibleButton(window, "Reload History");
+        reload.BringIntoView();
+        window.UpdateLayout();
+        Click(window, reload);
+        var timeline = await LoadedTimeline(window);
+        Assert.Empty(window.OwnedWindows);
+        Assert.False(reload.IsEffectivelyVisible);
+        Assert.True(VisibleButton(window, "Add event").IsFocused);
+        return timeline;
+    }
 
     [Theory]
     [InlineData(720, 600, false)]

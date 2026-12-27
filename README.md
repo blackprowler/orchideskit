@@ -4,7 +4,11 @@ A desktop app for tracking a personal orchid collection on Windows 11 and Linux.
 
 Search by name in **My orchids** or **Archive**. Select a row to see that plant’s ID, details, notes and history. Events appear below Notes or beside the profile when there’s room.
 
-Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **History** to correct an event or add children to a saved division.
+Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **Edit** beside an event to correct it.
+
+To record a division, save a **Division** event on the mother’s timeline. Choose **Add child** on that event and keep or change the suggested name. You can add several names before saving or return to the same division later. Each child gets its own ID and starts without a purchase price. Follow the dated **Mother** and **Child** links to move between profiles, including archived orchids.
+
+If a save succeeds but the timeline cannot refresh, check access to the collection folder and choose **Reload History**. This reloads the saved events without submitting the change again.
 
 Drag the divider to resize the orchid list, or Tab to **Resize orchid list** and use Left and Right. Home and End take it to its limits. The window remembers its size, position, maximized state and preferred split when you close it.
 

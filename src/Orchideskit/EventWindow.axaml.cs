@@ -11,7 +11,8 @@ public partial class EventWindow : Window
     public required OrchidStore Store { get; init; }
     public HistoryEntry? Original { get; init; }
     public bool HasChildren { get; init; }
-    public bool AllowChildEntry { get; init; } = true;
+    public bool AddingChildren { get; init; }
+    public IReadOnlyList<Orchid> SavedChildren { get; private set; } = [];
 
     public EventWindow() => InitializeComponent();
 
@@ -20,29 +21,33 @@ public partial class EventWindow : Window
         Kind.ItemsSource = HistoryEntry.Kinds;
         if (Original is not null)
         {
-            Title = "Edit event";
+            Title = AddingChildren ? "Add child" : "Edit event";
             Kind.SelectedItem = Original.Kind;
             DateInput.Text = Original.Date;
             FertilizerInput.Text = Original.Fertilizer;
             NoteInput.Text = Original.Note;
         }
-        Kind.IsEnabled = !HasChildren;
-        if (!AllowChildEntry)
+        Kind.IsEnabled = !HasChildren && !AddingChildren;
+        if (!AddingChildren)
         {
-            string guidance;
+            var guidance = Original?.Kind == "Division" ? "" : "Save the division first. ";
             if (HasChildren)
                 guidance = "You can’t change the type while children are linked. ";
-            else if (Original?.Kind == "Division")
-                guidance = "";
-            else
-                guidance = "Save the division first. ";
-            DivisionHint.Text = guidance + "To add children, open History and edit this division.";
+            DivisionHint.Text = guidance + "In History, choose Add child on the saved division.";
         }
     }
 
-    private void FocusField(object? sender, RoutedEventArgs e)
+    private void StartEditing(object? sender, RoutedEventArgs e)
     {
-        if (HasChildren)
+        if (AddingChildren)
+            AddChild(sender, e);
+        else
+            FocusField();
+    }
+
+    private void FocusField()
+    {
+        if (HasChildren || AddingChildren)
             DateInput.Focus();
         else
             Kind.Focus(NavigationMethod.Tab);
@@ -51,8 +56,8 @@ public partial class EventWindow : Window
     private void KindChanged(object? sender, SelectionChangedEventArgs e)
     {
         FertilizerFields.IsVisible = Kind.SelectedItem is "Fertilizing";
-        DivisionFields.IsVisible = Kind.SelectedItem is "Division" && AllowChildEntry;
-        DivisionHint.IsVisible = Kind.SelectedItem is "Division" && !AllowChildEntry;
+        DivisionFields.IsVisible = Kind.SelectedItem is "Division" && AddingChildren;
+        DivisionHint.IsVisible = Kind.SelectedItem is "Division" && !AddingChildren;
     }
 
     private void AddChild(object? sender, RoutedEventArgs e)
@@ -90,7 +95,7 @@ public partial class EventWindow : Window
         long? id = null;
         try
         {
-            id = await Task.Run(() => Store.SaveEvent(plant.Id, draft, names));
+            (id, SavedChildren) = await Task.Run(() => Store.SaveEventWithChildren(plant.Id, draft, names));
             if (id is null)
                 Message.Text = $"This event or orchid #{plant.Id} is no longer available. Cancel and reopen your collection.";
         }
@@ -102,7 +107,7 @@ public partial class EventWindow : Window
         if (id is not null)
             Close(draft with { EventId = id });
         else
-            FocusField(sender, e);
+            FocusField();
     }
 
     private bool TryBuildDraft(out HistoryEntry draft, out string[] names)

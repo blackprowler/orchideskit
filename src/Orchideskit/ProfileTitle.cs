@@ -35,8 +35,11 @@ internal sealed class ProfileTitle : Panel
         var name = NameLabel.DesiredSize;
         var pair = Identity.DesiredSize;
         NameLabel.Arrange(new Rect(name));
+        // A space at the wrap point counts toward DesiredSize but leaves no visible ink.
+        var text = NameLabel.TextLayout;
+        var visibleWidth = Math.Ceiling(text.Width) + NameLabel.Margin.Left + NameLabel.Margin.Right;
         var position = name.Width + Gap + pair.Width <= finalSize.Width
-            ? new Point(name.Width + Gap, Math.Max(0, (NameLabel.TextLayout.TextLines[0].Height - pair.Height) / 2))
+            ? new Point(visibleWidth + Gap, Math.Max(0, (text.TextLines[0].Height - pair.Height) / 2))
             : new Point(0, name.Height + RowGap);
         Identity.Arrange(new Rect(position, pair));
         return finalSize;
