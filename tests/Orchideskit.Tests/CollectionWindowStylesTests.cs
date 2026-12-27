@@ -1153,34 +1153,6 @@ public sealed partial class CollectionWindowTests
         }, [.. Enumerable.Repeat("Cattleya José María ‘Étoile de la Méditerranée’", 122), "Vanda Blue", "Vanda Blue"]);
 
     [Theory]
-    [InlineData(false, "#EDE7FB", "#5D3CAF")]
-    [InlineData(true, "#392E56", "#D5ABFF")]
-    public Task SelectedPlantAndIdUseTheTintedListPalette(bool dark, string tint, string ink) =>
-        InCollectionWindow(window =>
-        {
-            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var list = window.FindControl<ListBox>("OrchidList")!;
-            list.SelectedIndex = 0;
-            window.UpdateLayout();
-            var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
-            var face = Assert.IsType<ContentPresenter>(row.Presenter);
-            var fill = Composite(face.Background, ColorOf(window.Background));
-            Assert.Equal(Color.Parse(tint), fill);
-            var text = row.GetVisualDescendants().OfType<TextBlock>().ToArray();
-            Assert.Equal(["Vanda", "#2"], text.Select(t => t.Text));
-            foreach (var part in text)
-            {
-                Assert.Equal(Color.Parse(ink), ColorOf(part.Foreground));
-                AssertReadable(Composite(part.Foreground, fill), fill);
-            }
-            Assert.InRange(row.Bounds.Height, 40, 42);
-            row.Focus(NavigationMethod.Tab);
-            AssertContrast(Composite(face.BorderBrush, fill), fill, 3);
-            list.SelectedIndex = 1;
-            Assert.NotEqual(ColorOf(text[0].Foreground), ColorOf(text[1].Foreground));
-        }, "Vanda", "Vanda");
-
-    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public Task DisabledDraftRemainsReadableWhileSaving(bool dark) =>

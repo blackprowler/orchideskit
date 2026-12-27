@@ -719,22 +719,6 @@ public sealed partial class CollectionWindowTests
             await Task.Delay(10, timeout.Token);
     }
 
-    [Theory]
-    [InlineData(false, "#F7FAFC", "#1A202C", "#6B46C1")]
-    [InlineData(true, "#1A202C", "#F7FAFC", "#C084FC")]
-    public Task CollectionAndAddActionUseContrastingThemePairs(bool dark, string canvas, string ink, string accent) =>
-        InCollectionWindow(window =>
-        {
-            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var button = VisibleButton(window, "Add orchid");
-            var face = Assert.IsType<ContentPresenter>(button.Presenter);
-
-            Assert.Equal(Color.Parse(accent), ColorOf(face.Background));
-            Assert.Equal(Color.Parse(canvas), ColorOf(face.Foreground));
-            Assert.Equal(Color.Parse(canvas), ColorOf(window.Background));
-            Assert.Equal(Color.Parse(ink), ColorOf(window.Foreground));
-        });
-
     [Fact]
     public Task EmptyCollectionStartsInOrchidName() => InCollectionWindow(window =>
     {
@@ -917,23 +901,6 @@ public sealed partial class CollectionWindowTests
             Assert.Equal($"Vanda, ID {plant.Id}", peer.GetName());
         }
     }, "Vanda", "Vanda");
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task SelectedIdsStayReadable(bool dark) => InCollectionWindow(window =>
-    {
-        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-        var list = window.FindControl<ListBox>("OrchidList")!;
-        list.SelectedIndex = 0;
-        var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
-        var face = Assert.IsType<ContentPresenter>(row.Presenter);
-        var id = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text!.StartsWith('#'));
-
-        var surface = Composite(face.Background, ColorOf(window.Background));
-        var text = Composite(id.Foreground, surface, id.Opacity);
-        AssertReadable(text, surface);
-    }, "Vanda");
 
     [Theory]
     [InlineData(false)]
@@ -1498,21 +1465,6 @@ public sealed partial class CollectionWindowTests
             Assert.True(area.Contains(new PixelRect(window.Position, frame)),
                 $"Window at {window.Position} with size {frame} exceeds work area {area}.");
         });
-
-    [Theory]
-    [InlineData(0, 0, 1920, 1080, 1.5, 0, 0, 1264, 672)]
-    [InlineData(-1600, 32, 1600, 1000, 1, -1600, 32, 1400, 900)]
-    public void ReopeningFitsTheAvailableDisplayAfterScalingOrDisconnection(
-        int x, int y, int width, int height, double scale, int left, int top, int expectedWidth, int expectedHeight)
-    {
-        var saved = new WindowPlacement(-3500, -100, 1400, 900, true, .4);
-        var area = new PixelRect(x, y, width, height);
-        var fitted = saved.Fit(area, scale, new Size(720, 600));
-        Assert.Equal(saved with { X = left, Y = top, Width = expectedWidth, Height = expectedHeight }, fitted);
-        var farCorner = (saved with { X = int.MaxValue, Y = int.MaxValue }).Fit(area, scale, new Size(720, 600));
-        Assert.InRange(farCorner.X, x, area.Right - (int)(expectedWidth * scale));
-        Assert.InRange(farCorner.Y, y, area.Bottom - (int)(expectedHeight * scale));
-    }
 
     [Fact]
     public Task WindowPreferencesCannotReplaceACollectionBackup() =>

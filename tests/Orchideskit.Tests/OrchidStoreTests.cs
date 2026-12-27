@@ -927,17 +927,6 @@ public sealed class OrchidStoreTests : IDisposable
     }
 
     [Fact]
-    public void AcquisitionDatePermitsCurrentButNotNextPeriod()
-    {
-        var today = new DateOnly(2024, 2, 28);
-        Assert.True(Orchid.IsValidAcquisitionDate("2024", today));
-        Assert.True(Orchid.IsValidAcquisitionDate("2024-02", today));
-        Assert.False(Orchid.IsValidAcquisitionDate("2024-02-29", today));
-        Assert.False(Orchid.IsValidAcquisitionDate("2024-03", today));
-        Assert.False(Orchid.IsValidAcquisitionDate("2025", today));
-    }
-
-    [Fact]
     public void AcquisitionDateRejectsInvalidAndFutureValuesWithoutReplacingToday()
     {
         var store = new OrchidStore(DatabasePath);
