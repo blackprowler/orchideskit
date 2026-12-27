@@ -21,5 +21,7 @@ export ORCHIDESKIT_DATA_DIR="$ArtifactsPath/data"
 
 if (( $# == 0 )); then
     set -- ./.dotnet/dotnet test
+elif [[ $1 == verify ]]; then
+    set -- bash scripts/verify.sh "${@:2}"
 fi
 "$@"

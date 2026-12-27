@@ -18,9 +18,24 @@ Drag the divider to resize the orchid list, or Tab to **Resize orchid list** and
 
 ## Project plan
 
-To resume work, follow the [active milestone on the roadmap](docs/milestones/README.md#active-milestone) to its handoff. Each milestone has its own plan, backlog, decisions and session history. Completed plans document the workflows to preserve.
+Each milestone has its own plan, backlog, decisions and session history. The [active milestone on the roadmap](docs/milestones/README.md#active-milestone) links to the current handoff.
 
 The [desktop design guide](docs/design/README.md#desktop-direction) records the chosen workspace, the three visual references and the shared design rules.
+
+### Start a story
+
+Tell the agent **“Continue”** to resume milestone work. It finds the story and decisions, runs the checks for each phase and updates the handoff. It pauses for [required approvals](AGENTS.md#required-tdd-loop). Full verification runs automatically after implementation. Say **“Verify”** for a separate check.
+
+To inspect the same material manually, run these examples from the repository root. On Windows use `python`.
+
+```sh
+python3 scripts/brief.py
+python3 scripts/brief.py M1.5-12 checks D33 D35 D41 D95
+```
+
+The first command follows the roadmap. The second prints the story with its state and prerequisites, the shared acceptance checks and the requested decisions. Read a prerequisite by its own ID when needed. The text comes directly from the plan, so there is no second backlog to maintain. For a different milestone, history or linked evidence, follow the source headings.
+
+The coordinator records the phase, approved scope or pending decision, changed paths, last verified result and next step before a review pause. A fresh chat can resume from that handoff.
 
 ## Develop
 
@@ -55,22 +70,34 @@ From PowerShell with a standard Git for Windows installation, run `& "$env:Progr
 
 Each invocation creates its own `artifacts/run.*` directory. [The script](scripts/scratch.sh) directs .NET build outputs, test results and a fresh `ORCHIDESKIT_DATA_DIR` there. It removes that directory when the command exits, including on failure, and returns the command's status. The SDK, package cache, security tools and other runs stay in place. Direct `./.dotnet/dotnet test` still uses the normal incremental build directories.
 
-Run dependent steps together so the build and reports remain available until the last check finishes. For example, on Linux after installing the [security tools](#local-security-checks), run [the repository checks](AGENTS.md#verify-from-the-repository-root) in one directory.
+Keep processes in the foreground. Explicit output paths override the defaults, so point temporary files at `"$ArtifactsPath"` inside the command. Save any requested reports or releases elsewhere before exit. After a crash, inspect the specific run before removing it. Never sweep all of `artifacts/`.
+
+### Full verification
+
+On Linux with the [security tools](#local-security-checks) installed, run the complete local checks from the repository root in one disposable directory.
+
+```bash
+bash scripts/scratch.sh verify
+```
+
+This stops at the first failing step and returns its status. The short report includes test totals and line coverage using the same discovery, skip and coverage checks as CI. For full diagnostics rerun `bash scripts/scratch.sh verify --verbose`. A focused test is useful for iteration only. Zero matches, a failed build or a setup error never demonstrate Red.
+
+For the manual checks in Git Bash on Windows, use the following sequence. On Linux replace `python` with `python3`. The [Linux command](scripts/verify.sh) also collects coverage and validates the reports.
 
 ```bash
 bash scripts/scratch.sh bash -ec '
   ./.dotnet/dotnet restore --locked-mode
   git diff --check
-  python3 -B -m unittest discover -s scripts
-  python3 scripts/code_health.py
+  python -B -m unittest discover -s scripts
+  python scripts/code_health.py
   ./.dotnet/dotnet format --verify-no-changes --no-restore
-  ./.dotnet/dotnet build -warnaserror
-  ./.dotnet/dotnet test
-  python3 scripts/security.py
+  ./.dotnet/dotnet build -warnaserror --no-restore
+  ./.dotnet/dotnet test --no-build
+  python scripts/security.py
 '
 ```
 
-Keep processes in the foreground. Explicit output paths override the defaults, so point temporary files at `"$ArtifactsPath"` inside the command. Save any requested reports or releases elsewhere before exit. After a crash, inspect the specific run before removing it. Never sweep all of `artifacts/`.
+Before milestone or release sign-off also build with `-c Release`. Run [security checks](#local-security-checks) with `--base <commit>` before pushing committed changes and `--full` before a release or changes to scanners or policy. Keep the staged Gitleaks hook enabled. Run the applicable [native checks](.agents/skills/desktop-smoke-test/SKILL.md) separately.
 
 ## Back up and recover
 
@@ -147,9 +174,23 @@ To enforce this on `main`, a repository administrator must require pull requests
 
 Start Codex, Google Antigravity or Pi at the repository root. See [AGENTS.md](AGENTS.md) for project rules and [.agents/skills](.agents/skills) for shared workflows. Pi discovers project skills in trusted workspaces; run `/reload` after edits.
 
+### Milestone maintenance
+
+Keep one plan per milestone under [docs/milestones](docs/milestones/). Include scope, backlog with stable story IDs and dependencies, observable acceptance checks, Done criteria, completion review, decision log, session log and handoff. Link earlier decisions by ID. Preserve deferred IDs and completed history.
+
+At integration the coordinator updates story state, verified outcomes, decisions and the session log. Keep evidence under a separate heading with the story ID. Record spec names, observed Red and Green, exact final build, passed/failed/skipped counts, coverage when measured, native checks and outstanding gaps. Link to it once. Keep `## Handoff` last and reserve it for the next action, relevant IDs, approval state and blockers. Keep it independent of the number of completed stories.
+
+Once all in-scope stories meet the Done criteria and verification checks, review entire workflows and record the results before moving the roadmap’s single active link.
+
+### Review safeguards
+
+When review or native testing reveals a recurring defect, prefer a deterministic rule in `.editorconfig`, `SonarLint.xml`, `.semgrep/csharp.yml`, `ArchitectureTests.cs` or `scripts/code_health.py`. Capture behavioral contracts in a readable spec under `Specs/`. Update a [shared skill](.agents/skills/) only for judgment that cannot be automated. Keep one `.agents/skills/<name>/SKILL.md` per skill with a matching YAML name and task-specific description.
+
+Leave legacy tests in place until the affected module changes. To retire or consolidate brittle visual-tree, color or temporary-dialog tests, cover every still-valid requirement with a readable spec, `ThemeContrastSpecs` or a deterministic guardrail, or retire the UI itself. List each `Retired test → Replaced by` in the PR’s **Review of safeguards** and lower legacy ceilings in `scripts/code_health.py` as files shrink. Preserve approved specs and confirm requirement conflicts first.
+
 ### Orca on Linux and Windows
 
-Start a fresh Linux coordinator session for each story and ask it to continue by story ID. The [handoff](docs/milestones/README.md#active-milestone) carries the work between sessions.
+The Linux coordinator [resumes work automatically](#start-a-story) when asked to continue. A fresh session at a story boundary keeps the conversation short. Story IDs are optional.
 
 **Look for 🎯 Coordinator** in the sidebar. For an authorized Tier 2/3 story it automatically dispatches a separate [📋 Specs worker](.agents/skills/orca-delegation/SKILL.md#choose-the-workspace) before the baseline. This worker handles design, test writing, builds and reruns. The coordinator shows you the specs and expected failures for approval before dispatching 🔨 Implementation.
 
