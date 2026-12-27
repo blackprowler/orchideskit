@@ -6,6 +6,11 @@ import unittest
 
 
 SCRIPT = Path(__file__).with_name('scratch.sh').resolve()
+BASH = 'bash'
+if os.name == 'nt':
+    # Windows can find WSL's bash.exe in System32 before Git Bash on PATH.
+    git_shell = subprocess.check_output(['git', 'var', 'GIT_SHELL_PATH'], text=True).strip()
+    BASH = Path(git_shell).with_name('bash.exe').as_posix()
 
 
 class ScratchTests(unittest.TestCase):
@@ -22,7 +27,7 @@ class ScratchTests(unittest.TestCase):
             executable.chmod(0o755)
             runs = set()
             for _ in range(2):
-                output = subprocess.check_output(['bash', SCRIPT.as_posix()], cwd=root, text=True)
+                output = subprocess.check_output([BASH, SCRIPT.as_posix()], cwd=root, text=True)
                 path, *args = output.splitlines()
                 self.assertEqual(args, ['test'])
                 self.assertEqual(Path(path).parent, root / 'artifacts')
@@ -49,7 +54,7 @@ class ScratchTests(unittest.TestCase):
                     exit "$1"
                 """
                 result = subprocess.run(
-                    ['bash', SCRIPT.as_posix(), 'bash', '-c', command, 'test', str(status)],
+                    [BASH, SCRIPT.as_posix(), BASH, '-c', command, 'test', str(status)],
                     cwd=root, env=env, text=True, stdout=subprocess.PIPE)
                 self.assertEqual(result.returncode, status)
                 paths = [Path(p) for p in result.stdout.splitlines()]
