@@ -13,15 +13,19 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 ## Delegation
 
-- In an Orca session on Linux, act as coordinator. Automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) for Windows-native checks (Codex CLI on Windows 11) and requested independent code reviews (Pi on Linux). Run Linux checks locally. Respect explicit user choices of host, agent and scope.
+- **Dispatched workers** follow only their brief, report evidence and stop. Never delegate further or edit milestone handoffs. The routing below applies to coordinators. Respect explicit user choices of host, agent and scope.
+- **Linux sandbox** — Launch every coding agent through `ctx orchinest <agent>`, including coordinators and Orca workers. Use `ctx orchinest codex` or `ctx orchinest pi`. If the launch shell lacks `ctx`, report the blocker. Never fall back to a bare agent or an unwrapped Orca launch.
+- **In Orca on Linux**, automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md). Start a fresh local Codex worker for each applicable phase — Tier 2/3 spec drafting and Red, substantial implementation, full Linux verification, and native Linux desktop smoke testing. Keep small targeted edits and focused checks with the coordinator.
+- **Name Orca sessions automatically.** At the start of each assignment, label your confirmed coordinator terminal `🎯 Coordinator — <story ID or topic>`. Give each worker terminal and task a matching [role and scope](.agents/skills/orca-delegation/SKILL.md#name-the-sessions). Keep workspace names and user-chosen titles intact.
+- The coordinator owns decisions, human approval gates, integration, milestone updates and acceptance. Inspect Red and **wait for human spec approval before dispatching implementation** for Tier 2/3. Allow one writer per checkout. Verify the integrated diff with edits paused.
+- Delegate Windows-native checks to Codex CLI on Windows 11 and requested independent reviews to Pi on Linux.
 - Our [trusted Windows VM](README.md#orca-on-linux-and-windows) uses Codex CLI in YOLO mode. Verify the actual launch and report any mismatch. Leave host permissions unchanged. Full access never expands the worker's brief.
-- The coordinator owns implementation integration, milestone updates and acceptance. A dispatched worker follows its brief, reports evidence, never delegates further, and does not edit milestone handoffs on parallel branches.
-- Use local subagents when broad searches, independent investigations or lengthy logs would crowd the main context window. Handle other small, targeted tasks directly.
-- Give each subagent a focused question and ask for concise findings with file paths and line numbers where useful. Verify key findings and review any edits without repeating the investigation.
+- Use built-in subagents for broad searches, independent investigations and lengthy log analysis. Give each a focused question. Ask all workers for concise findings, file and line references, check results and blockers. Verify key findings and edits without replaying whole investigations or logs.
 
 ## Milestone work
 
 - **Start at the [roadmap’s active milestone](docs/milestones/README.md#active-milestone).** Follow its link to the latest handoff. The roadmap alone identifies the active milestone. If it is missing or ambiguous, ask rather than guessing from file order.
+- Prefer a fresh coordinator session per story. Read the handoff, assigned story and acceptance checks, dependencies and referenced decisions by heading or ID. Consult historical logs only for specific gaps. Leave enough in the handoff to resume without the previous conversation.
 - **Plan each milestone in its own document** under `docs/milestones/`. Include scope, backlog, story IDs and dependencies, observable acceptance checks, Done criteria, completion review, decision log, session log and handoff. Link to earlier decisions by ID instead of copying them.
 - **Stay within the agreed scope.** Planning or approving a plan never authorizes implementation. Without a story ID, resume `In progress` or take the first `Ready` story. If neither exists, follow the handoff for planning only. Before coding, read the chosen story, its dependencies, relevant decisions and latest handoff. Clarify unresolved product choices with the user.
 - **Keep plans current without merge conflicts.** The coordinator updates story state, checked outcomes, decisions and `#handoff` at integration time rather than editing tail logs concurrently across parallel feature branches. Preserve deferred story IDs and completed history.
@@ -86,4 +90,4 @@ Codex, Google Antigravity and Pi use `.agents/skills/<name>/SKILL.md`. Keep a si
 - [orchideskit-ui](.agents/skills/orchideskit-ui/SKILL.md) — Avalonia desktop UI design, accessibility, keyboard/focus behavior, copy and branding.
 - [desktop-smoke-test](.agents/skills/desktop-smoke-test/SKILL.md) — Native startup, persistence and UI checks in an isolated collection.
 - [sqlite-schema-change](.agents/skills/sqlite-schema-change/SKILL.md) — Data-preserving SQLite migrations.
-- [orca-delegation](.agents/skills/orca-delegation/SKILL.md) — Windows-native verification via Codex CLI on Windows 11 and independent Linux code reviews via Pi.
+- [orca-delegation](.agents/skills/orca-delegation/SKILL.md) — Linux Codex workers for specs, implementation and verification, Windows-native checks and requested Pi reviews.

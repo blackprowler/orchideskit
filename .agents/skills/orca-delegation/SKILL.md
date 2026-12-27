@@ -1,27 +1,74 @@
 ---
 name: orca-delegation
-description: Use Orca on Linux to delegate read-only host checks and native verification to Codex CLI on Windows 11, or requested independent code reviews to Pi on Linux.
+description: Use as the Linux Orca coordinator to label sessions by role and delegate specs, implementation, verification and smoke checks to local Codex workers, Windows checks to Codex CLI on Windows 11 and requested independent reviews to Pi on Linux.
 ---
 
 # Delegate from Linux
 
 If Orca supplied Task and Dispatch IDs, follow the dispatch preamble, report through Orca and stop. Never start another worker.
 
-## Choose the scope
+## Split the work
 
-- For Windows host checks, Windows builds, runtime tests, desktop smoke tests or Windows publishing checks, dispatch Codex to the paired Windows 11 VM. For a two-platform request, run the Linux portion locally.
-- For an independent code review, dispatch Pi on Linux with read-only scope. Include the review question and exact diff or commit range.
-- Keep routine investigation and implementation local. A Windows mention in documentation alone needs no worker.
+Follow [AGENTS.md](../../../AGENTS.md#delegation) and the user's scope. Keep small edits and focused checks with the coordinator. Use built-in subagents for broad research or log analysis. For each applicable phase below, start a **fresh** supervised worker. Keep follow-ups for the same assignment with its worker.
+
+| Title prefix | Worker | Boundary |
+| --- | --- | --- |
+| 📋 Specs | Linux Codex | For Tier 2/3, after a green baseline and any required design proposal, edit specs only. Run them, report the expected failures and stop. |
+| 🔨 Implementation | Linux Codex | For substantial changes, include approved scope, frozen specs and Red evidence. Make the assigned changes and run focused checks through Green. |
+| 🧪 Linux verification | Linux Codex | Run the [full checks](../../../AGENTS.md#verify-from-the-repository-root) on the stable integrated diff or the requested host check. Report results without fixing code. |
+| 🖥️ Linux smoke | Linux Codex | Follow [desktop-smoke-test](../desktop-smoke-test/SKILL.md). Report observations and any checks requiring a person. |
+| 🪟 Windows verification | Windows 11 Codex CLI | Use the paired VM for host, build, publish and native checks. A Windows mention alone needs no worker. |
+| 🔍 Independent review | Linux Pi | Only when requested. Provide the review question and exact stable diff or commit range. Read only. |
+
+The coordinator inspects Red, shows the specs and waits for human approval before starting Tier 2/3 implementation. Never queue implementation on task completion alone. Preserve Tier 3 human line-by-line inspection and two-platform verification.
 
 ## Check placement
 
-1. Load Orca's installed `orchestration` skill and its `references/placement-and-remote.md` for remote work. Follow its CLI selection, placement and recovery instructions. On Linux outside Orca use `orca-ide`. Bare `orca` can start the screen reader.
-2. Verify the coordinator with `worktree current --environment local` and `orchestration run-current`. A null Run ID is fine before the first dispatch. If the workspace or sender is missing, see [Orca setup](../../../README.md#orca-on-linux-and-windows). Never borrow another terminal's handle.
-3. Check `agent installed` on the execution host. For Windows, find the paired server with `host list --json`. Match `projectId` in `project setups --environment local --json` and `project setups --environment <server-id> --json`. Require a ready Git checkout with `hostId: local` on the VM. Each host has its own `repoId`. Report missing prerequisites or ask about ambiguous targets. Never silently substitute a host or agent.
+1. Read the compact guide once with `orca-ide skills get orchestration`. For remote work also load `--reference references/placement-and-remote.md`. Follow its CLI selection, placement and recovery instructions. On Linux outside Orca use `orca-ide`. Bare `orca` can start the screen reader.
+2. Verify the coordinator with `worktree current --environment local` and `orchestration run-current --environment local`. A null Run ID is fine before the first dispatch. For a different goal than the bound Run, use `orchestration run-create --environment local --objective "<goal>"`. If the workspace or sender is missing, see [Orca setup](../../../README.md#orca-on-linux-and-windows). Never borrow another terminal's handle.
+3. Linux agents must start through `ctx orchinest <agent>` in an Orca host terminal. Check the launcher in that shell. Orca's installed agent list and an inherited `CTX` value alone cannot verify the launch. Report missing prerequisites or ask about ambiguous targets. Never silently substitute a host or agent.
+4. For Windows only, find the paired server with `host list --json` and check its installed agents. Match `projectId` in `project setups --environment local --json` and `project setups --environment <server-id> --json`. Require a ready Git checkout with `hostId: local` on the VM. Each host has its own `repoId`.
+
+## Name the sessions
+
+Put the role first so it stays visible in a narrow sidebar. Append ` — ` and the story ID or a short topic. Apply the label when taking on a new goal. Preserve an explicit user title.
+
+- Use your own `ORCA_TERMINAL_HANDLE` or the current Run's `result.run.coordinator_handle` from `orchestration run-current --environment local --full --json`. Confirm the checkout and handle in `terminal list --environment local --worktree current --json`. Never infer ownership from a name or the selected row.
+- For a single-pane tab, set `coordinator` to that handle and run `orca-ide terminal rename --environment local --terminal "$coordinator" --title "🎯 Coordinator — $scope"` with the assigned scope. For a split tab use `terminal set-pane-title` on just your pane. Verify the result. If the target is ambiguous or has no terminal, leave it unchanged and identify the role in the report.
+- Use the same worker label for the terminal and the Orca task. Use Run and Dispatch IDs to track results even when names repeat. Leave worktree names, branches and host labels unchanged.
 
 ## Choose the workspace
 
-Use `orchestration worker-start` with a focused spec. Add `--keep-open` when the user wants to inspect the worker after completion. For Windows use `--on <server-id> --agent codex` and choose the workspace by task.
+Use `orchestration worker-start` with a focused spec. Add `--keep-open` when the user wants to inspect the worker after completion.
+
+**Linux**
+
+Use Orca's [custom command workflow](../../../README.md#orca-on-linux-and-windows) (`orca-ide skills get orchestration --reference references/low-level-topology.md`). Create a **new terminal for each assignment**. Use `ctx orchinest codex` for Linux work or substitute `ctx orchinest pi` for requested independent review. Local `--agent` launches can bypass the wrapper.
+
+```sh
+orca-ide terminal create --environment local --worktree current --title '🧪 Linux verification — Host check' \
+  --command 'ctx orchinest codex' --json
+```
+
+Set `worker` to this receipt's `result.terminal.handle`. Wait for the agent to be ready and confirm the intended agent in that pane before dispatch. If the wrapper fails or the pane is still a shell, stop and report it. Never send a brief to a shell prompt.
+
+```sh
+orca-ide terminal wait --environment local --terminal "$worker" --for tui-idle --timeout-ms 60000 --json
+```
+
+Attach with `--terminal` and a focused `--spec` or `--spec-file`. The new terminal already selects the workspace and agent. For a read-only check, use
+
+```sh
+orca-ide orchestration worker-start --environment local --terminal "$worker" --task-title '🧪 Linux verification — Host check' \
+  --spec 'Read-only host check. Report CTX, OS, checkout root, full Git HEAD, agent, Task ID and Dispatch ID. No edits, setup, builds, tests, app launch or delegation.
+Placement: this machine (local), checking Linux delegation.'
+```
+
+- Keep sequential work in `current` to share uncommitted changes. Allow one writer per checkout, including the coordinator. Pause edits during verification and review. Serialize builds and desktop checks that share outputs or a display.
+- For concurrent writers, use separate Orca worktrees with an explicit base containing all prerequisites. Create each workspace without launching an agent, then pass its selector to `terminal create`. If a worker needs uncommitted specs, work sequentially in `current`. Integrate and inspect changes before final verification.
+- Attached terminals can stay open after completion. Unless the user wants it kept open, close only the terminal you created for this assignment after confirming completion and idle state.
+
+For Windows use `--on <server-id> --agent codex --task-title "🪟 Windows verification — $scope"` without the Linux wrapper. Include the exact label in the brief and ask the Windows worker to name its own terminal locally using the same single-pane or split-pane rule. Address remote workers by Dispatch ID. Choose the workspace by task.
 
 **Read-only Windows host check**
 
@@ -33,13 +80,10 @@ Use `orchestration worker-start` with a focused spec. Add `--keep-open` when the
 - Record the target commit and inspect `git status --short --untracked-files=all`. A separate checkout cannot see local edits. If the revision or relevant changes are unavailable on Windows, report the gap before testing. Do not commit or push to arrange a test.
 - Use `--worktree new-child --repo id:<remote-repo-id> --base-branch <shared-ref> --setup skip` to skip automatic Orca workspace scripts. Have the worker verify OS, HEAD and working tree before any setup. Stop on a mismatch. In the fresh checkout run `./setup.ps1` and use `./.dotnet/dotnet`.
 
-**Independent review on Linux**
-
-Use `--environment local --agent pi --worktree current` and keep the diff stable.
-
 ## Brief and verify
 
-Include the relevant AGENTS.md rules in the brief, especially if the worker lacks these instructions. Specify allowed actions, expected results and any relevant skills. Keep source and milestone files unchanged. Use a fresh absolute temporary `ORCHIDESKIT_DATA_DIR` for every UI run.
+Give each worker the goal, revision and pending changes, allowed files and actions, relevant skills, acceptance checks and stop condition. Link the specific story and decision IDs. Include relevant AGENTS.md rules if unavailable to the worker. Only spec and implementation workers may edit assigned files. Reserve milestone updates for the coordinator. Use a fresh absolute temporary `ORCHIDESKIT_DATA_DIR` for each UI test.
 
 - Check the Windows launch receipt for `agent: codex` and `mode: terminal`. A structured chat can also run Codex. Verify permissions separately. If the brief omits the permission preset, look for `permissions: YOLO mode` in `orchestration worker-read --dispatch <dispatch-id> --source terminal` while the worker is open. Report unknowns or mismatches. Do not change host settings or substitute a standalone session.
-- Collect the `worker_done` report matching the Dispatch ID. Check the actual host, agent, revision, commands, results, skips and blockers against the brief. Report each platform separately. A launch receipt proves dispatch only. A host check leaves application behavior unverified.
+- Match `worker_done` to the Dispatch ID. Request a short report with host, agent, revision, changed files, commands, totals (including failures and skips), coverage when measured, key failure lines and blockers. Keep verbose logs with the worker. Request specific excerpts only to resolve gaps.
+- Inspect edits and actual results before accepting a phase. A successful dispatch can report failing tests. Report each platform separately. A host check leaves application behavior unverified.
