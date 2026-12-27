@@ -147,36 +147,34 @@ Start Codex, Google Antigravity or Pi at the repository root. See [AGENTS.md](AG
 
 ### Orca on Linux and Windows
 
-Start a fresh Linux coordinator session for each story and ask it to continue by story ID. The [handoff](docs/milestones/README.md#active-milestone) carries the work between sessions. The coordinator reads the relevant sections, handles small tasks directly and uses built-in subagents for broad investigations.
+Start a fresh Linux coordinator session for each story and ask it to continue by story ID. The [handoff](docs/milestones/README.md#active-milestone) carries the work between sessions.
 
-**Look for 🎯 Coordinator** in the sidebar. Give that session your instructions and approvals. For example, `🎯 Coordinator — M1.5-11` can dispatch `📋 Specs — M1.5-11` and later `🔨 Implementation — M1.5-11`. The [role labels](.agents/skills/orca-delegation/SKILL.md#name-the-sessions) identify sessions across workspaces. Host badges such as `Local Linux` identify where work runs. If a title is missing, match the Run's `coordinator_handle` from `orca-ide orchestration run-current --environment local --full --json` in the coordinator's shell to `orca-ide terminal list --environment local --worktree current --json`.
+**Look for 🎯 Coordinator** in the sidebar. For an authorized Tier 2/3 story it automatically dispatches a separate [📋 Specs worker](.agents/skills/orca-delegation/SKILL.md#choose-the-workspace) before the baseline. This worker handles design, test writing, builds and reruns. The coordinator shows you the specs and expected failures for approval before dispatching 🔨 Implementation.
 
-The [delegation rules](AGENTS.md#delegation) call for a fresh local Codex worker for each applicable phase — Tier 2/3 specs and failing tests, substantial implementation, full Linux verification and desktop smoke testing. The coordinator pauses for your spec approval before Tier 2/3 implementation. Workers return concise evidence so long build logs stay in their own sessions. Sequential workers share the checkout, including uncommitted changes. Only one writes at a time.
+Each phase gets a fresh session, including full Linux verification and desktop smoke testing. Workers share the checkout sequentially, including uncommitted changes. They return concise results and keep verbose logs in their sessions.
 
 Requested independent reviews go to Pi on Linux. Windows verification runs through Codex on a [paired Windows 11 VM](https://orca.dev/docs/remote-servers) with its own checkout of the same Git project. Linux workers need only the local setup.
 
-**On Linux**, open an Orca host terminal at the repository root. Start every coding agent through `ctx orchinest <agent>` so it uses the project's sandbox. Check the launcher and checkout first.
+**On Linux**, check the checkout and installed agents from the repository root.
 
 ```sh
-command -v ctx
 orca-ide worktree current --environment local
+orca-ide agent installed --environment local --json
 ```
 
-If `ctx` is missing, stop and use a host terminal where the launcher is available. A shell already inside `CTX=orchinest` may lack the launcher. If Orca reports that no workspace contains this directory, register the existing checkout once with `orca-ide repo add --environment local --path "$PWD" --kind git`. Launch the coordinator from the same directory.
+If Orca reports that no workspace contains this directory, register the existing checkout once with `orca-ide repo add --environment local --path "$PWD" --kind git`. Launch the coordinator from the same directory.
 
 ```sh
-ctx orchinest codex
+orca-ide agent launch --environment local --agent codex --surface terminal --focus
 ```
 
-Have the coordinator run `orca-ide orchestration run-current --environment local` from its own shell. A null Run ID is normal before the first assignment. If it reports `no_active_sender_terminal`, check whether the sandbox and agent shell preserve `ORCA_TERMINAL_HANDLE`. Never copy another pane's handle or bypass the sandbox.
+Have the coordinator run `orca-ide orchestration run-current --environment local` in its own shell. A null Run ID is normal before the first assignment. If Orca reports `no_active_sender_terminal`, check that the shell preserves `ORCA_TERMINAL_HANDLE`. Never copy another pane's handle.
 
-For each assignment the coordinator creates a fresh Orca terminal with `ctx orchinest codex` or, for independent review, `ctx orchinest pi`. Once the agent is ready, Orca attaches the task to that terminal. This keeps the sandbox launch explicit and gives the worker its own context.
+**Check Linux delegation** with a read-only request.
 
-**Check Linux delegation** by asking the coordinator to run the [read-only host check](.agents/skills/orca-delegation/SKILL.md#choose-the-workspace).
+> Start a fresh local Codex worker in this checkout through Orca. Keep it open. Report the OS, checkout root, full Git HEAD, agent, Run ID and Dispatch ID. Do not edit files, build, run tests or launch the app.
 
-> Start a fresh local Codex worker in this checkout through Orca using `ctx orchinest codex`. Keep it open. Report CTX, OS, checkout root, full Git HEAD, agent, Run ID and Dispatch ID. Do not edit files, build, run tests or launch the app.
-
-Look for a separate Codex session named `🧪 Linux verification — Host check` in the same Linux workspace. Confirm the wrapped launch, `CTX=orchinest` and the same checkout and revision as the coordinator. A new assignment gets its own Dispatch ID.
+Confirm a separate agent session and Dispatch ID in the same workspace at the same revision. A terminal title alone does not establish that a worker started.
 
 **On Windows**, open the checkout in Orca and sign in to Codex. Under **Settings → Agents**, select **CLI** for Codex. Our trusted VM uses **Agent permissions → Yolo**. This disables Codex's sandbox and approval prompts. Use it only on an isolated machine you trust. The [permission preset](https://orca.dev/docs/settings) can affect other agents and leaves custom launch arguments intact. Start a fresh worker to verify any change.
 
