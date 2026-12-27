@@ -29,8 +29,13 @@ public partial class EventWindow : Window
         Kind.IsEnabled = !HasChildren;
         if (!AllowChildEntry)
         {
-            var guidance = HasChildren ? "You can’t change the type while children are linked. "
-                : Original?.Kind == "Division" ? "" : "Save the division first. ";
+            string guidance;
+            if (HasChildren)
+                guidance = "You can’t change the type while children are linked. ";
+            else if (Original?.Kind == "Division")
+                guidance = "";
+            else
+                guidance = "Save the division first. ";
             DivisionHint.Text = guidance + "To add children, open History and edit this division.";
         }
     }
@@ -77,41 +82,15 @@ public partial class EventWindow : Window
         if (!Entry.IsEnabled || DataContext is not Orchid plant)
             return;
 
-        if (Kind.SelectedItem is not string kind)
-        {
-            Message.Text = "Choose an event type.";
-            Kind.Focus(NavigationMethod.Tab);
+        if (!TryBuildDraft(out var draft, out var names))
             return;
-        }
-        var date = string.IsNullOrWhiteSpace(DateInput.Text) ? null : DateInput.Text.Trim();
-        if (!Orchid.IsValidEventDate(date, DateOnly.FromDateTime(DateTime.Today)))
-        {
-            Message.Text = "Enter a valid date no later than today or leave it blank.";
-            DateInput.Focus();
-            return;
-        }
-        var names = new List<string>();
-        if (kind == "Division")
-        {
-            foreach (var field in ChildNames.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<TextBox>()))
-            {
-                if (string.IsNullOrWhiteSpace(field.Text))
-                {
-                    Message.Text = "Enter a child name or remove the empty field.";
-                    field.Focus();
-                    return;
-                }
-                names.Add(field.Text);
-            }
-        }
-        var draft = new HistoryEntry(Original?.EventId, kind, date, NoteInput.Text ?? "",
-            kind == "Fertilizing" ? FertilizerInput.Text?.Trim() ?? "" : "");
+
         Entry.IsEnabled = false;
         Message.Text = "Saving…";
         long? id = null;
         try
         {
-            id = await Task.Run(() => Store.SaveEvent(plant.Id, draft, names.ToArray()));
+            id = await Task.Run(() => Store.SaveEvent(plant.Id, draft, names));
             if (id is null)
                 Message.Text = $"This event or orchid #{plant.Id} is no longer available. Cancel and reopen your collection.";
         }
@@ -124,6 +103,49 @@ public partial class EventWindow : Window
             Close(draft with { EventId = id });
         else
             FocusField(sender, e);
+    }
+
+    private bool TryBuildDraft(out HistoryEntry draft, out string[] names)
+    {
+        draft = default!;
+        names = [];
+        if (Kind.SelectedItem is not string kind)
+        {
+            Message.Text = "Choose an event type.";
+            Kind.Focus(NavigationMethod.Tab);
+            return false;
+        }
+        var date = string.IsNullOrWhiteSpace(DateInput.Text) ? null : DateInput.Text.Trim();
+        if (!Orchid.IsValidEventDate(date, DateOnly.FromDateTime(DateTime.Today)))
+        {
+            Message.Text = "Enter a valid date no later than today or leave it blank.";
+            DateInput.Focus();
+            return false;
+        }
+        if (kind == "Division" && !TryCollectChildNames(out names))
+            return false;
+
+        var fertilizer = kind == "Fertilizing" ? FertilizerInput.Text?.Trim() ?? "" : "";
+        draft = new HistoryEntry(Original?.EventId, kind, date, NoteInput.Text ?? "", fertilizer);
+        return true;
+    }
+
+    private bool TryCollectChildNames(out string[] names)
+    {
+        var collected = new List<string>();
+        foreach (var field in ChildNames.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<TextBox>()))
+        {
+            if (string.IsNullOrWhiteSpace(field.Text))
+            {
+                Message.Text = "Enter a child name or remove the empty field.";
+                field.Focus();
+                names = [];
+                return false;
+            }
+            collected.Add(field.Text);
+        }
+        names = [.. collected];
+        return true;
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

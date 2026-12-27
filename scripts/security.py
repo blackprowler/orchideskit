@@ -18,7 +18,7 @@ def checks_for(paths, full=False):
         if name.endswith(('.csproj', '.props', '.targets', '.slnx', 'packages.lock.json',
                           'nuget.config', 'global.json', 'setup.sh', 'setup.ps1')):
             checks.update(('dependencies', 'code'))
-        if name.endswith(('.cs', '.axaml', '.editorconfig', '.globalconfig')):
+        if name.endswith(('.cs', '.axaml', '.editorconfig', '.globalconfig', 'sonarlint.xml')):
             checks.add('code')
     if full:
         return {'secrets', 'history', 'dependencies', 'workflow', 'code'}
@@ -68,8 +68,8 @@ def main():
         run('osv-scanner', 'scan', 'source', *(f'--lockfile={p}' for p in locks))
     if 'code' in checks:
         run(dotnet, 'build', '--no-restore', '-warnaserror')
-        run('semgrep', 'scan', '--config', '.semgrep', '--metrics=off', '--disable-version-check',
-            '--error', '--strict', '--disable-nosem', 'src', 'tests')
+        run('semgrep', 'scan', '--config', '.semgrep', '--no-git-ignore', '--metrics=off',
+            '--disable-version-check', '--error', '--strict', '--disable-nosem', 'src', 'tests')
 
 
 if __name__ == '__main__':

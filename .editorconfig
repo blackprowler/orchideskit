@@ -1,4 +1,42 @@
 root = true
 
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 [*.cs]
+indent_style = space
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:error
+
+# Security rules always fail the build.
 dotnet_analyzer_diagnostic.category-Security.severity = error
+
+# High-signal correctness, resource disposal, nullability, and cross-platform determinism.
+dotnet_diagnostic.CA1031.severity = error
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1307.severity = error
+dotnet_diagnostic.CA1309.severity = error
+dotnet_diagnostic.CA1310.severity = error
+dotnet_diagnostic.CA1508.severity = error
+dotnet_diagnostic.CA2000.severity = error
+dotnet_diagnostic.CA2213.severity = error
+dotnet_diagnostic.CS4014.severity = error
+dotnet_diagnostic.xUnit1004.severity = error
+
+# SonarAnalyzer code-health & complexity caps (thresholds configured in SonarLint.xml).
+dotnet_diagnostic.S3776.severity = error
+dotnet_diagnostic.S1541.severity = error
+dotnet_diagnostic.S134.severity = error
+dotnet_diagnostic.S138.severity = error
+dotnet_diagnostic.S107.severity = error
+
+[*.{axaml,csproj,props,xml,yml}]
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_style = space
+indent_size = 4

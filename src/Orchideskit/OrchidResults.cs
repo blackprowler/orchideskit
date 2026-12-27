@@ -18,7 +18,8 @@ internal sealed class OrchidResults : ListBox
         row.SizeChanged += static (sender, e) =>
         {
             if (sender is Control { IsFocused: true } focused &&
-                e.NewSize.Width == e.PreviousSize.Width && e.NewSize.Height > e.PreviousSize.Height)
+                Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 0.001 &&
+                e.NewSize.Height > e.PreviousSize.Height)
                 focused.BringIntoView();
         };
         return row;

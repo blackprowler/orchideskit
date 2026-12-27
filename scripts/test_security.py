@@ -11,6 +11,9 @@ class SecuritySelection(unittest.TestCase):
         paths = ['tests/Example.cs', '.github/workflows/ci.yml']
         self.assertEqual(checks_for(paths), {'secrets', 'code', 'workflow'})
 
+    def test_sonarlint_config_triggers_code_checks(self):
+        self.assertEqual(checks_for(['SonarLint.xml']), {'secrets', 'code'})
+
     def test_dependency_changes_include_build(self):
         for path in ['NuGet.Config', 'Directory.Build.props', 'global.json',
                      'src/App.csproj', 'tests/packages.lock.json']:

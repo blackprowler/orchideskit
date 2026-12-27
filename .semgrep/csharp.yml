@@ -7,7 +7,10 @@ rules:
       - pattern: $CMD.CommandText = $LEFT + $RIGHT;
       - pattern: $CMD.CommandText = $"...";
       - pattern: $CMD.CommandText = string.Format(...);
+      - pattern: $CMD.CommandText = string.Concat(...);
+      - pattern: $CMD.CommandText = $SB.ToString();
       - pattern: $CMD.CommandText += $VALUE;
+
   - id: reject-unverified-tls
     languages: [csharp]
     severity: ERROR
@@ -15,8 +18,69 @@ rules:
     pattern-either:
       - pattern: HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
       - pattern: $HANDLER.ServerCertificateCustomValidationCallback = ($A, $B, $C, $D) => true;
+
   - id: no-binary-formatter
     languages: [csharp]
     severity: ERROR
     message: Use an explicit data format rather than BinaryFormatter.
     pattern: new BinaryFormatter(...)
+
+  - id: no-sqlite-outside-store
+    languages: [csharp]
+    severity: ERROR
+    paths:
+      exclude:
+        - "tests/**"
+        - "Orchideskit.Tests/**"
+        - "OrchidStore*.cs"
+    message: Keep all SQLite connections and SQL inside OrchidStore.
+    pattern-either:
+      - pattern: new SqliteConnection(...)
+      - pattern: new SqliteConnectionStringBuilder(...)
+
+  - id: no-blocking-store-io-on-ui-thread
+    languages: [csharp]
+    severity: ERROR
+    paths:
+      exclude:
+        - "tests/**"
+        - "Orchideskit.Tests/**"
+        - "OrchidStore*.cs"
+        - "Program.cs"
+        - "SmokeCheck.cs"
+    message: Keep SQLite store work off the UI thread by running it inside Task.Run(...).
+    patterns:
+      - pattern-either:
+          - pattern: _store.$METHOD(...)
+          - pattern: Store.$METHOD(...)
+          - pattern: new OrchidStore(...)
+          - pattern: OrchidStore.RecoverDamaged(...)
+      - pattern-not-inside: Task.Run(...)
+
+  - id: no-reflection-json-serializer
+    languages: [csharp]
+    severity: ERROR
+    paths:
+      exclude:
+        - "tests/**"
+        - "Orchideskit.Tests/**"
+    message: Use a source-generated JsonSerializerContext overload for Native AOT safety.
+    pattern-either:
+      - pattern: JsonSerializer.Deserialize<$T>($SOURCE)
+      - pattern: JsonSerializer.Deserialize<$T>($SOURCE, $OPTS)
+      - pattern: JsonSerializer.Serialize($VALUE)
+      - pattern: JsonSerializer.Serialize<$T>($VALUE)
+
+  - id: no-runtime-reflection-in-aot
+    languages: [csharp]
+    severity: ERROR
+    paths:
+      exclude:
+        - "tests/**"
+        - "Orchideskit.Tests/**"
+    message: Avoid dynamic reflection APIs that are unsafe under Native AOT trimming.
+    pattern-either:
+      - pattern: Assembly.Load(...)
+      - pattern: Assembly.LoadFrom(...)
+      - pattern: Activator.CreateInstance(...)
+      - pattern: Type.GetType(...)

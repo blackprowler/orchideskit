@@ -12,6 +12,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Xunit;
 using IconPath = Avalonia.Controls.Shapes.Path;
+using static Orchideskit.Tests.Harness.HeadlessCollectionHarness;
 
 namespace Orchideskit.Tests;
 

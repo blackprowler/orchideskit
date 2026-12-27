@@ -23,6 +23,11 @@ jobs:
         with:
           persist-credentials: false
       - run: ${{ matrix.setup }}
+      - name: Check script tests and code health
+        shell: bash
+        run: |
+          python -B -m unittest discover -s scripts
+          python scripts/code_health.py
       - run: ./.dotnet/dotnet format --verify-no-changes --no-restore
       - run: ./.dotnet/dotnet build -c Release --no-restore -warnaserror
       - run: >-
@@ -39,3 +44,56 @@ jobs:
           path: artifacts/results/
           if-no-files-found: error
       - run: ./.dotnet/dotnet publish src/Orchideskit -c Release -r ${{ matrix.rid }} --no-restore -warnaserror -o artifacts/${{ matrix.rid }}
+      - name: Run Native AOT smoke check (Linux)
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        run: |
+          smoke_dir=$(mktemp -d)
+          trap 'rm -rf "$smoke_dir"' EXIT
+          ORCHIDESKIT_DATA_DIR="$smoke_dir" ./artifacts/linux-x64/Orchideskit --smoke-check
+      - name: Run Native AOT smoke check (Windows)
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $smokeDir = Join-Path ([IO.Path]::GetTempPath()) ("orchideskit-smoke-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $smokeDir | Out-Null
+          try {
+            $env:ORCHIDESKIT_DATA_DIR = $smokeDir
+            $proc = Start-Process -FilePath "./artifacts/win-x64/Orchideskit.exe" -ArgumentList "--smoke-check" -Wait -PassThru -NoNewWindow
+            if ($proc.ExitCode -ne 0) {
+              exit $proc.ExitCode
+            }
+          } finally {
+            Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
+          }
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: ./setup.sh
+      - name: Install pinned security tools
+        shell: bash
+        run: |
+          mkdir -p artifacts/security-tools
+          curl -fsSL -o artifacts/security-tools/gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  artifacts/security-tools/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf artifacts/security-tools/gitleaks.tar.gz -C artifacts/security-tools gitleaks
+          rm artifacts/security-tools/gitleaks.tar.gz
+          chmod +x artifacts/security-tools/gitleaks
+
+          curl -fsSL -o artifacts/security-tools/osv-scanner \
+            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  artifacts/security-tools/osv-scanner" | sha256sum -c -
+          chmod +x artifacts/security-tools/osv-scanner
+
+          python3 -m venv artifacts/security-tools/venv
+          artifacts/security-tools/venv/bin/pip install --no-cache-dir semgrep==1.189.0 zizmor==1.33.1
+      - name: Run repository security checks
+        shell: bash
+        run: python3 scripts/security.py --full

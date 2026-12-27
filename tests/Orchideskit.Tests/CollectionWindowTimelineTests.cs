@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using static Orchideskit.Tests.Harness.HeadlessCollectionHarness;
 
 namespace Orchideskit.Tests;
 

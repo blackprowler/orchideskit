@@ -40,9 +40,13 @@ public sealed record Orchid(long Id, string Name, string Notes = "", string Sell
 
     public string? AcquisitionDateText => FormatDate(AcquisitionDate);
 
-    public static string? FormatDate(string? date) => date is { Length: > 4 } && TryReadDate(date, out var firstDay)
-        ? firstDay.ToString(date.Length == 7 ? "MMMM yyyy" : "d MMMM yyyy", CultureInfo.InvariantCulture)
-        : date;
+    public static string? FormatDate(string? date)
+    {
+        if (date is not { Length: > 4 } || !TryReadDate(date, out var firstDay))
+            return date;
+        var format = date.Length == 7 ? "MMMM yyyy" : "d MMMM yyyy";
+        return firstDay.ToString(format, CultureInfo.InvariantCulture);
+    }
 
     public static bool IsValidAcquisitionDate(string? date, DateOnly today) => IsValidEventDate(date, today);
 
@@ -69,7 +73,7 @@ public sealed record Orchid(long Id, string Name, string Notes = "", string Sell
             return true;
 
         var text = draft.Trim().Replace(',', '.');
-        var point = text.IndexOf('.');
+        var point = text.IndexOf('.', StringComparison.Ordinal);
         if (point >= 0 && text.Length - point - 1 > 2)
             return false;
 

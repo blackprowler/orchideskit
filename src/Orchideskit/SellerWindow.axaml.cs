@@ -6,8 +6,17 @@ namespace Orchideskit;
 
 public partial class SellerWindow : Window
 {
+    private string[] _sellers = [];
     public required OrchidStore Store { get; init; }
-    public required string[] Sellers { init => SellerInput.ItemsSource = value; }
+    public required string[] Sellers
+    {
+        get => _sellers;
+        init
+        {
+            _sellers = value;
+            SellerInput.ItemsSource = value;
+        }
+    }
 
     public SellerWindow() => InitializeComponent();
 

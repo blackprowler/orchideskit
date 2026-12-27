@@ -1,0 +1,14 @@
+[*.cs]
+# xUnit [Theory] specs naturally take 6+ InlineData columns.
+dotnet_diagnostic.S107.severity = none
+# Idiomatic xUnit Assert.Contains(substring, actual) does not need StringComparison.
+dotnet_diagnostic.CA1307.severity = none
+# Avalonia Calendar.SelectedDate uses DateTimeKind.Unspecified.
+dotnet_diagnostic.S6562.severity = none
+
+# Legacy monolithic UI test files queued for Phase 2/4 consolidation.
+# All NEW test files enforce full complexity, nullability, and precision rules.
+[CollectionWindow*Tests.cs]
+dotnet_diagnostic.S3776.severity = none
+dotnet_diagnostic.S8969.severity = none
+dotnet_diagnostic.S1244.severity = none
