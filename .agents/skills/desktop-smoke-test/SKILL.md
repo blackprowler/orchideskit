@@ -7,22 +7,16 @@ description: Check Orchideskit startup, persistence, input and visual transition
 
 ## Startup and persistence
 
-Run from the repository root after the local SDK setup in [AGENTS.md](../../../AGENTS.md). Use a new absolute temporary directory, never the user’s collection. Keep the same shell open. On relaunch repeat **only the launch command**, not the directory setup.
-
-Linux (Bash):
+Run from the repository root after the local SDK setup in [AGENTS.md](../../../AGENTS.md). Use [disposable checks](../../../README.md#disposable-checks) in Bash on Linux or Git Bash on Windows. The two launches share one fresh absolute `ORCHIDESKIT_DATA_DIR`. Closing the first window starts the second. Exiting the command removes the test collection and build.
 
 ```bash
-ORCHIDESKIT_DATA_DIR=$(mktemp -d) || exit 1
-export ORCHIDESKIT_DATA_DIR
-./.dotnet/dotnet run --project src/Orchideskit
+bash scripts/scratch.sh bash -ec '
+  ./.dotnet/dotnet run --project src/Orchideskit
+  ./.dotnet/dotnet run --project src/Orchideskit --no-build
+'
 ```
 
-Windows (PowerShell):
-
-```powershell
-$env:ORCHIDESKIT_DATA_DIR = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-./.dotnet/dotnet run --project src/Orchideskit
-```
+For automated comparisons, keep the harness, temporary publishes, caches, captures and fictional collections under `$ArtifactsPath`. Use a separate data directory for each scenario and reuse it only for that scenario's restarts. Wait for every app and helper to exit, compare results and save requested evidence before the wrapper exits.
 
 1. Check that the empty collection opens, the count is zero and blank input adds nothing.
 2. Add `Phalaenopsis 'Léa'` twice, once with Enter and once with the button. Expect two distinct IDs, newest first.

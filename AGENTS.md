@@ -17,6 +17,7 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 - **Linux sandbox** — Launch every coding agent through `ctx orchinest <agent>`, including coordinators and Orca workers. Use `ctx orchinest codex` or `ctx orchinest pi`. If the launch shell lacks `ctx`, report the blocker. Never fall back to a bare agent or an unwrapped Orca launch.
 - **In Orca on Linux**, automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md). Start a fresh local Codex worker for each applicable phase — Tier 2/3 spec drafting and Red, substantial implementation, full Linux verification, and native Linux desktop smoke testing. Keep small targeted edits and focused checks with the coordinator.
 - **Name Orca sessions automatically.** At the start of each assignment, label your confirmed coordinator terminal `🎯 Coordinator — <story ID or topic>`. Give each worker terminal and task a matching [role and scope](.agents/skills/orca-delegation/SKILL.md#name-the-sessions). Keep workspace names and user-chosen titles intact.
+- **Clean up automatically on Linux and Windows.** After recording the result and finishing follow-ups, [release each worker and remove its disposable verification worktree](.agents/skills/orca-delegation/SKILL.md#finish-the-assignment) before reporting back. Keep the coordinator, both main checkouts, user-requested sessions, work still under review and anything of uncertain ownership. Report retained resources and why.
 - The coordinator owns decisions, human approval gates, integration, milestone updates and acceptance. Inspect Red and **wait for human spec approval before dispatching implementation** for Tier 2/3. Allow one writer per checkout. Verify the integrated diff with edits paused.
 - Delegate Windows-native checks to Codex CLI on Windows 11 and requested independent reviews to Pi on Linux.
 - Our [trusted Windows VM](README.md#orca-on-linux-and-windows) uses Codex CLI in YOLO mode. Verify the actual launch and report any mismatch. Leave host permissions unchanged. Full access never expands the worker's brief.
@@ -70,6 +71,7 @@ Do not blindly delete legacy tests upfront. When modifying a module with brittle
 ## Verify from the repository root
 
 - Use `./.dotnet/dotnet` in every shell, not a system SDK. On a fresh checkout or after SDK/lock changes, run `./setup.sh` (Linux) or `./setup.ps1` (Windows PowerShell). Never commit `.dotnet/`.
+- Run disposable checks, including the baseline, Red and full suite, through [`bash scripts/scratch.sh`](README.md#disposable-checks) on Linux and Windows (Git Bash). With no arguments this runs `./.dotnet/dotnet test`. For dependent commands use one foreground script inside the wrapper, starting with a locked restore before any `--no-restore` step. Keep temporary publishes, coverage, logs and captures inside `$ArtifactsPath`. Read the results and save requested evidence before exit. Keep intentional deliverables outside it.
 - Run full verification before finishing any code change:
   - `git diff --check`
   - `python3 -B -m unittest discover -s scripts` (`python` on Windows)

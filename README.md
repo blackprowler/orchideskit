@@ -33,13 +33,42 @@ Setup installs the exact SDK from `global.json` into `.dotnet/` and restores loc
 
 ```sh
 ./.dotnet/dotnet build
-./.dotnet/dotnet test
 ./.dotnet/dotnet run --project src/Orchideskit
 ```
 
 Linux needs the [.NET system dependencies](https://learn.microsoft.com/dotnet/core/install/linux) and, to run the UI, X11 or XWayland and fontconfig. SQLite is bundled.
 
 The app creates `collection.db` in `%LOCALAPPDATA%\Orchideskit` on Windows or `$XDG_DATA_HOME/Orchideskit` (normally `~/.local/share/Orchideskit`) on Linux. Set `ORCHIDESKIT_DATA_DIR` to an absolute directory to use a separate collection. Window preferences live beside the database in `collection.db-window.json`, not in collection backups.
+
+### Disposable checks
+
+From the repository root, use Bash on Linux or Git Bash on Windows. The first command runs the full test suite. The second runs a focused check.
+
+```bash
+bash scripts/scratch.sh
+bash scripts/scratch.sh ./.dotnet/dotnet test --filter 'FullyQualifiedName~SmokeCheckTests'
+```
+
+From PowerShell with a standard Git for Windows installation, run `& "$env:ProgramFiles\Git\bin\bash.exe" scripts/scratch.sh`.
+
+Each invocation creates its own `artifacts/run.*` directory. [The script](scripts/scratch.sh) directs .NET build outputs, test results and a fresh `ORCHIDESKIT_DATA_DIR` there. It removes that directory when the command exits, including on failure, and returns the command's status. The SDK, package cache, security tools and other runs stay in place. Direct `./.dotnet/dotnet test` still uses the normal incremental build directories.
+
+Run dependent steps together so the build and reports remain available until the last check finishes. For example, on Linux after installing the [security tools](#local-security-checks), run [the repository checks](AGENTS.md#verify-from-the-repository-root) in one directory.
+
+```bash
+bash scripts/scratch.sh bash -ec '
+  ./.dotnet/dotnet restore --locked-mode
+  git diff --check
+  python3 -B -m unittest discover -s scripts
+  python3 scripts/code_health.py
+  ./.dotnet/dotnet format --verify-no-changes --no-restore
+  ./.dotnet/dotnet build -warnaserror
+  ./.dotnet/dotnet test
+  python3 scripts/security.py
+'
+```
+
+Keep processes in the foreground. Explicit output paths override the defaults, so point temporary files at `"$ArtifactsPath"` inside the command. Save any requested reports or releases elsewhere before exit. After a crash, inspect the specific run before removing it. Never sweep all of `artifacts/`.
 
 ## Back up and recover
 
@@ -164,7 +193,7 @@ orca-ide agent installed --environment win11 --json
 
 In the Windows workspace, look for the Codex terminal and its `permissions: YOLO mode` banner. A Codex chat uses the same coding agent with a different interface. Supervised workers inherit the host's preferences. A standalone `codex --yolo` session only tests that one launch.
 
-Attached Linux terminals can stay open after reporting. To inspect a completed run from Linux, replace the placeholders with the full IDs from the coordinator.
+After collecting the evidence, the coordinator [closes finished workers and removes disposable verification worktrees](.agents/skills/orca-delegation/SKILL.md#finish-the-assignment) on both hosts. Ask to keep a worker open if you need its terminal or checkout later. To inspect a completed run from Linux, replace the placeholders with the full IDs from the coordinator.
 
 ```sh
 orca-ide orchestration worker-list --environment local --run '<run-id>'
