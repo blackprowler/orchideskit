@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.OrchidChoices">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="local:Orchid" x:DataType="local:Orchid">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto"
+            AutomationProperties.AccessibilityView="Raw">
+        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Classes="caption" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Notes}" Classes="caption"
+                   MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap"
+                   IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <UserControl.Styles>
+    <Style Selector="CheckBox">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="FocusAdorner">
+        <Template>
+          <Border Margin="-3" AdornerLayer.IsClipEnabled="False" BorderThickness="2" BorderBrush="{DynamicResource FocusBrush}"
+                  CornerRadius="{DynamicResource ControlCornerRadius}" IsHitTestVisible="False"
+                  AutomationProperties.AccessibilityView="Raw" />
+        </Template>
+      </Setter>
+    </Style>
+    <Style Selector="CheckBox:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
+    </Style>
+    <Style Selector="CheckBox:checked">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+    <ScrollViewer x:Name="Scroll" Focusable="False" AutomationProperties.Name="Choose orchids">
+      <StackPanel x:Name="Rows" TabIndex="1" Margin="6,8,6,6" Spacing="8" KeyboardNavigation.TabNavigation="Once"
+                  KeyDown="Navigate" />
+    </ScrollViewer>
+  </Border>
+</UserControl>

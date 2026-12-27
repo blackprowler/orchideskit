@@ -70,6 +70,7 @@ public partial class MainWindow
         }
 
         _orchids[_orchids.IndexOf(plant)] = updated;
+        UpdateCollectionActions();
         RefreshResults();
         SearchInput.Focus();
     }
@@ -111,10 +112,11 @@ public partial class MainWindow
     private string? FirstOrchidHint =>
         !_showArchive && _orchids.Count == 0 ? "Add your first orchid to start your collection." : null;
 
-    private void UpdateAddVisibility()
+    private void UpdateCollectionActions()
     {
         Entry.IsVisible = !_showArchive && _addOpen;
         OpenAddAction.IsVisible = !_showArchive && !_addOpen;
+        SelectionAction.IsVisible = OpenAddAction.IsVisible && _orchids.Any(p => p.Archive is null);
         // Recompute the flex gap when the trailing action group changes width.
         Header.InvalidateMeasure();
     }
@@ -122,7 +124,7 @@ public partial class MainWindow
     private void OpenAdd(object? sender, RoutedEventArgs e)
     {
         _addOpen = true;
-        UpdateAddVisibility();
+        UpdateCollectionActions();
         NameInput.Focus();
     }
 
@@ -150,7 +152,7 @@ public partial class MainWindow
         DiscardAddDraft();
         Message.Text = FirstOrchidHint;
         _addOpen = false;
-        UpdateAddVisibility();
+        UpdateCollectionActions();
         OpenAddAction.Focus(NavigationMethod.Tab);
     }
 

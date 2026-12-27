@@ -68,6 +68,13 @@ public partial class MainWindow : Window
 
     private void WireWorkspaceEvents()
     {
+        Choices.ChoiceChanged += Review.SetChecked;
+        Review.ReviewChanged += (id, value) =>
+        {
+            Choices.SetChecked(id, value);
+            if (value)
+                SearchInput.Focus(NavigationMethod.Tab);
+        };
         PositionChanged += (_, _) => ScheduleCapture();
         Resized += (_, _) => ScheduleCapture();
         PropertyChanged += (_, change) =>
@@ -241,7 +248,7 @@ public partial class MainWindow : Window
             BackupAction.IsEnabled = true;
 
             _addOpen = _orchids.Count == 0;
-            UpdateAddVisibility();
+            UpdateCollectionActions();
             Message.Text = FirstOrchidHint;
             Entry.IsEnabled = true;
         }

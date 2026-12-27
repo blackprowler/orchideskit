@@ -61,6 +61,9 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#1A202C" />
+          <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="AccentButtonForeground" />
+          <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="AccentButtonForeground" />
+          <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="AccentButtonForeground" />
           <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AccentButtonForeground" />
           <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AccentButtonForeground" />
           <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#CE9AFF" />

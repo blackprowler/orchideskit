@@ -5,8 +5,10 @@ using Avalonia.Input;
 
 namespace Orchideskit;
 
-internal sealed class OrchidResults : ListBox
+internal sealed partial class OrchidResults : ListBox
 {
+    public OrchidResults() => InitializeComponent();
+
     protected override Type StyleKeyOverride => typeof(ListBox);
     protected override AutomationPeer OnCreateAutomationPeer() => new ResultsPeer(this);
 

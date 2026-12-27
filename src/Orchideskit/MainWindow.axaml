@@ -5,6 +5,7 @@
         Title="Orchideskit" Width="1280" Height="800" MinWidth="720" MinHeight="600"
         Opened="LoadCollection">
   <Window.Resources>
+    <StreamGeometry x:Key="SelectIcon">M2 5L4 7 8 3 M11 5H18 M2 14L4 16 8 12 M11 14H18</StreamGeometry>
     <StreamGeometry x:Key="AddIcon">M3 10H17 M10 3V17</StreamGeometry>
     <StreamGeometry x:Key="EditIcon">M2 18L3 13 14 2 18 6 7 17Z M11 5L15 9</StreamGeometry>
     <StreamGeometry x:Key="ArchiveIcon">M2 3H18V7H2Z M4 7V17H16V7 M8 10H12</StreamGeometry>
@@ -180,7 +181,7 @@
           </Border>
           <Button Grid.Column="2" Classes="navigation" Content="Archive" AutomationProperties.Name="View archive"
                   Tag="{StaticResource ArchiveIcon}" IsVisible="{Binding !#ShowMyOrchids.IsVisible}"
-                  Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
+                  Click="SwitchCollection" IsEnabled="{Binding #OpenAddAction.IsEnabled}" />
         </Grid>
         <!-- Reserve the same minimum gap whether the link history is empty or not. -->
         <Panel Flex.Grow="1" Flex.Basis="80">
@@ -197,10 +198,17 @@
           </Button>
         </Panel>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8" VerticalAlignment="Center">
-          <Button x:Name="OpenAddAction" Content="Add orchid"
+          <Button x:Name="OpenAddAction" TabIndex="1" Content="Add orchid"
                   ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
-                  Click="OpenAdd" IsEnabled="{Binding #Entry.IsEnabled}" />
-          <DropDownButton Classes="navigation" x:Name="MoreAction" Content="More"
+                  Click="OpenAdd">
+            <Button.IsEnabled>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="#Entry.IsEnabled" />
+                <Binding Path="!#Review.IsVisible" />
+              </MultiBinding>
+            </Button.IsEnabled>
+          </Button>
+          <DropDownButton Classes="navigation" x:Name="MoreAction" TabIndex="1" Content="More"
                           AutomationProperties.HelpText="{Binding #Message.Text}">
             <DropDownButton.IsEnabled>
               <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -227,12 +235,12 @@
       <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" JustifyContent="FlexEnd">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Flex.Basis="380" Flex.Grow="1">
           <TextBlock x:Name="NameLabel" Text="Orchid name" Classes="fieldLabel" VerticalAlignment="Center" />
-          <TextBox Grid.Column="1" x:Name="NameInput" AutomationProperties.LabeledBy="{Binding #NameLabel}"
+          <TextBox Grid.Column="1" x:Name="NameInput" TabIndex="1" AutomationProperties.LabeledBy="{Binding #NameLabel}"
                    AutomationProperties.HelpText="{Binding #Message.Text}" TextChanging="AddNameChanged"
                    VerticalContentAlignment="Center" />
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button x:Name="CloseAddAction" Content="Cancel" Click="CloseAdd" VerticalAlignment="Stretch">
+          <Button x:Name="CloseAddAction" TabIndex="1" Content="Cancel" Click="CloseAdd" VerticalAlignment="Stretch">
             <Button.ContentTemplate>
               <DataTemplate x:DataType="x:String">
                 <!-- Reserve the longer label so Done and Cancel leave the field the same width. -->
@@ -243,7 +251,7 @@
               </DataTemplate>
             </Button.ContentTemplate>
           </Button>
-          <Button Classes="accent" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
+          <Button Classes="accent" TabIndex="1" Content="Add orchid" IsDefault="{Binding #NameInput.IsFocused}" Click="AddOrchid"
                   VerticalAlignment="Stretch" />
         </StackPanel>
       </FlexPanel>
@@ -251,6 +259,11 @@
 
     <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12">
       <StackPanel Spacing="12" Margin="8,0,4,0">
+        <!-- Keep collection commands together before Add and More. From Search, Shift+Tab still reaches More. -->
+        <Button x:Name="SelectionAction" IsVisible="False" IsEnabled="{Binding #Entry.IsEnabled}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                Foreground="{DynamicResource ActionTextBrush}" ContentTemplate="{StaticResource IconAction}"
+                Content="Select orchids" Tag="{StaticResource SelectIcon}" Click="ToggleSelection" />
         <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                    Foreground="{DynamicResource SecondaryTextBrush}"
                    IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -262,12 +275,12 @@
                        IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </Grid>
           <Grid>
-            <TextBox x:Name="SearchInput" Padding="36,4" VerticalContentAlignment="Center"
+            <TextBox x:Name="SearchInput" TabIndex="1" Padding="36,4" VerticalContentAlignment="Center"
                      AutomationProperties.LabeledBy="{Binding #SearchLabel}" AutomationProperties.HelpText="{Binding #SearchMessage.Text}"
                      TextChanging="SearchChanged" KeyDown="OnSearchKeyDown" />
             <Path x:Name="Magnifier" Classes="lineIcon" Margin="10,0,0,0"
                   Data="M15 8.5A6.5 6.5 0 1 1 2 8.5A6.5 6.5 0 1 1 15 8.5 M13 13L18 18" />
-            <Button HorizontalAlignment="Right" Margin="2" Width="32" MinHeight="32" Padding="0" BorderBrush="Transparent"
+            <Button TabIndex="1" HorizontalAlignment="Right" Margin="2" Width="32" MinHeight="32" Padding="0" BorderBrush="Transparent"
                     AutomationProperties.Name="Clear search" ToolTip.Tip="Clear search" Click="ClearSearch"
                     IsVisible="{Binding #SearchInput.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M5 5L15 15 M5 15L15 5" />
@@ -278,55 +291,16 @@
       <TextBlock Grid.Row="1" x:Name="SearchMessage" Margin="8,0,4,0" TextWrapping="Wrap" FontWeight="Bold"
                  AutomationProperties.LiveSetting="Polite"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <local:OrchidResults Grid.Row="1" x:Name="OrchidList" Background="Transparent" Padding="0,6,0,0"
+      <local:OrchidResults Grid.Row="1" x:Name="OrchidList" TabIndex="1" Background="Transparent" Padding="0,6,0,0"
+                           IsVisible="{Binding !#Review.IsVisible}"
                            SelectionChanged="SelectionChanged" Tapped="OnListTapped" DoubleTapped="OnListTapped"
                            BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                           AutomationProperties.Name="Collection">
-        <!-- On Linux, AT-SPI misses focus changes for some virtualized rows as they scroll into view. -->
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.Styles>
-          <Style Selector="ListBox:not(:empty)">
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
-          </Style>
-          <Style Selector="ListBoxItem" x:DataType="local:Orchid">
-            <Setter Property="MinHeight" Value="40" />
-            <Setter Property="Padding" Value="1,7,12,7" />
-            <Setter Property="CornerRadius" Value="7" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="AutomationProperties.Name">
-              <MultiBinding StringFormat="{}{0}, ID {1}">
-                <Binding Path="Name" />
-                <Binding Path="Id" />
-              </MultiBinding>
-            </Setter>
-          </Style>
-          <Style Selector="ListBoxItem:selected">
-            <Setter Property="FontWeight" Value="SemiBold" />
-          </Style>
-          <Style Selector="ListBoxItem:selected TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
-          </Style>
-          <Style Selector="ListBoxItem:focus">
-            <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
-          </Style>
-        </ListBox.Styles>
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="local:Orchid">
-            <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="8">
-              <Border CornerRadius="2" Height="20" VerticalAlignment="Center" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
-                      IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
-              <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
-              <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </local:OrchidResults>
+                           AutomationProperties.Name="Collection" />
+      <local:OrchidChoices Grid.Row="1" x:Name="Choices" IsVisible="{Binding #Review.IsVisible}" />
     </Grid>
 
     <!-- Center the drag target on the split, clear of the list's scrollbar. -->
-    <Thumb Grid.Row="2" x:Name="Divider" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right" ZIndex="1" Focusable="True"
+    <Thumb Grid.Row="2" x:Name="Divider" TabIndex="1" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right" ZIndex="1" Focusable="True"
            Cursor="SizeWestEast" DragDelta="DragDivider" KeyDown="OnDividerKeyDown"
            AutomationProperties.Name="Resize orchid list" ToolTip.Tip="Resize orchid list"
            AutomationProperties.LiveSetting="Polite">
@@ -347,7 +321,9 @@
         </ControlTemplate>
       </Thumb.Template>
     </Thumb>
-    <Border Grid.Row="2" Grid.Column="1" x:Name="ProfileSurface" Background="{DynamicResource ProfileSurfaceBrush}">
+    <local:SelectionReview Grid.Row="2" Grid.Column="1" x:Name="Review" IsVisible="False" />
+    <Border Grid.Row="2" Grid.Column="1" x:Name="ProfileSurface" IsVisible="{Binding !#Review.IsVisible}"
+            Background="{DynamicResource ProfileSurfaceBrush}">
       <Grid x:Name="ReadingArea">
         <Grid.ColumnDefinitions>
           <!-- 740 DIPs of reading width, 8 of spacing and 16 for the scrollbar. -->
@@ -432,7 +408,7 @@
                   </StackPanel>
                 </Grid>
                 <WrapPanel x:Name="ProfileActions" LineSpacing="8">
-                  <DropDownButton x:Name="EditDetailsAction" Content="Edit details" ContentTemplate="{StaticResource IconAction}"
+                  <DropDownButton x:Name="EditDetailsAction" TabIndex="1" Content="Edit details" ContentTemplate="{StaticResource IconAction}"
                                   Tag="{StaticResource EditIcon}" IsEnabled="{Binding #Profile.IsVisible}">
                     <DropDownButton.Flyout>
                       <MenuFlyout FlyoutPresenterClasses="collection" Placement="BottomEdgeAlignedLeft" VerticalOffset="5">

@@ -94,6 +94,8 @@ public partial class MainWindow
             OrchidList.SelectedItem = null;
             _orchids.Clear();
             _orchids.AddRange(plants);
+            EndSelection();
+            UpdateCollectionActions();
             DiscardAddDraft();
             ClearTextAndUndoHistory(SearchInput);
             RefreshResults();

@@ -63,6 +63,31 @@ public sealed class ThemeContrastSpecs
         }, "Vanda");
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CheckedOrchidRemainsDistinguishableInBothThemes(bool dark) =>
+        CollectionAppDriver.RunAsync(app =>
+        {
+            var theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            app.Window.RequestedThemeVariant = theme;
+            var plant = Assert.Single(app.VisibleOrchids);
+            app.BeginOrchidSelection();
+            app.ClickChoice(plant);
+            var choice = Assert.Single(app.Window.GetVisualDescendants().OfType<CheckBox>(),
+                c => c.IsEffectivelyVisible && c.IsChecked == true);
+            var tint = ResolveColor(choice, "SystemControlHighlightListAccentLowBrush", theme);
+            AssertReadable(ResolveColor(choice, "SecondaryTextBrush", theme), tint);
+            string[] states = ["", "PointerOver", "Pressed"];
+            foreach (var state in states)
+            {
+                var fill = ResolveColor(choice, $"CheckBoxCheckBackgroundFillChecked{state}", theme);
+                var tick = ResolveColor(choice, $"CheckBoxCheckGlyphForegroundChecked{state}", theme);
+                AssertContrast(tick, fill, 3);
+            }
+            return Task.CompletedTask;
+        }, "Vanda");
+
+    [Theory]
     [InlineData(720, 600)]
     [InlineData(1280, 800)]
     public Task WorkspaceKeepsPrimaryActionsInsideViewportWithoutClipping(int width, int height) =>

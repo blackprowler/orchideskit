@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -39,13 +40,7 @@ public sealed class CollectionAppDriver
     public IReadOnlyList<HistoryEntry> TimelineEntries =>
         Find<ItemsControl>("Timeline").Items.Cast<HistoryEntry>().ToArray();
 
-    public string[] VisibleProfileText =>
-        Find<StackPanel>("ProfileFields")
-            .GetVisualDescendants()
-            .OfType<TextBlock>()
-            .Where(t => t.IsEffectivelyVisible && t.Text is not null)
-            .Select(t => t.Text!)
-            .ToArray();
+    public string[] VisibleProfileText => VisibleText(Find<StackPanel>("ProfileFields"));
 
     public bool IsAddEnabled => Find<Border>("Entry").IsEnabled;
     public bool IsMoreEnabled => VisibleButton(Window, "More").IsEffectivelyEnabled;
@@ -60,7 +55,8 @@ public sealed class CollectionAppDriver
                 store.Add(name);
         }, spec);
 
-    public static async Task RunWithSetupAsync(Action<string> seedDatabase, Func<CollectionAppDriver, Task> spec)
+    public static async Task RunWithSetupAsync(Action<string> seedDatabase, Func<CollectionAppDriver, Task> spec,
+        Size? initialSize = null)
     {
         const string variable = "ORCHIDESKIT_DATA_DIR";
         var previous = Environment.GetEnvironmentVariable(variable);
@@ -78,8 +74,15 @@ public sealed class CollectionAppDriver
                 var driver = new CollectionAppDriver(window, directory.FullName, databasePath);
                 try
                 {
+                    if (initialSize is { } size)
+                    {
+                        window.Width = size.Width;
+                        window.Height = size.Height;
+                    }
                     await WaitForFeedback(window, window.Show);
                     window.UpdateLayout();
+                    if (initialSize.HasValue)
+                        Assert.Equal(initialSize.Value, window.Bounds.Size);
                     await spec(driver);
                 }
                 finally
@@ -130,8 +133,93 @@ public sealed class CollectionAppDriver
     public void ClearSearch()
     {
         var clear = Assert.Single(Window.GetVisualDescendants().OfType<Button>(),
-            b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Clear search");
+            b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == "Clear search");
         Click(Window, clear);
+    }
+
+    public void BeginOrchidSelection(bool byKeyboard = false)
+    {
+        var select = VisibleButton(Window, "Select orchids");
+        Assert.Equal("Select orchids", ControlAutomationPeer.CreatePeerForElement(select).GetName());
+        Assert.True(select.IsEffectivelyEnabled);
+        AssertInWindow(select);
+        if (byKeyboard)
+        {
+            Assert.True(select.Focus(NavigationMethod.Tab));
+            Press(Window, PhysicalKey.Enter);
+        }
+        else
+            Click(Window, select);
+    }
+
+    public void CancelOrchidSelection() => Click(Window, VisibleButton(Window, "Cancel selection"));
+
+    public void ClickChoice(Orchid plant) => Click(Window, Choice(plant));
+
+    public void TabFromSearchToFilteredResults()
+    {
+        Assert.True(Find<TextBox>("SearchInput").Focus(NavigationMethod.Tab));
+        Press(Window, PhysicalKey.Tab);
+        Assert.Equal("Clear search", AutomationProperties.GetName(Assert.IsAssignableFrom<Control>(
+            Window.FocusManager?.GetFocusedElement())));
+        Press(Window, PhysicalKey.Tab);
+    }
+
+    public void MoveChoiceDown() => Press(Window, PhysicalKey.ArrowDown);
+    public void MoveChoiceUp() => Press(Window, PhysicalKey.ArrowUp);
+    public void ToggleFocusedChoice() => Press(Window, PhysicalKey.Space);
+    public bool ChoiceFocused(Orchid plant) => Choice(plant).IsKeyboardFocusWithin;
+    public bool? ChoiceChecked(Orchid plant) => Choice(plant).IsChecked;
+    public string[] ChoiceText(Orchid plant) => VisibleText(Choice(plant));
+    public bool HasVisibleChoices => VisibleChoices.Any();
+
+    public void EscapeInEmptySearch()
+    {
+        var search = Find<TextBox>("SearchInput");
+        Assert.True(search.IsFocused);
+        Assert.True(string.IsNullOrEmpty(search.Text));
+        Press(Window, PhysicalKey.Escape);
+        Assert.True(search.IsFocused);
+    }
+
+    public void AssertSelectionReview(params Orchid[] expected)
+    {
+        var total = Assert.Single(Window.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.IsEffectivelyVisible && t.Text == $"{expected.Length} selected");
+        AssertInWindow(total);
+        var review = Assert.Single(Window.GetVisualDescendants().OfType<ItemsControl>(),
+            c => c.IsEffectivelyVisible && AutomationProperties.GetName(c) == "Selected orchids");
+        var rows = review.GetRealizedContainers().Select(VisibleText).ToArray();
+        Assert.Equal(expected.Length, rows.Length);
+        foreach (var plant in expected)
+            Assert.Single(rows, row => row.Contains(plant.Name) && row.Contains($"#{plant.Id}"));
+    }
+
+    public void RemoveFromReview(Orchid plant)
+    {
+        var action = Assert.Single(Window.GetVisualDescendants().OfType<Button>(), b =>
+            b.IsEffectivelyVisible && ControlAutomationPeer.CreatePeerForElement(b).GetName() ==
+                $"Remove {plant.Name} #{plant.Id} from selection");
+        Click(Window, action);
+    }
+
+    public void UndoRemoval() => Click(Window, VisibleButton(Window, "Undo removal"));
+
+    private IEnumerable<CheckBox> VisibleChoices =>
+        Window.GetVisualDescendants().OfType<CheckBox>().Where(box => box.IsEffectivelyVisible);
+
+    private CheckBox Choice(Orchid plant) =>
+        Assert.Single(VisibleChoices, box =>
+            ControlAutomationPeer.CreatePeerForElement(box).GetName() == $"{plant.Name}, ID {plant.Id}");
+
+    private static string[] VisibleText(Control row) => row.GetVisualDescendants().OfType<TextBlock>()
+        .Where(t => t.IsEffectivelyVisible && t.Text is not null).Select(t => t.Text!).ToArray();
+
+    private void AssertInWindow(Control control)
+    {
+        var bounds = new Rect(RequireValue(control.TranslatePoint(default, Window)), control.Bounds.Size);
+        Assert.True(bounds.Width > 0 && bounds.Height > 0 && new Rect(Window.Bounds.Size).Contains(bounds),
+            $"Expected {bounds} to fit in the {Window.Bounds.Size} window.");
     }
 
     public void SwitchToArchive()

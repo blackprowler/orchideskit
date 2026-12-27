@@ -34,7 +34,9 @@ On Windows 11, [minimum size and the divider](01.5-windows-validation.md#w02b-ev
 
 The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the current event in view as the window changes size. [Add event](01.5-desktop-experience.md#m15-07-verification) records one event for the selected orchid, including in Archive. [Edit](01.5-desktop-experience.md#m15-08-verification) follows a corrected event to its new date and preserves its recording time. [Add child](01.5-desktop-experience.md#m15-09-verification) links new orchids to a saved division from the mother’s timeline. The separate History window has been retired.
 
-**[M1.5-10 — Choose orchids across searches](01.5-desktop-experience.md#m15-10-choose-orchids-across-searches)** is next.
+[Select orchids](01.5-desktop-experience.md#m15-10-verification) keeps checked plants across searches. Review every name and ID, remove a plant from the selection or undo the removal even when the search has no matches.
+
+**[M1.5-11 — Record one session for several orchids](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids)** is next.
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 

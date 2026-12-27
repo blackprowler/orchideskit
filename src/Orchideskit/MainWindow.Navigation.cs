@@ -24,7 +24,7 @@ public partial class MainWindow
         CollectionTitle.Text = _showArchive ? "Archive" : "My orchids";
         Grid.SetColumn(CurrentSection, _showArchive ? 2 : 1);
         ShowMyOrchids.IsVisible = _showArchive;
-        UpdateAddVisibility();
+        UpdateCollectionActions();
         Message.Text = FirstOrchidHint;
     }
 
@@ -43,7 +43,32 @@ public partial class MainWindow
             ActiveCountSpace.Text = (_orchids.Count - total).ToString(CultureInfo.CurrentCulture);
         MatchCount.Text = FormatMatchCount(fragment, matches);
         OrchidList.ItemsSource = rows;
+        if (Review.IsVisible)
+            Choices.ShowPlants(rows, Review.Contains);
         SearchMessage.Text = FormatSearchMessage(rows.Count, total);
+    }
+
+    private void ToggleSelection(object? sender, RoutedEventArgs e)
+    {
+        if (Review.IsVisible)
+        {
+            EndSelection();
+            SelectionAction.Focus(NavigationMethod.Tab);
+            return;
+        }
+
+        Review.IsVisible = true;
+        SelectionAction.Content = "Cancel selection";
+        RefreshResults();
+        SearchInput.Focus(NavigationMethod.Tab);
+    }
+
+    private void EndSelection()
+    {
+        Review.IsVisible = false;
+        Review.ClearSelection();
+        Choices.ClearChoices();
+        SelectionAction.Content = "Select orchids";
     }
 
     private (List<Orchid> Rows, int Total, int Matches) FilterVisibleOrchids(string fragment, long? keepId)

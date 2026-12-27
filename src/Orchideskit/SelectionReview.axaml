@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.SelectionReview" Background="{DynamicResource ProfileSurfaceBrush}">
+  <Border x:Name="Surface">
+    <Border.Styles>
+      <Style Selector="Border#Surface">
+        <Setter Property="Padding" Value="40,32,16,12" />
+      </Style>
+      <ContainerQuery Name="workspace" Query="max-width:899">
+        <Style Selector="Border#Surface">
+          <Setter Property="Padding" Value="24,22,0,12" />
+        </Style>
+      </ContainerQuery>
+    </Border.Styles>
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition MaxWidth="764" />
+      </Grid.ColumnDefinitions>
+      <WrapPanel ItemSpacing="16" LineSpacing="6" Margin="0,0,20,0">
+        <TextBlock x:Name="Total" Text="0 selected" FontSize="{DynamicResource PlantTitleSize}" FontWeight="SemiBold"
+                   TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1"
+                   AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="Undo" TabIndex="2" Content="Undo removal" IsVisible="False" Click="UndoRemoval" />
+      </WrapPanel>
+      <TextBlock Grid.Row="1" Text="Check orchids in the list. You can search again without losing your selection."
+                 TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,24,4" />
+      <ScrollViewer Grid.Row="2" x:Name="Scroll" Focusable="False">
+        <ItemsControl x:Name="Selected" AutomationProperties.Name="Selected orchids" Margin="0,0,8,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:Orchid">
+              <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                      Padding="0,10,6,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel VerticalAlignment="Center">
+                    <WrapPanel ItemSpacing="8">
+                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Id, StringFormat='#{0}'}" Classes="caption" VerticalAlignment="Center" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Notes}" Classes="caption" TextWrapping="Wrap" MaxLines="2"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" TabIndex="2" Content="Remove" Click="Remove" VerticalAlignment="Center">
+                    <AutomationProperties.Name>
+                      <MultiBinding StringFormat="Remove {0} #{1} from selection">
+                        <Binding Path="Name" />
+                        <Binding Path="Id" />
+                      </MultiBinding>
+                    </AutomationProperties.Name>
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>
