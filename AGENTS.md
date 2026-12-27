@@ -4,17 +4,18 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 ## Simple Made Easy
 
-- Change one behavior at a time. Prefer plain data and functions to new layers, frameworks or shared mutable state.
-- `src/Orchideskit/Orchid.cs` holds immutable data and pure rules. An ID identifies a plant; two plants can share a name.
-- `OrchidStore.cs` owns parameterized SQL. Preserve existing collections. Never reset a database to fix a schema mismatch.
-- `App.axaml.cs` selects the data directory. `MainWindow.axaml` and its code-behind own presentation and input, not business rules or SQL. Keep blocking I/O off the UI thread.
-- Keep paths and APIs portable. Use compiled bindings and check native publishing when changing dependencies.
+- Prefer plain data, pure functions and focused Avalonia controls over new layers, frameworks, mock frameworks or shared mutable state.
+- `src/Orchideskit/Orchid.cs` holds immutable data and pure rules — no Avalonia, SQLite, I/O or system clock access. An ID identifies a plant; two plants can share a name.
+- `OrchidStore*.cs` owns all parameterized SQL, migrations and transactions. Preserve existing collections. Never reset a database to fix a schema mismatch.
+- `App.axaml.cs` selects the data directory and locks the collection. Views (`MainWindow*.cs`, dialogs and `*.axaml`) own presentation and input, not business rules or SQL. Keep blocking store and file I/O off the UI thread via `Task.Run`.
+- Keep paths and APIs portable, bindings compiled, JSON source-generated, and verify Native AOT publishing and `--smoke-check` when changing dependencies or serialization.
+- Formatting, analyzer/complexity thresholds, file-size budgets, architectural boundaries and security rules are enforced deterministically (`Directory.Build.props`, `.editorconfig`, `SonarLint.xml`, `ArchitectureTests.cs`, `scripts/code_health.py`, `.semgrep/csharp.yml`, `scripts/security.py`). Never bypass them.
 
 ## Delegation
 
 - In an Orca session on Linux, act as coordinator. Automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) for Windows-native checks (Codex CLI on Windows 11) and requested independent code reviews (Pi on Linux). Run Linux checks locally. Respect explicit user choices of host, agent and scope.
 - Our [trusted Windows VM](README.md#orca-on-linux-and-windows) uses Codex CLI in YOLO mode. Verify the actual launch and report any mismatch. Leave host permissions unchanged. Full access never expands the worker's brief.
-- The coordinator owns implementation, integration, milestone updates and acceptance. A dispatched worker follows its brief, reports evidence and never delegates further. Standalone sessions can still work directly on their own host.
+- The coordinator owns implementation integration, milestone updates and acceptance. A dispatched worker follows its brief, reports evidence, never delegates further, and does not edit milestone handoffs on parallel branches.
 - Use local subagents when broad searches, independent investigations or lengthy logs would crowd the main context window. Handle other small, targeted tasks directly.
 - Give each subagent a focused question and ask for concise findings with file paths and line numbers where useful. Verify key findings and review any edits without repeating the investigation.
 
@@ -23,49 +24,66 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 - **Start at the [roadmap’s active milestone](docs/milestones/README.md#active-milestone).** Follow its link to the latest handoff. The roadmap alone identifies the active milestone. If it is missing or ambiguous, ask rather than guessing from file order.
 - **Plan each milestone in its own document** under `docs/milestones/`. Include scope, backlog, story IDs and dependencies, observable acceptance checks, Done criteria, completion review, decision log, session log and handoff. Link to earlier decisions by ID instead of copying them.
 - **Stay within the agreed scope.** Planning or approving a plan never authorizes implementation. Without a story ID, resume `In progress` or take the first `Ready` story. If neither exists, follow the handoff for planning only. Before coding, read the chosen story, its dependencies, relevant decisions and latest handoff. Clarify unresolved product choices with the user.
-- **Keep the plan current.** In the same change set, update story state, check only verified outcomes and append a session entry. Log decisions and scope changes with reasons. Preserve deferred story IDs and record the target milestone or mark it undecided. Update the handoff with blockers and the next concrete step.
-- **Review before closing.** When all in-scope stories meet the plan’s Done criteria and the checks below, review the complete workflows and record the results. Resolve blocking gaps before marking the milestone Done. Preserve completed plans, decisions and verification history.
-- **Transition through the roadmap.** Update milestone statuses and point the single active link to the next agreed plan’s `#handoff`, or state that none is active. Do not hard-code the current milestone in these rules.
+- **Keep plans current without merge conflicts.** The coordinator updates story state, checked outcomes, decisions and `#handoff` at integration time rather than editing tail logs concurrently across parallel feature branches. Preserve deferred story IDs and completed history.
+- **Review before closing.** When all in-scope stories meet the plan’s Done criteria and verification checks, review complete workflows and record results. Transition through the roadmap’s single active link.
 
-## Required TDD loop
+<a id="required-tdd-loop"></a>
 
-Work on one behavior at a time. Run the full suite before changing code to establish a baseline. Investigate unexpected failures before proceeding.
+## Agentic Specification Workflow (Uncertainty-Tiered)
 
-- **Learn from related fixes.** Check the closest existing implementation, its regression tests and relevant findings in the milestone log. Reuse a proven solution when the same requirement applies.
-- **Name what must stay unchanged.** Alongside the intended change, identify the existing behavior or state most at risk. Keep it covered through the change.
-- **Verify the test conditions.** Check that the data, action and resulting state actually exercise the requirement. For example, prove the view scrolled away from its starting position before testing that it returns.
+Match ceremony to risk. Before editing code, establish a green baseline (`./.dotnet/dotnet test`) and classify the task:
 
-1. **Red:** For each feature or bug fix, first write a focused test in `tests/Orchideskit.Tests` (or use an existing failing test). Assert an observable outcome from the requirement, not the current implementation. Run it before changing production code. Confirm the test actually ran and failed for the expected reason. A build error, setup failure or zero matching tests is not red. If it passes, investigate what is missing before implementing anything.
-2. **Green:** Make the smallest general production change that satisfies the requirement. Rerun the same test unchanged and confirm it passes.
-3. **Refactor:** Clean up only while green. Rerun relevant tests after each edit. Run the full build and unfiltered suite below before moving to the next behavior and after the final code change.
+| Tier | When to use | Workflow & review gate |
+| --- | --- | --- |
+| **Tier 1 — Low risk / Mechanical** | Docs, formatting, lint/guardrail additions, isolated bug with clear reproduction, single pure-logic rule. | Write or update a focused pure-domain or boundary test (confirm Red → Green), implement cleanly, run full verification, single review. |
+| **Tier 2 — Standard feature / Story** | New user workflow, UI view or store query with agreed acceptance criteria (e.g., M1.5-09, M1.5-10, M1.5-17). | **1. Spec Gate (Test-First Human Review):** Draft readable high-level boundary tests in `tests/Orchideskit.Tests/Specs/` (SQLite/persistence contracts, pure domain specs, and workflow specs via `CollectionAppDriver`) covering happy paths, negative cases, error recovery and what must stay unchanged. Run them to prove **Red** for the expected behavioral gap. **Pause for human review and approval of the spec tests.**<br>**2. Autonomous Implementation:** Once approved, implement freely within automated guardrails until green, run full verification and applicable native smoke checks, then submit for risk-focused review. |
+| **Tier 3 — High risk / High uncertainty** | SQLite schema migrations, backup/recovery or locking logic, OS-specific focus/accessibility/windowing, async UI lifecycle changes, Native AOT/dependency/CI/security changes. | Short design/decision proposal (`Dxx`) → **Spec Gate** (including migration, rollback and failure-mode tests) → implementation → **mandatory line-by-line human inspection**, independent review when requested, and native two-platform verification. Never relax code inspection on Tier 3. |
 
-For behavior-preserving refactors, start with passing coverage, adding characterization tests first if needed. For behavior that cannot be automated, explain why and record a reproducible before/after check using the relevant skill. Documentation-only edits need no new application tests.
+### Strict Red-Before-Green & Zero Test-Tampering Rules
 
-### When a check fails
+- **Verify Red:** Every behavioral change starts with an executable high-level or pure-domain test that runs and fails for the expected requirement gap. A build error, setup failure or zero matching tests is not Red.
+- **Freeze Approved Specs:** Once a spec test is approved (or already passing on `main`), never delete, skip, weaken, widen tolerances, hard-code fixture answers or bypass code under test to get green.
+- **When a Check Fails:** Diagnose the root cause. If an existing test conflicts with a new requirement, name the conflicting requirement, preserve all still-valid assertions and confirm with the user before changing it. If blocked, report the failure and what remains unverified; never claim completion.
+- **No Guardrail Suppression:** Never add `#pragma warning disable`, `[SuppressMessage]`, `// nosem`, `[Fact(Skip = ...)]`, coverage exclusions, or hook/lock bypasses without explicit human approval and a recorded reason.
+- **Keep Handoffs Verifiable:** Name the spec/regression tests, the observed Red failure and Green result, and exact final build, suite (passed/failed/skipped), coverage and native check outcomes. Report only checks actually run.
 
-- Diagnose the cause. Never delete, skip, weaken or filter out a failing test to get green. Never suppress errors, retry until lucky, hard-code fixture answers or bypass the code under test.
-- If a test appears wrong, identify the conflicting requirement before changing it. Preserve all still-valid assertions and explain the correction. If the intended behavior is unclear, stop and ask.
-- Rerun the failed check after the fix, then the full suite. If blocked, report the failure and what remains unverified. Do not claim completion.
-- In the handoff, name each behavior's test, the observed red failure and green result, and the final build and suite results (including skips). Report only checks actually run.
+### Turning Review Feedback into Automated Rules
+
+When human review or native testing reveals a recurring defect or architectural smell, do not leave the lesson only in prose:
+
+1. Prefer promoting it to a **deterministic guardrail** (`.editorconfig`, `SonarLint.xml`, `.semgrep/csharp.yml`, `ArchitectureTests.cs`, or `scripts/code_health.py`).
+2. If behavioral or contractual, capture it in a **readable high-level spec** (`Specs/Workflows/`, `Specs/Persistence/`, `Specs/Domain/`, or `Specs/AccessibilityAndLayout/`).
+3. Update a shared skill (`.agents/skills/<name>/SKILL.md`) only when judgment cannot be automated (such as visual composition or screen-reader ergonomics).
+
+### Opportunistic Pruning of Legacy Brittle Tests
+
+Do not blindly delete legacy tests upfront. When modifying a module with brittle visual-tree, hardcoded-hex or temporary-dialog tests (such as `CollectionWindow*Tests.cs`), consolidate or retire affected legacy tests **only** when:
+
+1. Every still-valid user-visible requirement is covered by a readable spec in `Specs/`, centralized `ThemeContrastSpecs`, or a deterministic guardrail (or the legacy UI surface itself is being retired, e.g. M1.5-17).
+2. Each retired or consolidated test is explicitly listed in the PR’s `## Review of safeguards` section with its replacement (`Retired test → Replaced by`).
+3. Legacy ceilings in `scripts/code_health.py` are ratcheted down as files shrink.
 
 ## Verify from the repository root
 
-- Use `./.dotnet/dotnet` in every shell, not a system SDK. On a fresh checkout or after SDK/lock changes, run `./setup.sh` (Linux) or `./setup.ps1` (Windows PowerShell). No activation required. Never commit `.dotnet/`.
-- Run `./.dotnet/dotnet build` and `./.dotnet/dotnet test`. Use `./.dotnet/dotnet test --filter "FullyQualifiedName~TestName"` for focused runs only, never as a substitute for the full suite.
-- Restores are locked by default. Never bypass a mismatch just to pass a build. For an intentional SDK or dependency update follow [README.md](README.md#sdk-and-dependencies), review and commit the generated `packages.lock.json` changes. Do not edit lock files manually.
-- Never use personal data for testing. Set `ORCHIDESKIT_DATA_DIR` to a new absolute temporary directory before running the UI.
+- Use `./.dotnet/dotnet` in every shell, not a system SDK. On a fresh checkout or after SDK/lock changes, run `./setup.sh` (Linux) or `./setup.ps1` (Windows PowerShell). Never commit `.dotnet/`.
+- Run full verification before finishing any code change:
+  - `git diff --check`
+  - `python3 -B -m unittest discover -s scripts` (`python` on Windows)
+  - `python3 scripts/code_health.py`
+  - `./.dotnet/dotnet format --verify-no-changes --no-restore`
+  - `./.dotnet/dotnet build -warnaserror` (and Release `-c Release` before milestone/release sign-off)
+  - `./.dotnet/dotnet test` (use `--filter "FullyQualifiedName~TestName"` for iteration only, never as a substitute for the full unfiltered suite)
+  - `python3 scripts/security.py` (compares working tree to `HEAD`; run `--base <commit>` before pushing committed changes, `--full` before releases or scanner/policy changes; keep the staged Gitleaks hook enabled)
+- For Native AOT, startup, dependency or serialization changes, publish for the current OS and run the isolated `--smoke-check` against a fresh temporary `ORCHIDESKIT_DATA_DIR`.
+- Restores are locked by default. Never bypass a mismatch just to pass a build. Follow [README.md](README.md#sdk-and-dependencies) for intentional SDK or dependency updates, review and commit generated `packages.lock.json` changes, and never edit lock files manually.
+- Never use personal data for testing. Always set `ORCHIDESKIT_DATA_DIR` to a new absolute temporary directory before running the UI or `--smoke-check`.
 - Report what ran and what could not be verified. Cross-publishing is not a runtime test.
-
-## Local security checks
-
-- After a change set and before committing, run `python3 scripts/security.py` (`python` on Windows). It selects checks from staged, unstaged and untracked paths. Don't run history or network scans on each TDD iteration. Keep the staged Gitleaks hook enabled.
-- Before pushing already committed changes, compare to the branch point with `--base <commit>`. Run `--full` before releases, after security policy changes or when the base is uncertain. For scanner changes also run `python3 -B -m unittest discover -s scripts`. See [README.md](README.md#local-security-checks).
-- A missing tool, incomplete scan or finding is not a pass. Diagnose, fix and rerun. Don't bypass hooks, suppress results, relax thresholds or add exclusions without explicit human approval. Report the checks run and any gaps; redact secrets.
 
 ## Shared skills
 
 Codex, Google Antigravity and Pi use `.agents/skills/<name>/SKILL.md`. Keep a single copy with matching `name` and a task-specific `description` in YAML frontmatter.
 
-- [orchideskit-ui](.agents/skills/orchideskit-ui/SKILL.md) — use when designing, implementing or reviewing Avalonia UI, input, accessibility, copy or branding.
-- [desktop-smoke-test](.agents/skills/desktop-smoke-test/SKILL.md) — check startup, persistence and affected UI transitions in an isolated collection.
-- `sqlite-schema-change` — evolve the schema without losing plants.
+- [orchideskit-ui](.agents/skills/orchideskit-ui/SKILL.md) — Avalonia desktop UI design, accessibility, keyboard/focus behavior, copy and branding.
+- [desktop-smoke-test](.agents/skills/desktop-smoke-test/SKILL.md) — Native startup, persistence and UI checks in an isolated collection.
+- [sqlite-schema-change](.agents/skills/sqlite-schema-change/SKILL.md) — Data-preserving SQLite migrations.
+- [orca-delegation](.agents/skills/orca-delegation/SKILL.md) — Windows-native verification via Codex CLI on Windows 11 and independent Linux code reviews via Pi.

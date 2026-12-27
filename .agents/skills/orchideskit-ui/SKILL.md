@@ -5,7 +5,7 @@ description: Design, implement or review Orchideskit’s Avalonia desktop UI for
 
 # Orchideskit desktop UI
 
-Read the [desktop design guide](../../../docs/design/README.md) for visual decisions. Inspect `src/Orchideskit/App.axaml`, the affected view and its input handlers together. Follow [AGENTS.md](../../../AGENTS.md) for scope and TDD. A design or review request is read-only unless the user asks for changes.
+Read the [desktop design guide](../../../docs/design/README.md) for visual decisions. Inspect `src/Orchideskit/App.axaml`, the affected view and its input handlers together. Follow [AGENTS.md](../../../AGENTS.md) for scope, uncertainty tiers and the test-first specification gate. A design or review request is read-only unless the user asks for changes.
 
 ## Walk the collector’s task
 
@@ -40,9 +40,10 @@ For example, switching from a short name to a wrapped name may move the ID and b
 
 ## Test the transition
 
-- Exercise **A → B → A** where reversible. Hold other conditions fixed. Assert the intended difference and what must stay unchanged at each step. Compare positions relative to the same pane, not just control order. Compare equivalent values when missing, set and cleared.
-- Test both sides of a wrap, overflow or layout change. Verify the actual bounds and that the transition occurred. Avalonia headless windows can ignore resizing after `Show`. Set initial dimensions before showing, or resize the workspace directly for a layout test. Repeat real window resizing natively.
-- Check what the collector sees and what assistive technology exposes. Focus alone does not prove a visible outline. Hidden sizing labels must not create duplicate accessible names. Check the open popup or embedded viewer itself, not just its host’s style.
+- Write readable workflow specs via `CollectionAppDriver` under `tests/Orchideskit.Tests/Specs/Workflows/` rather than adding raw visual-tree or hardcoded-hex assertions to monolithic legacy files. Exercise **A → B → A** where reversible, holding other conditions fixed and asserting both the intended change and what must stay unchanged.
+- Keep headless assertions at the behavioral, accessibility and viewport-containment boundary (visible focus, keyboard navigation order, meaningful `AutomationPeer` names without duplicate hidden labels, and no clipping/overlap at 720×600 and 1280×800). Audit WCAG palette contrast centrally in `ThemeContrastSpecs.cs` rather than repeating color hex assertions per control.
+- Test both sides of a wrap, overflow or layout change when the story changes layout geometry. Avalonia headless windows can ignore resizing after `Show`; set initial dimensions before showing, or resize the workspace directly for a layout test, and repeat real window resizing natively.
+- Reserve exact pixel polish, native font antialiasing, OS popup/UIA/AT-SPI routing and rendered contrast checks for native verification (`desktop-smoke-test`), not brittle template-part assertions.
 
 ## Verify and report
 

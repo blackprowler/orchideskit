@@ -98,13 +98,13 @@ uv venv --python 3.12 artifacts/security-tools/venv
 uv pip install --python artifacts/security-tools/venv semgrep==1.189.0
 ```
 
-Semgrep uses three local rules for dynamic SQL, TLS validation bypass and BinaryFormatter, not a remote ruleset. NuGet and OSV need advisory data from external services; OSV queries include package names and versions. Missing tools and failed checks stop the run. Resolve findings and rerun before committing. Test check selection with `python3 -B -m unittest discover -s scripts`.
+Semgrep uses seven local rules (dynamic SQL, TLS validation bypass, BinaryFormatter, SQLite isolation outside `OrchidStore`, blocking UI-thread store I/O, reflection-based JSON serialization and AOT-unsafe runtime reflection), not a remote ruleset. NuGet and OSV need advisory data from external services; OSV queries include package names and versions. Missing tools and failed checks stop the run. Resolve findings and rerun before committing. Test check selection, code-health and CI report validation with `python3 -B -m unittest discover -s scripts` and run `python3 scripts/code_health.py` before committing.
 
 ## Pull request checks
 
-The Desktop workflow checks formatting, treats build and publish warnings as errors, runs the full Release suite and publishes Native AOT on Linux and Windows. CI rejects skips, fewer than the six original test cases, and missing or empty coverage. Line coverage is reported, not a percentage target. Download the TRX and Cobertura reports from the workflow run. A test count cannot detect every removed test; review changes to tests and CI explicitly.
+The Desktop workflow runs on Linux and Windows: it runs script unit tests and `scripts/code_health.py` (file-size caps and anti-suppression checks), checks formatting (`dotnet format`), treats build, analyzer (`SonarAnalyzer.CSharp` complexity thresholds) and publish warnings as errors, runs the full Release suite, publishes Native AOT and executes the isolated `--smoke-check` against the published binary on both `linux-x64` and `win-x64`. CI rejects skips, fewer than the ratcheted test floor, overall line coverage below 85% and core domain/store (`Orchid`, `OrchidStore`) coverage below 90%. A separate `security` job runs `python3 scripts/security.py --full` with pinned, checksum-verified scanners. Download the TRX and Cobertura reports from the workflow run. Review changes to tests, safeguards and CI explicitly.
 
-To enforce this on `main`, a repository administrator must require pull requests and the `verify (linux-x64)` and `verify (win-x64)` status checks in a GitHub branch ruleset after their first run. Require independent approval and dismiss stale approvals if another reviewer is available.
+To enforce this on `main`, a repository administrator must require pull requests and the `verify (linux-x64)`, `verify (win-x64)` and `security` status checks in a GitHub branch ruleset after their first run. Require independent approval and dismiss stale approvals if another reviewer is available.
 
 ## Coding agents
 

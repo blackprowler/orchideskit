@@ -1,16 +1,20 @@
-## Behavior and acceptance criteria
+## Behavior, tier, and acceptance criteria
 
-<!-- For milestone work, link the story and update its progress and handoff in the plan. -->
-<!-- What should the user observe? What should stay unchanged? -->
+<!-- Uncertainty tier: Tier 1 (mechanical) / Tier 2 (standard feature — Spec Gate) / Tier 3 (high risk — full review). -->
+<!-- For milestone work, link the story and note whether the coordinator will update the plan on integration. -->
+<!-- What should the user observe? What must stay unchanged? -->
+- Tier:
+- Story / scope:
+- Observable behavior & unchanged invariants:
 
-## Verification
+## Specification & verification
 
-<!-- For each behavior, name the test and the failure observed before the fix. For a refactor or docs-only change, explain why red doesn't apply. -->
-- Red:
-- Green (same test, unchanged):
-- Full build and unfiltered suite (passed / failed / skipped):
-- Manual checks and anything not verified:
+<!-- Name the readable spec/contract tests (and observed Red failure before implementation, or explain why Red does not apply). -->
+- Spec tests (Red before implementation):
+- Spec tests (Green, unchanged):
+- Full verification (`dotnet format`, `code_health.py`, `dotnet build -warnaserror`, `dotnet test` passed/failed/skipped, `scripts/security.py`):
+- Native AOT `--smoke-check`, desktop checks, and anything not verified:
 
 ## Review of safeguards
 
-<!-- Call out removed or modified tests, assertions, coverage exclusions, CI or agent rules. Explain why each change preserves the intended protection, or write 'None'. -->
+<!-- Map any retired, consolidated, or modified legacy tests (`Retired test -> Replaced by`), and call out any changes to analyzers, code-health limits, Semgrep rules, CI, or agent rules. Write 'None' if unchanged. -->
