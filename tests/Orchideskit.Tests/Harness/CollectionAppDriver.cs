@@ -1,0 +1,336 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Xunit;
+using static Orchideskit.Tests.Harness.HeadlessCollectionHarness;
+
+namespace Orchideskit.Tests.Harness;
+
+public sealed class CollectionAppDriver
+{
+    private CollectionAppDriver(MainWindow window, string dataDirectory, string databasePath)
+    {
+        Window = window;
+        DataDirectory = dataDirectory;
+        DatabasePath = databasePath;
+    }
+
+    public MainWindow Window { get; private set; }
+    public string DataDirectory { get; }
+    public string DatabasePath { get; }
+
+    public OrchidStore OpenStore() => new(DatabasePath);
+
+    public IReadOnlyList<Orchid> VisibleOrchids =>
+        OrchidList.Items.Cast<Orchid>().ToArray();
+
+    public Orchid? SelectedOrchid => OrchidList.SelectedItem as Orchid;
+    public string? StatusMessage => Find<TextBlock>("Message").Text;
+    public string? SearchMessage => Find<TextBlock>("SearchMessage").Text;
+    public string? MatchCount => Find<TextBlock>("MatchCount").Text;
+    public string? CollectionTotal => Find<TextBlock>("CollectionTotal").Text;
+    public string? TimelineMessage => Find<TextBlock>("TimelineMessage").Text;
+
+    public IReadOnlyList<HistoryEntry> TimelineEntries =>
+        Find<ItemsControl>("Timeline").Items.Cast<HistoryEntry>().ToArray();
+
+    public string[] VisibleProfileText =>
+        Find<StackPanel>("ProfileFields")
+            .GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Text is not null)
+            .Select(t => t.Text!)
+            .ToArray();
+
+    public bool IsAddEnabled => Find<Border>("Entry").IsEnabled;
+    public bool IsMoreEnabled => VisibleButton(Window, "More").IsEffectivelyEnabled;
+
+    private ListBox OrchidList => Find<ListBox>("OrchidList");
+
+    public static Task RunAsync(Func<CollectionAppDriver, Task> spec, params string[] initialOrchids) =>
+        RunWithSetupAsync(path =>
+        {
+            var store = new OrchidStore(path);
+            foreach (var name in initialOrchids)
+                store.Add(name);
+        }, spec);
+
+    public static async Task RunWithSetupAsync(Action<string> seedDatabase, Func<CollectionAppDriver, Task> spec)
+    {
+        const string variable = "ORCHIDESKIT_DATA_DIR";
+        var previous = Environment.GetEnvironmentVariable(variable);
+        var directory = Directory.CreateTempSubdirectory("orchideskit-spec-");
+        try
+        {
+            Environment.SetEnvironmentVariable(variable, directory.FullName);
+            var databasePath = Path.Combine(directory.FullName, "collection.db");
+            seedDatabase(databasePath);
+
+            await using var session = HeadlessUnitTestSession.StartNew(typeof(App));
+            await session.Dispatch(async () =>
+            {
+                var window = new MainWindow();
+                var driver = new CollectionAppDriver(window, directory.FullName, databasePath);
+                try
+                {
+                    await WaitForFeedback(window, window.Show);
+                    window.UpdateLayout();
+                    await spec(driver);
+                }
+                finally
+                {
+                    await CloseCollection(driver.Window);
+                }
+                return true;
+            }, CancellationToken.None);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    public async Task ReopenAsync()
+    {
+        await CloseCollection(Window);
+        var next = new MainWindow();
+        Window = next;
+        await WaitForFeedback(next, next.Show);
+        next.UpdateLayout();
+    }
+
+    public async Task AddOrchidAsync(string name)
+    {
+        var input = OpenAddRowIfHidden();
+        input.Text = name;
+        input.Focus();
+        await WaitForAdd(input, () => Press(Window, PhysicalKey.Enter));
+        Window.UpdateLayout();
+    }
+
+    public void CloseAddRow()
+    {
+        var close = Find<Button>("CloseAddAction");
+        Click(Window, close);
+    }
+
+    public void Search(string query)
+    {
+        var input = Find<TextBox>("SearchInput");
+        input.Text = query;
+        Window.UpdateLayout();
+    }
+
+    public void ClearSearch()
+    {
+        var clear = Assert.Single(Window.GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Clear search");
+        Click(Window, clear);
+    }
+
+    public void SwitchToArchive()
+    {
+        Click(Window, VisibleButton(Window, "Archive"));
+    }
+
+    public void SwitchToMyOrchids()
+    {
+        Click(Window, VisibleButton(Window, "My orchids"));
+    }
+
+    public async Task SelectOrchidAsync(long id)
+    {
+        var plant = VisibleOrchids.Single(p => p.Id == id);
+        var container = Require(OrchidList.ContainerFromItem(plant));
+        Click(Window, container);
+        await WaitForTimelineLoadedAsync();
+    }
+
+    public async Task ArchiveSelectedAsync(string reason, string? date = null, string note = "")
+    {
+        Click(Window, VisibleButton(Window, "Archive orchid"));
+        var dialog = Assert.Single(Window.OwnedWindows);
+        dialog.UpdateLayout();
+        Require(dialog.FindControl<ComboBox>("Reason")).SelectedItem = reason;
+        if (date is not null)
+            Require(dialog.FindControl<TextBox>("DateInput")).Text = date;
+        Require(dialog.FindControl<TextBox>("NoteInput")).Text = note;
+        VisibleButton(dialog, "Archive orchid").Focus();
+        await SubmitDialogAsync(dialog);
+        Window.UpdateLayout();
+    }
+
+    public async Task RestoreSelectedAsync()
+    {
+        Click(Window, VisibleButton(Window, "Restore orchid"));
+        var dialog = Assert.Single(Window.OwnedWindows);
+        dialog.UpdateLayout();
+        VisibleButton(dialog, "Restore orchid").Focus();
+        await SubmitDialogAsync(dialog);
+        Window.UpdateLayout();
+    }
+
+    public async Task AddTimelineEventAsync(string kind, string? date = null, string note = "", string fertilizer = "")
+    {
+        Click(Window, VisibleButton(Window, "Add event"));
+        var dialog = Assert.Single(Window.OwnedWindows);
+        dialog.UpdateLayout();
+        PopulateEventDialog(dialog, kind, date, note, fertilizer);
+        VisibleButton(dialog, "Save changes").Focus();
+        await SubmitDialogAsync(dialog);
+        await WaitForTimelineLoadedAsync();
+    }
+
+    public async Task EditTimelineEventAsync(int index, string? kind = null, string? date = null,
+        string? note = null, Action<Window>? beforeSubmit = null)
+    {
+        var timeline = Find<ItemsControl>("Timeline");
+        var row = Require(timeline.ContainerFromIndex(index));
+        var edit = Assert.Single(row.GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && Equals(b.Content, "Edit"));
+        Click(Window, edit);
+        var dialog = Assert.Single(Window.OwnedWindows);
+        dialog.UpdateLayout();
+        PopulateEventDialog(dialog, kind, date, note, null);
+        beforeSubmit?.Invoke(dialog);
+        VisibleButton(dialog, "Save changes").Focus();
+        await SubmitDialogAsync(dialog);
+        await WaitForTimelineLoadedAsync();
+    }
+
+    public async Task BackUpToAsync(string path, bool confirmOverwrite = false)
+    {
+        Window.PickBackupPath = _ => Task.FromResult<string?>(path);
+        ChooseMoreItem("Back up");
+        await Task.Yield();
+        if (Window.OwnedWindows.Count > 0)
+        {
+            var confirm = Assert.Single(Window.OwnedWindows);
+            confirm.UpdateLayout();
+            var label = confirmOverwrite ? "Replace backup" : "Cancel";
+            Click(confirm, VisibleButton(confirm, label));
+        }
+        await WaitUntilAsync(() => Find<MenuItem>("BackupAction").IsEnabled);
+        Window.UpdateLayout();
+    }
+
+    public async Task<string?> RecoverFromAsync(string path, bool confirmReplace = true)
+    {
+        Window.PickRecoveryPath = () => Task.FromResult<string?>(path);
+        ChooseMoreItem("Recover");
+        await Task.Yield();
+        if (Window.OwnedWindows.Count > 0)
+        {
+            var confirm = Assert.Single(Window.OwnedWindows);
+            confirm.UpdateLayout();
+            var label = confirmReplace ? "Replace collection" : "Cancel";
+            VisibleButton(confirm, label).Focus();
+            await SubmitDialogAsync(confirm);
+        }
+
+        await WaitUntilAsync(() => Window.OwnedWindows.Count > 0 || IsMoreEnabled);
+        string? safetyPath = null;
+        if (Window.OwnedWindows.Count > 0)
+        {
+            var receipt = Assert.Single(Window.OwnedWindows);
+            receipt.UpdateLayout();
+            safetyPath = receipt.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()?.Text;
+            Click(receipt, VisibleButton(receipt, "Close"));
+        }
+        await WaitUntilAsync(() => IsMoreEnabled);
+        Window.UpdateLayout();
+        return safetyPath;
+    }
+
+    public async Task WaitForTimelineLoadedAsync()
+    {
+        await WaitUntilAsync(() => TimelineMessage != "Opening history…");
+        Window.UpdateLayout();
+    }
+
+    private TextBox OpenAddRowIfHidden()
+    {
+        var input = Find<TextBox>("NameInput");
+        if (!input.IsEffectivelyVisible)
+            Click(Window, VisibleButton(Window, "Add orchid"));
+        return input;
+    }
+
+    private void ChooseMoreItem(string header)
+    {
+        var more = VisibleButton(Window, "More");
+        Click(Window, more);
+        var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+        var item = Assert.Single(menu.Items.Cast<MenuItem>(), i => Equals(i.Header, header));
+        var popup = Require(TopLevel.GetTopLevel(item));
+        popup.UpdateLayout();
+        Click(popup, item);
+    }
+
+    private static void PopulateEventDialog(Window dialog, string? kind, string? date, string? note, string? fertilizer)
+    {
+        if (kind is not null)
+        {
+            Require(dialog.FindControl<ComboBox>("Kind")).SelectedItem = kind;
+            dialog.UpdateLayout();
+        }
+        if (date is not null)
+            Require(dialog.FindControl<TextBox>("DateInput")).Text = date;
+        if (fertilizer is { Length: > 0 })
+            Require(dialog.FindControl<TextBox>("FertilizerInput")).Text = fertilizer;
+        if (note is not null)
+            Require(dialog.FindControl<TextBox>("NoteInput")).Text = note;
+    }
+
+    private T Find<T>(string name) where T : Control => Require(Window.FindControl<T>(name));
+
+    public static T Require<T>(T? value) where T : class
+    {
+        Assert.NotNull(value);
+        return value;
+    }
+
+    public static T RequireValue<T>(T? value) where T : struct
+    {
+        Assert.NotNull(value);
+        return value.Value;
+    }
+
+    private static Button VisibleButton(Window window, string label) =>
+        Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && Equals(b.Content, label));
+
+    private static void Click(TopLevel topLevel, Control target)
+    {
+        var center = RequireValue(target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), topLevel));
+        topLevel.MouseDown(center, MouseButton.Left);
+        topLevel.MouseUp(center, MouseButton.Left);
+        topLevel.UpdateLayout();
+    }
+
+    private static void Press(TopLevel topLevel, PhysicalKey key)
+    {
+        topLevel.KeyPressQwerty(key, RawInputModifiers.None);
+        topLevel.KeyReleaseQwerty(key, RawInputModifiers.None);
+        topLevel.UpdateLayout();
+    }
+
+    private static async Task SubmitDialogAsync(Window dialog)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        dialog.Closed += (_, _) => closed.TrySetResult();
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Yield();
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+            await Task.Delay(10, timeout.Token);
+    }
+}

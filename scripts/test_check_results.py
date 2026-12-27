@@ -41,10 +41,10 @@ def _run_check(trx: Path, cobertura: Path) -> subprocess.CompletedProcess:
 class CheckResultsTests(unittest.TestCase):
     def test_valid_suite_and_coverage_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
-            trx, cob = _write_reports(Path(tmp), total=476, passed=476)
+            trx, cob = _write_reports(Path(tmp), total=584, passed=584)
             result = _run_check(trx, cob)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('476 tests passed', result.stdout)
+            self.assertIn('584 tests passed', result.stdout)
 
     def test_rejects_test_count_below_boundary_floor(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -54,20 +54,20 @@ class CheckResultsTests(unittest.TestCase):
 
     def test_rejects_skipped_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
-            trx, cob = _write_reports(Path(tmp), total=476, passed=475, not_executed=1)
+            trx, cob = _write_reports(Path(tmp), total=584, passed=583, not_executed=1)
             result = _run_check(trx, cob)
             self.assertNotEqual(result.returncode, 0)
 
     def test_rejects_overall_coverage_below_floor(self):
         with tempfile.TemporaryDirectory() as tmp:
-            trx, cob = _write_reports(Path(tmp), total=476, passed=476, overall_rate=0.80)
+            trx, cob = _write_reports(Path(tmp), total=584, passed=584, overall_rate=0.80)
             result = _run_check(trx, cob)
             self.assertNotEqual(result.returncode, 0)
 
     def test_rejects_core_domain_or_store_coverage_below_floor(self):
         for field in ('orchid_rate', 'store_rate'):
             with self.subTest(field=field), tempfile.TemporaryDirectory() as tmp:
-                trx, cob = _write_reports(Path(tmp), total=476, passed=476, **{field: 0.85})
+                trx, cob = _write_reports(Path(tmp), total=584, passed=584, **{field: 0.85})
                 result = _run_check(trx, cob)
                 self.assertNotEqual(result.returncode, 0)
 
@@ -77,7 +77,7 @@ class CheckResultsTests(unittest.TestCase):
             trx = directory / 'results.trx'
             trx.write_text(
                 '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">'
-                '<ResultSummary><Counters total="476" passed="476" notExecuted="0" /></ResultSummary>'
+                '<ResultSummary><Counters total="584" passed="584" notExecuted="0" /></ResultSummary>'
                 '</TestRun>',
                 encoding='utf-8',
             )

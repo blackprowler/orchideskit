@@ -3,7 +3,7 @@
 import sys
 import xml.etree.ElementTree as ET
 
-MIN_TESTS = 475
+MIN_TESTS = 575
 MIN_OVERALL_COVERAGE = 0.85
 MIN_CORE_COVERAGE = 0.90
 CORE_CLASSES = ('Orchideskit.Orchid', 'Orchideskit.OrchidStore')
