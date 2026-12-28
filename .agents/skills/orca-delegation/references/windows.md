@@ -4,7 +4,7 @@ Read `orca-ide skills get orchestration --reference references/placement-and-rem
 
 Find the paired server with `host list --json` and check its installed agents. Match `projectId` in `project setups --environment local --json` and `project setups --environment <server-id> --json`. Require a ready Git checkout with `hostId: local` on the VM. Each host has its own `repoId`.
 
-For Windows use `--on <server-id> --agent codex --task-title "🪟 Windows verification — $scope"`. Address remote workers by Dispatch ID. Choose the workspace by task.
+For Windows checks use `--on <server-id> --agent codex --model gpt-6.1-terra --effort high --task-title "🪟 Windows verification — $scope"`. Repeat both model and effort on retries. Address remote workers by Dispatch ID. Choose the workspace by task.
 
 **Read-only Windows host check**
 
@@ -18,7 +18,6 @@ For Windows use `--on <server-id> --agent codex --task-title "🪟 Windows verif
 
 ## Verify the launch and checkout
 
-- Check the Windows launch receipt for `agent: codex` and `mode: terminal`. A structured chat can also run Codex. Verify permissions separately. If the brief omits the permission preset, look for `permissions: YOLO mode` in `orchestration worker-read --dispatch <dispatch-id> --source terminal` while the worker is open. Report unknowns or mismatches. Do not change host settings or substitute a standalone session.
-- The trusted VM uses YOLO. Leave permissions unchanged. Keep actions within the brief.
+- Match agent, model, effort and `mode: terminal` in the launch receipt. Check `permissions: YOLO mode` separately in `orchestration worker-read --dispatch <dispatch-id> --source terminal` while the worker is open. Report unknowns or mismatches. Keep the VM settings and scope unchanged.
 
 Follow [cleanup](cleanup.md) on both hosts.

@@ -192,11 +192,18 @@ Leave legacy tests in place until the affected module changes. To retire or cons
 
 The Linux coordinator [resumes work automatically](#start-a-story) when asked to continue. A fresh session at a story boundary keeps the conversation short. Story IDs are optional.
 
-**Look for 🎯 Coordinator** in the sidebar. For an authorized Tier 2/3 story it automatically dispatches a separate [📋 Specs worker](.agents/skills/orca-delegation/SKILL.md#choose-the-workspace) before the baseline. This worker handles design, test writing, builds and reruns. The coordinator shows you the specs and expected failures for approval before dispatching 🔨 Implementation.
+**Look for 🎯 Coordinator** in the sidebar. The [project defaults](.codex/config.toml) use Astra 6.3 High. The coordinator [selects the model and effort](.agents/skills/orca-delegation/SKILL.md#choose-the-model) for each assignment.
 
-Each phase gets a fresh session, including full Linux verification and desktop smoke testing. Workers share the checkout sequentially, including uncommitted changes. They return concise results and keep verbose logs in their sessions.
+| Model | Work |
+| --- | --- |
+| Astra 6.3 High, Extra High for complex or high-risk work | Architecture, spec design, writing tests, implementation and diagnosis |
+| Terra 6.1 High | Finding documentation, summarizing logs, running builds, tests and desktop smoke checks, authorized Git commits, pushes and syncs |
+
+For an authorized Tier 2/3 story, 📋 Specs starts first. Terra runs the baseline before edits and checks the new tests for the expected failures. The coordinator shows you the specs and failures for approval before dispatching 🔨 Implementation. Terra checks the fix. Workers use the same checkout sequentially, return concise results and keep logs local.
 
 Requested independent reviews go to Pi on Linux. Windows verification runs through Codex on a [paired Windows 11 VM](https://orca.dev/docs/remote-servers) with its own checkout of the same Git project. Linux workers need only the local setup.
+
+**On both trusted hosts**, use **Settings → Agents → Agent permissions → Yolo**. This disables Codex's sandbox and approval prompts. The [permission preset](https://orca.dev/docs/settings) can affect other agents and leaves custom launch arguments intact. Verify each fresh Codex launch. The [spec approval and review requirements](AGENTS.md#required-tdd-loop) still apply.
 
 **On Linux**, check the checkout and installed agents from the repository root.
 
@@ -208,7 +215,7 @@ orca-ide agent installed --environment local --json
 If Orca reports that no workspace contains this directory, register the existing checkout once with `orca-ide repo add --environment local --path "$PWD" --kind git`. Launch the coordinator from the same directory.
 
 ```sh
-orca-ide agent launch --environment local --agent codex --surface terminal --focus
+orca-ide agent launch --environment local --agent codex --model gpt-6.3-astra --effort high --surface terminal --focus
 ```
 
 Have the coordinator run `orca-ide orchestration run-current --environment local` in its own shell. A null Run ID is normal before the first assignment. If Orca reports `no_active_sender_terminal`, check that the shell preserves `ORCA_TERMINAL_HANDLE`. Never copy another pane's handle.
@@ -217,9 +224,9 @@ Have the coordinator run `orca-ide orchestration run-current --environment local
 
 > Start a fresh local Codex worker in this checkout through Orca. Keep it open. Report the OS, checkout root, full Git HEAD, agent, Run ID and Dispatch ID. Do not edit files, build, run tests or launch the app.
 
-Confirm a separate agent session and Dispatch ID in the same workspace at the same revision. A terminal title alone does not establish that a worker started.
+Confirm a separate Codex session and Dispatch ID in the same workspace at the same revision. Check the receipt for `gpt-6.1-terra` and `high`, then [verify YOLO](.agents/skills/orca-delegation/SKILL.md#choose-the-model) for that session.
 
-**On Windows**, open the checkout in Orca and sign in to Codex. Under **Settings → Agents**, select **CLI** for Codex. Our trusted VM uses **Agent permissions → Yolo**. This disables Codex's sandbox and approval prompts. Use it only on an isolated machine you trust. The [permission preset](https://orca.dev/docs/settings) can affect other agents and leaves custom launch arguments intact. Start a fresh worker to verify any change.
+**On Windows**, open the checkout in Orca and sign in to Codex. Under **Settings → Agents**, select **CLI** for Codex.
 
 From Linux, check that the host list includes the paired server and its agents include `codex`. Replace `win11` with the paired server name if it differs.
 

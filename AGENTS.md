@@ -7,10 +7,12 @@ Start with the assigned scope. Search for paths, IDs and symbols, then read the 
 ## Delegation
 
 - Dispatched workers follow only their brief, report evidence and stop. Never delegate or edit milestone handoffs.
-- Coordinators in Linux Orca automatically use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) for role labels on assignment, placement, supervision and cleanup on both hosts. Respect user scope, host, agent, titles and keep requests.
-- In Linux Orca dispatch a fresh local Codex Specs worker **immediately on Tier 2/3 authorization, before baseline or design**. It owns baseline, proposal, spec design, tests, harness and all checks through Red. Checks need no separate permission. Review the diff and reported Red without rerunning tests. **Wait for human spec approval before dispatching implementation.**
-- Use fresh Codex workers for substantial implementation, full Linux verification and desktop smoke, one per phase. Small Tier 1 tasks can stay local. Keep focused checks with the editor. One writer per checkout, edits paused for verification. Use built-in subagents for broad searches, independent investigations and long logs. Give them a focused question and paths, with `fork_turns="none"` where available.
-- Send Windows-native checks to Windows 11 Codex CLI. Verify the trusted VM's YOLO launch, report mismatches and never change permissions or expand scope. Requested independent review goes to Linux Pi. The coordinator owns decisions, approvals, integration, milestone updates and acceptance.
+- Use `gpt-6.3-astra` at `high` for development, architecture, spec design, test writing and diagnosis. Raise Astra to `xhigh` for complex design or Tier 3 work. Small Tier 1 edits can stay with an Astra coordinator.
+- Use `gpt-6.1-terra` at `high` for documentation lookup, broad searches, log summaries, builds, running tests (baseline, Red, Green and full verification), desktop smoke and authorized Git commits, pushes and syncs.
+- Use built-in subagents for searches, independent investigations and long logs. Specify model, effort, a focused question and paths with `fork_turns="none"`.
+- Linux Orca coordinators use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) on both hosts. Use YOLO for all Codex sessions. Verify launches, report mismatches and never change host permissions or expand scope. Send Windows-native work to Windows 11 Codex CLI and requested independent review to Linux Pi.
+- In Linux Orca dispatch fresh local Specs **immediately on Tier 2/3 authorization, before baseline or design**. Specs owns the proposal, specs, tests and harness. The coordinator routes checks to Terra without further permission and returns failures to the editor. Review the diff and reported Red without rerunning tests. **Wait for human spec approval before dispatching implementation.**
+- Use fresh workers for substantial implementation, full Linux verification and desktop smoke, one per phase. One writer per checkout, edits paused during checks. The coordinator owns decisions, approvals, integration, milestone updates and acceptance.
 
 ## Milestone work
 
