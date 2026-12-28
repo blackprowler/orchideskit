@@ -124,6 +124,7 @@ public partial class MainWindow
                 RefreshResults();
             else
                 SearchInput.Clear();
+            OrchidList.SelectedItem = orchid;
             OrchidList.ScrollIntoView(orchid);
             _addedInRow = true;
             NameInput.Clear();
