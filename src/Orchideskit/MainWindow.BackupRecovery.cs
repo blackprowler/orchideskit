@@ -91,6 +91,7 @@ public partial class MainWindow
                 return;
             }
             var (plants, safety) = await Task.Run(() => _store!.Recover(path, replace));
+            CloseActivity();
             OrchidList.SelectedItem = null;
             _orchids.Clear();
             _orchids.AddRange(plants);

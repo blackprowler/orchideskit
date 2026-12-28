@@ -49,7 +49,7 @@
                  MaxLines="2" TextTrimming="CharacterEllipsis" />
       <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
     </Grid>
-    <ScrollViewer Grid.Row="1" Grid.Column="1">
+    <ScrollViewer x:Name="Fields" Grid.Row="1" Grid.Column="1">
       <StackPanel Spacing="4" Margin="4">
         <TextBlock x:Name="TypeLabel" Text="Event type" Classes="fieldLabel" />
         <ComboBox x:Name="Kind" HorizontalAlignment="Stretch" PlaceholderText="Choose an event type"
@@ -85,9 +85,23 @@
                  AcceptsReturn="True" TextWrapping="Wrap" Height="84" />
       </StackPanel>
     </ScrollViewer>
+    <ScrollViewer x:Name="Preview" Grid.Row="1" Grid.Column="1" IsVisible="False" Focusable="True"
+                  AutomationProperties.Name="Preview changes">
+      <StackPanel Margin="4" Spacing="8">
+        <TextBlock Text="Preview changes" Classes="section" AutomationProperties.HeadingLevel="1" />
+        <TextBlock x:Name="ProposedEvent" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="ProposedFertilizer" TextWrapping="Wrap" />
+        <TextBlock x:Name="FertilizerRemoval" Text="The saved fertilizer will be cleared." TextWrapping="Wrap" />
+        <TextBlock Text="Note" Classes="fieldLabel" />
+        <TextBlock x:Name="ProposedNote" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
     <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     <WrapPanel Grid.Row="3" Grid.ColumnSpan="2" ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+      <Button x:Name="PreviewAction" Classes="accent" Content="Preview changes" IsVisible="False"
+              Click="PreviewChanges" AutomationProperties.HelpText="{Binding #Message.Text}" />
       <Button x:Name="SaveAction" Classes="accent" Content="Save changes" Click="Save" AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <Button x:Name="BackAction" Content="Back" IsVisible="False" Click="BackToDraft" />
       <Button Content="Cancel" IsCancel="True" Click="Cancel" />
     </WrapPanel>
   </Grid>

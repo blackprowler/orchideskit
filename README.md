@@ -10,6 +10,10 @@ To record one event for several plants, check their IDs and choose **Add event t
 
 Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **Edit** beside an event to correct it.
 
+Open **Activity** to find entries by recording time, newest first. **Review entries** takes you straight to a save. Expand a group with **Show entries** or Enter. Click an entry, or press Tab from the group and use the arrow keys to select a plant by name and ID. Choose **View orchid** to inspect its profile and History. Choose **Activity** again to return to the same entry.
+
+To correct one entry in Activity, choose **Edit**, then **Preview changes**. Use **Back** to revise the draft, **Cancel** to discard it or **Apply changes** to update the same event in History. Changing its date moves it in History and keeps it with the original save in Activity. If the change was saved but the list couldn’t refresh, choose **Reload Activity**.
+
 To record a division, save a **Division** event for one or more mothers. On each mother’s timeline, choose **Add child** on her division and keep or change the suggested name. You can add several names before saving or return to the same division later. Each child gets its own ID and starts without a purchase price. Follow the dated **Mother** and **Child** links to move between profiles, including archived orchids.
 
 If a save succeeds but the timeline cannot refresh, check access to the collection folder and choose **Reload History**. This reloads the saved events without submitting the change again.

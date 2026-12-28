@@ -24,6 +24,31 @@ public partial class SelectionReview : UserControl
 
     public bool Contains(long id) => IndexOf(id) >= 0;
 
+    // Inspection can temporarily hide the checks while a plant is renamed or archived.
+    internal void RefreshPlants(IEnumerable<Orchid> plants)
+    {
+        if (_selected.Count == 0 && _removed is null)
+            return;
+
+        var active = plants.Where(plant => plant.Archive is null).ToDictionary(plant => plant.Id);
+        var undoIndex = _removed?.Index ?? 0;
+        for (var i = _selected.Count - 1; i >= 0; i--)
+        {
+            if (active.TryGetValue(_selected[i].Id, out var current))
+                _selected[i] = current;
+            else
+            {
+                _selected.RemoveAt(i);
+                if (i < undoIndex)
+                    undoIndex--;
+            }
+        }
+        if (_removed is { } last && active.TryGetValue(last.Plant.Id, out var removed))
+            UpdateTotal((removed, undoIndex));
+        else
+            UpdateTotal();
+    }
+
     private int IndexOf(long id)
     {
         for (var i = 0; i < _selected.Count; i++)

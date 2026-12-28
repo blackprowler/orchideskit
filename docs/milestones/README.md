@@ -40,7 +40,9 @@ The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the c
 
 [Activity and Review entries](01.5-desktop-experience.md#m15-12-verification) find the exact save and show its recording time to the minute. Expand a session to check each orchid’s name and ID.
 
-**[M1.5-13 — Inspect a plant and correct an entry](01.5-desktop-experience.md#m15-13-inspect-a-plant-and-correct-an-entry) · Ready.**
+[Inspect a plant and correct an entry](01.5-desktop-experience.md#m15-13-verification) lets you return to your place in Activity and preview a change to one event. The correction appears in the plant’s History and stays in the original session.
+
+**[M1.5-14 — Edit several entries](01.5-desktop-experience.md#m15-14-edit-several-entries) · Ready.**
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 

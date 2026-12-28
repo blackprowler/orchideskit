@@ -11,11 +11,13 @@ namespace Orchideskit;
 public partial class EventWindow : Window
 {
     private readonly ObservableCollection<Orchid>? _recipients;
+    private HistoryEntry? _preview;
 
     public required OrchidStore Store { get; init; }
     public HistoryEntry? Original { get; init; }
     public bool HasChildren { get; init; }
     public bool AddingChildren { get; init; }
+    internal bool PreviewRequired { get; init; }
     public IReadOnlyList<Orchid> SavedChildren { get; private set; } = [];
     internal IReadOnlyList<Orchid> SavedRecipients { get; private set; } = [];
 
@@ -70,6 +72,11 @@ public partial class EventWindow : Window
             DateInput.Text = Original.Date;
             FertilizerInput.Text = Original.Fertilizer;
             NoteInput.Text = Original.Note;
+            if (PreviewRequired)
+            {
+                SaveAction.Content = "Apply changes";
+                ShowPreview(null);
+            }
         }
         Kind.IsEnabled = !HasChildren && !AddingChildren;
         if (_recipients is not null)
@@ -128,12 +135,47 @@ public partial class EventWindow : Window
         name.SelectAll();
     }
 
+    private void PreviewChanges(object? sender, RoutedEventArgs e)
+    {
+        if (!TryBuildDraft(out var draft, out _))
+            return;
+
+        ProposedEvent.Text = $"{draft.Kind} · {draft.DateText}";
+        ProposedFertilizer.IsVisible = draft.Fertilizer.Length > 0;
+        ProposedFertilizer.Text = $"Fertilizer used · {draft.Fertilizer}";
+        FertilizerRemoval.IsVisible = Original?.Fertilizer.Length > 0 && draft.Fertilizer.Length == 0;
+        ProposedNote.Text = draft.Note.Length > 0 ? draft.Note : "No note";
+        ShowPreview(draft);
+        Preview.ScrollToHome();
+        Preview.Focus(NavigationMethod.Tab);
+    }
+
+    private void BackToDraft(object? sender, RoutedEventArgs e)
+    {
+        ShowPreview(null);
+        FocusField();
+    }
+
+    private void ShowPreview(HistoryEntry? draft)
+    {
+        _preview = draft;
+        Message.Text = null;
+        Fields.IsVisible = draft is null;
+        PreviewAction.IsVisible = draft is null;
+        Preview.IsVisible = draft is not null;
+        SaveAction.IsVisible = draft is not null;
+        BackAction.IsVisible = draft is not null;
+    }
+
     private async void Save(object? sender, RoutedEventArgs e)
     {
         if (!Entry.IsEnabled || !SaveAction.IsEnabled || (_recipients is null && DataContext is not Orchid))
             return;
 
-        if (!TryBuildDraft(out var draft, out var names))
+        // Apply exactly what was previewed, including after a failed attempt.
+        var draft = _preview;
+        string[] names = [];
+        if (draft is null && (PreviewRequired || !TryBuildDraft(out draft, out names)))
             return;
 
         Entry.IsEnabled = false;
@@ -156,6 +198,8 @@ public partial class EventWindow : Window
         Entry.IsEnabled = true;
         if (saved is not null)
             Close(saved);
+        else if (_preview is not null)
+            SaveAction.Focus(NavigationMethod.Tab);
         else
             FocusField();
     }

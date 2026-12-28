@@ -11,6 +11,11 @@ namespace Orchideskit;
 
 public partial class ActivityView : UserControl
 {
+    private ActivityRow? _selectedRow;
+    private Vector _offset;
+
+    internal ActivityEntry? SelectedEntry => _selectedRow?.SelectedEntry;
+
     public ActivityView()
     {
         InitializeComponent();
@@ -20,6 +25,7 @@ public partial class ActivityView : UserControl
     internal void Clear()
     {
         Rows.IsVisible = false;
+        Select(null, null);
         Rows.ItemsSource = null;
         Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         Reload.IsVisible = false;
@@ -28,16 +34,20 @@ public partial class ActivityView : UserControl
 
     internal void Loading()
     {
-        Clear();
+        // Keep the virtualized layout while inspecting. Hidden rows cannot be acted on during a read.
+        if (Rows.IsVisible && Rows.Scroll is { } scroll)
+            _offset = scroll.Offset;
+        Rows.IsVisible = false;
+        Reload.IsVisible = false;
         Status.Text = "Opening Activity…";
         // The first visit must attach the status before it can receive focus.
         UpdateLayout();
         Status.Focus(NavigationMethod.Tab);
     }
 
-    internal void ShowFailure()
+    internal void ShowFailure(string? confirmation)
     {
-        Status.Text = "Couldn’t open events. Check access to the data folder and choose Reload Activity.";
+        Status.Text = confirmation + "Couldn’t open events. Check access to the data folder and choose Reload Activity.";
         Reload.IsVisible = true;
         if (Status.IsFocused)
             Reload.Focus(NavigationMethod.Tab);
@@ -47,40 +57,132 @@ public partial class ActivityView : UserControl
     {
         if (sessions.Length == 0)
         {
+            Clear();
             Status.Text = "No events yet.";
             return;
         }
 
-        var rows = sessions.Select(s => new ActivityRow(s)).ToArray();
-        var index = 0;
-        if (reviewEventId is long id)
-        {
-            index = Array.FindIndex(rows, row => row.Entries.Any(e => e.Event.EventId == id));
-            if (index >= 0 && rows[index].IsGroup)
-                rows[index].Toggle();
-        }
         // A slow read should not pull focus back from the header.
         var focusRow = Status.IsFocused;
-        Status.Text = index < 0 ? "The saved event is no longer available." : null;
-        Rows.ItemsSource = rows;
+        Status.Text = null;
+        if (Rows.ItemsSource is ActivityRow[] previous && previous.Length == sessions.Length &&
+            previous.Zip(sessions).All(pair => pair.First.Matches(pair.Second)))
+        {
+            Rows.IsVisible = true;
+            UpdateLayout();
+            RestoreMember(focusRow);
+            return;
+        }
+
+        var index = ReplaceRows(sessions, reviewEventId);
+        if (index < 0)
+            Status.Text = "The saved event is no longer available.";
         Rows.IsVisible = true;
         Rows.SelectedIndex = index;
         UpdateLayout();
-        if (index >= 0)
+        if (index < 0)
+            return;
+
+        Rows.ScrollIntoView(index);
+        Rows.UpdateLayout();
+        if (SelectedEntry is not null)
+            RestoreMember(focusRow);
+        else if (focusRow)
+            Rows.ContainerFromIndex(index)?.Focus(NavigationMethod.Tab);
+    }
+
+    private int ReplaceRows(ActivitySession[] sessions, long? reviewEventId)
+    {
+        var selectedId = SelectedEntry?.Event.EventId;
+        var expanded = Rows.Items.OfType<ActivityRow>().Where(row => row.IsGroup && row.IsOpen)
+            .Select(row => row.Entries[0].Event.EventId).ToHashSet();
+        Select(null, null);
+        var rows = sessions.Select(s => new ActivityRow(s)).ToArray();
+        foreach (var row in rows)
+            if (row.IsGroup && expanded.Contains(row.Entries[0].Event.EventId))
+                row.Toggle();
+        Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+        Rows.ItemsSource = rows;
+        if ((selectedId ?? reviewEventId) is not long id)
+            return 0;
+
+        var index = Array.FindIndex(rows, row => row.Entries.Any(e => e.Event.EventId == id));
+        if (index < 0)
+            return index;
+        var target = rows[index];
+        if (!target.IsOpen)
+            target.Toggle();
+        if (selectedId.HasValue)
+            Select(target, target.Entries.Single(entry => entry.Event.EventId == id));
+        return index;
+    }
+
+    private void RestoreMember(bool focus)
+    {
+        if (_selectedRow is null || SelectedEntry is not { } entry)
+            return;
+
+        if (Rows.Scroll is { } scroll)
         {
-            Rows.ScrollIntoView(index);
+            scroll.Offset = _offset;
             Rows.UpdateLayout();
-            if (focusRow)
-                Rows.ContainerFromIndex(index)?.Focus(NavigationMethod.Tab);
         }
+        if (Rows.ContainerFromItem(_selectedRow) is null)
+        {
+            Rows.ScrollIntoView(_selectedRow);
+            Rows.UpdateLayout();
+        }
+        var members = Rows.ContainerFromItem(_selectedRow)?.FindDescendantOfType<ListBox>();
+        if (members?.ContainerFromItem(entry) is { } member && focus)
+        {
+            member.Focus(NavigationMethod.Tab);
+            member.BringIntoView();
+        }
+        Rows.RefreshAccessibleRows();
+    }
+
+    private void ChooseEntry(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ListBox { DataContext: ActivityRow row, SelectedItem: ActivityEntry entry } &&
+            row.Entries.Contains(entry))
+            Select(row, entry);
+    }
+
+    private void Select(ActivityRow? row, ActivityEntry? entry)
+    {
+        if (_selectedRow is not null && _selectedRow != row)
+            _selectedRow.SelectedEntry = null;
+        _selectedRow = row;
+        if (row is not null)
+            row.SelectedEntry = entry;
+        ViewOrchid.IsEnabled = entry is not null;
+        Edit.IsEnabled = entry is not null;
+        Target.Text = entry is null ? "Select an entry" :
+            $"#{entry.OrchidId} {entry.Name} · {entry.Event.Kind} · {entry.Event.DateText}";
     }
 
     private void Navigate(object? sender, KeyEventArgs e)
     {
-        if (e.KeyModifiers != KeyModifiers.None || e.Source is not ListBoxItem item)
+        if (e.Source is not ListBoxItem item)
             return;
 
-        if (e.Key is Key.PageDown or Key.PageUp)
+        if (item.DataContext is ActivityEntry)
+        {
+            NavigateMember(item, e);
+            return;
+        }
+        if (e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        if (e.Key == Key.Tab && item.DataContext is ActivityRow { IsOpen: true } &&
+            item.FindDescendantOfType<ListBox>() is { } members)
+        {
+            e.Handled = true;
+            if (members.SelectedIndex < 0)
+                members.SelectedIndex = 0;
+            members.ContainerFromIndex(members.SelectedIndex)?.Focus(NavigationMethod.Tab);
+        }
+        else if (e.Key is Key.PageDown or Key.PageUp)
         {
             e.Handled = true;
             Rows.Page(item, e.Key == Key.PageDown);
@@ -89,6 +191,28 @@ public partial class ActivityView : UserControl
         {
             e.Handled = true;
             Toggle(item);
+        }
+    }
+
+    private void NavigateMember(ListBoxItem item, KeyEventArgs e)
+    {
+        if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None)
+            e.Handled = ViewOrchid.Focus(NavigationMethod.Tab);
+        else if ((e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.Shift) || e.Key == Key.Escape)
+            e.Handled = item.FindAncestorOfType<ListBoxItem>()?.Focus(NavigationMethod.Tab) == true;
+        else if (e.Key is Key.PageUp or Key.PageDown && e.KeyModifiers == KeyModifiers.None &&
+            item.FindAncestorOfType<ListBox>() is { } members && Rows.Scroll is { } scroll)
+        {
+            // The member list has no viewport of its own.
+            var step = Math.Max(item.Bounds.Height, scroll.Viewport.Height - item.Bounds.Height);
+            var target = item.Bounds.Y + (e.Key == Key.PageDown ? step : -step);
+            var next = members.GetRealizedContainers().MinBy(row => Math.Abs(row.Bounds.Y - target));
+            if (next is not null)
+            {
+                members.SelectedIndex = members.IndexFromContainer(next);
+                e.Handled = next.Focus(NavigationMethod.Directional);
+                next.BringIntoView();
+            }
         }
     }
 
@@ -104,6 +228,8 @@ public partial class ActivityView : UserControl
             return;
 
         row.Toggle();
+        if (!row.IsOpen && row == _selectedRow)
+            Select(null, null);
         Rows.SelectedItem = row;
         item.Focus(NavigationMethod.Tab);
         Rows.UpdateLayout();
@@ -172,8 +298,11 @@ internal sealed class ActivityList : ListBox
 
 internal sealed class ActivityRow : INotifyPropertyChanged
 {
+    private readonly DateTime? _recordedUtc;
+
     public ActivityRow(ActivitySession session)
     {
+        _recordedUtc = session.RecordedUtc;
         Entries = session.Entries;
         IsOpen = !IsGroup;
         Recording = session.RecordedUtc is DateTime time
@@ -193,6 +322,21 @@ internal sealed class ActivityRow : INotifyPropertyChanged
     public string Action => IsOpen ? "Hide entries" : "Show entries";
     public string Description => IsGroup ? $"{Action}, {Summary}, {Recording}" : $"{Summary}, {Recording}";
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ActivityEntry? SelectedEntry
+    {
+        get;
+        internal set
+        {
+            if (field == value)
+                return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedEntry)));
+        }
+    }
+
+    internal bool Matches(ActivitySession session) =>
+        _recordedUtc == session.RecordedUtc && Entries.SequenceEqual(session.Entries);
 
     internal void Toggle()
     {

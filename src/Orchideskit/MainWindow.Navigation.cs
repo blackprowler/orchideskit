@@ -15,10 +15,7 @@ public partial class MainWindow
         var archive = sender == ShowArchive;
         if (Activity.IsVisible)
         {
-            _activityRequest++;
-            _reviewEventId = null;
-            Activity.Clear();
-            Activity.IsVisible = false;
+            CloseActivity();
             if (archive == _showArchive)
             {
                 UpdateHeader();
@@ -31,6 +28,39 @@ public partial class MainWindow
         SearchInput.Clear();
         RefreshResults();
         SearchInput.Focus();
+    }
+
+    private void CloseActivity()
+    {
+        _activityRequest++;
+        _reviewEventId = null;
+        _activityConfirmation = null;
+        Activity.Clear();
+        Activity.IsVisible = false;
+    }
+
+    private Orchid? ActivityOrchid() => Activity.SelectedEntry is { } entry
+        ? _orchids.FirstOrDefault(plant => plant.Id == entry.OrchidId) : null;
+
+    private void InspectOrchid(object? sender, RoutedEventArgs e)
+    {
+        if (ActivityOrchid() is not { } plant)
+            return;
+
+        // Keep the Activity list for the return trip, including its virtualized row positions.
+        Activity.IsVisible = false;
+        if (Review.IsVisible)
+        {
+            Review.IsVisible = false;
+            SelectionAction.Content = "Resume selection";
+        }
+        EndLinkNavigation();
+        ShowSection(plant.Archive is not null);
+        RefreshResults(plant);
+        OrchidList.SelectedItem = plant;
+        OrchidList.ScrollIntoView(plant);
+        Workspace.UpdateLayout();
+        FocusProfile();
     }
 
     private void ReturnFromActivity()
@@ -104,6 +134,7 @@ public partial class MainWindow
             return;
         }
 
+        Review.RefreshPlants(_orchids);
         Review.IsVisible = true;
         SelectionAction.Content = "Cancel selection";
         RefreshResults();

@@ -3,7 +3,7 @@
              xmlns:local="using:Orchideskit"
              x:Class="Orchideskit.ActivityView"
              Background="{DynamicResource ProfileSurfaceBrush}">
-  <Grid MaxWidth="960" Margin="24,16" RowDefinitions="Auto,*">
+  <Grid MaxWidth="960" Margin="24,16" RowDefinitions="Auto,*,Auto">
     <StackPanel Spacing="8" Margin="8,4,8,12">
       <TextBlock Text="Recorded events" Classes="section" AutomationProperties.HeadingLevel="2" />
       <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Focusable="True" IsTabStop="False"
@@ -14,7 +14,7 @@
     <local:ActivityList Grid.Row="1" x:Name="Rows" AutomationProperties.Name="Activity"
                         Background="Transparent" BorderThickness="0" Padding="0" IsVisible="False">
       <ListBox.Styles>
-        <Style Selector="ListBoxItem" x:DataType="local:ActivityRow">
+        <Style Selector="ListBox#Rows > ListBoxItem" x:DataType="local:ActivityRow">
           <Setter Property="HorizontalContentAlignment" Value="Stretch" />
           <Setter Property="Padding" Value="12,10" />
           <Setter Property="BorderThickness" Value="2" />
@@ -36,33 +36,71 @@
               <Button Grid.Column="1" Content="{Binding Action}" Classes="quiet" IsVisible="{Binding IsGroup}"
                       AutomationProperties.Name="{Binding Description}" IsTabStop="False" Click="ToggleGroup" />
             </Grid>
-            <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding IsOpen}">
-              <ItemsControl.ItemTemplate>
+            <ListBox ItemsSource="{Binding Entries}" IsVisible="{Binding IsOpen}" IsTabStop="False"
+                     SelectedItem="{Binding SelectedEntry, Mode=OneWay}" SelectionChanged="ChooseEntry"
+                     AutomationProperties.Name="{Binding Recording}" AutoScrollToSelectedItem="False">
+              <!-- The session and its members share the outer viewport and Page keys. -->
+              <ListBox.Template>
+                <ControlTemplate>
+                  <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ControlTemplate>
+              </ListBox.Template>
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="local:ActivityEntry">
+                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                  <Setter Property="Padding" Value="4,3" />
+                  <Setter Property="BorderThickness" Value="2" />
+                  <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+                  <Setter Property="AutomationProperties.Name">
+                    <MultiBinding StringFormat="{}{0} #{1}">
+                      <Binding Path="Name" />
+                      <Binding Path="OrchidId" />
+                    </MultiBinding>
+                  </Setter>
+                  <Setter Property="AutomationProperties.HelpText" Value="{Binding Event.Description}" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="local:ActivityEntry">
-                  <StackPanel Spacing="4" Margin="0,3">
-                    <WrapPanel ItemSpacing="12" LineSpacing="4">
-                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-                        <TextBlock.Text>
-                          <MultiBinding StringFormat="{}{0} #{1}">
-                            <Binding Path="Name" />
-                            <Binding Path="OrchidId" />
-                          </MultiBinding>
-                        </TextBlock.Text>
-                      </TextBlock>
-                      <TextBlock Text="{Binding Event.Kind}" TextWrapping="Wrap" />
-                      <TextBlock Text="{Binding Event.DateText}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding Event.Fertilizer}" TextWrapping="Wrap"
-                               IsVisible="{Binding Event.Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Text="{Binding Event.Note}" TextWrapping="Wrap"
-                               IsVisible="{Binding Event.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                  </StackPanel>
+                  <Grid ColumnDefinitions="3,*" ColumnSpacing="8">
+                    <Border CornerRadius="2" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
+                            IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                    <StackPanel Spacing="4" Grid.Column="1">
+                      <WrapPanel ItemSpacing="12" LineSpacing="4">
+                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                          <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0} #{1}">
+                              <Binding Path="Name" />
+                              <Binding Path="OrchidId" />
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Event.Kind}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Event.DateText}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+                      </WrapPanel>
+                      <TextBlock Text="{Binding Event.Fertilizer}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Event.Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Text="{Binding Event.Note}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Event.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </Grid>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </local:ActivityList>
+    <Grid Grid.Row="2" Margin="8,8,8,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding #Rows.IsVisible}">
+      <TextBlock x:Name="Target" Text="Select an entry" VerticalAlignment="Center" TextWrapping="Wrap"
+                 TextTrimming="CharacterEllipsis" MaxLines="2" AutomationProperties.LiveSetting="Polite" />
+      <Button x:Name="ViewOrchid" Grid.Column="1" Content="View orchid" IsEnabled="False"
+              AutomationProperties.HelpText="{Binding #Target.Text}" />
+      <Button x:Name="Edit" Grid.Column="2" Content="Edit" IsEnabled="False"
+              AutomationProperties.HelpText="{Binding #Target.Text}" />
+    </Grid>
   </Grid>
 </UserControl>

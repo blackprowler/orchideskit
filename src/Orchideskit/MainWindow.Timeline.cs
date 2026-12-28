@@ -10,14 +10,25 @@ public partial class MainWindow
 {
     private int _activityRequest;
     private long? _reviewEventId;
+    private string? _activityConfirmation;
 
     private async void OpenActivity(object? sender, RoutedEventArgs e)
+    {
+        if (sender != Activity.Reload)
+        {
+            _activityConfirmation = null;
+            _reviewEventId = sender == Receipt.ReviewEntries ? Receipt.EventId : null;
+            if (_reviewEventId.HasValue)
+                Activity.Clear();
+        }
+        await RefreshActivity();
+    }
+
+    private async Task RefreshActivity()
     {
         if (_store is not { } store)
             return;
 
-        if (sender != Activity.Reload)
-            _reviewEventId = sender == Receipt.ReviewEntries ? Receipt.EventId : null;
         var request = ++_activityRequest;
         Activity.IsVisible = true;
         Entry.IsVisible = false;
@@ -33,7 +44,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or FormatException)
         {
             if (request == _activityRequest && !_closeAfterReads)
-                Activity.ShowFailure();
+                Activity.ShowFailure(_activityConfirmation);
         }
         finally
         {
@@ -143,10 +154,14 @@ public partial class MainWindow
 
     private async void OpenEvent(object? sender, RoutedEventArgs e)
     {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant || e.Source is not Button action)
+        var correction = sender == Activity.Edit;
+        var plant = correction ? ActivityOrchid() : OrchidList.SelectedItem as Orchid;
+        if (_store is null || plant is null || e.Source is not Button action)
             return;
 
-        var entry = action.DataContext as HistoryEntry;
+        var entry = correction ? Activity.SelectedEntry?.Event : action.DataContext as HistoryEntry;
+        if (correction && entry?.EventId is null)
+            return;
         var addingChildren = action.Name == nameof(TimelineRow.AddChildAction);
         var editor = new EventWindow
         {
@@ -154,6 +169,7 @@ public partial class MainWindow
             Store = _store,
             Original = entry,
             HasChildren = entry?.HasChildren(_orchids) == true,
+            PreviewRequired = correction,
             AddingChildren = addingChildren
         };
         var saved = await editor.ShowDialog<HistoryEntry?>(this);
@@ -162,25 +178,48 @@ public partial class MainWindow
             action.Focus(NavigationMethod.Tab);
             return;
         }
-        Receipt.Clear();
-        if (editor.SavedChildren.Count > 0 || (editor.HasChildren && saved.Date != entry?.Date))
+        await EventSaved(editor, plant, saved);
+    }
+
+    private async Task EventSaved(EventWindow editor, Orchid plant, HistoryEntry saved)
+    {
+        var entry = editor.Original;
+        var current = OrchidList.SelectedItem is Orchid selected && selected.Id == plant.Id;
+        if (current)
+            Receipt.Clear();
+        var linksChanged = editor.SavedChildren.Count > 0 || (editor.HasChildren && saved.Date != entry?.Date);
+        if (linksChanged)
+            RefreshDivisionLinks(editor.SavedChildren, saved);
+        if (editor.PreviewRequired)
         {
-            // The profile links and the list both hold the children's original division date.
-            for (var i = 0; i < _orchids.Count; i++)
-                if (_orchids[i].Origin is { } origin && origin.EventId == saved.EventId)
-                    _orchids[i] = _orchids[i] with { Origin = origin with { Date = saved.Date } };
-            _orchids.InsertRange(0, editor.SavedChildren.Reverse());
-            RefreshDivisionLinks(plant);
+            _activityConfirmation = $"Changes saved for {plant.Name} #{plant.Id}. ";
+            var refresh = RefreshActivity();
+            // Rebuilding the list already starts a History read for the open profile.
+            if (current && !linksChanged)
+                await RefreshTimeline(eventSaved: true);
+            await refresh;
+            return;
         }
         if (entry is null)
             Receipt.Confirm(saved);
         AddEventAction.Focus(NavigationMethod.Tab);
-        await RefreshTimeline(eventSaved: true, editedId: entry?.EventId, addingChildren: addingChildren);
+        await RefreshTimeline(eventSaved: true, editedId: entry?.EventId, addingChildren: editor.AddingChildren);
     }
 
-    private void RefreshDivisionLinks(Orchid plant)
+    private void RefreshDivisionLinks(IReadOnlyList<Orchid> children, HistoryEntry saved)
     {
+        // The profile links and the list both hold the children's original division date.
+        for (var i = 0; i < _orchids.Count; i++)
+            if (_orchids[i].Origin is { } origin && origin.EventId == saved.EventId)
+                _orchids[i] = _orchids[i] with { Origin = origin with { Date = saved.Date } };
+        _orchids.InsertRange(0, children.Reverse());
+
+        // The current profile may be a child whose immutable origin was just replaced.
+        var plant = OrchidList.SelectedItem is Orchid selected
+            ? _orchids.Single(p => p.Id == selected.Id) : null;
         RefreshResults(plant);
+        if (plant is null)
+            return;
         OrchidList.SelectedItem = plant;
         OrchidList.ScrollIntoView(plant);
     }
