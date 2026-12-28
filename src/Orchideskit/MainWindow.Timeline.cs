@@ -24,7 +24,7 @@ public partial class MainWindow
         await RefreshActivity();
     }
 
-    private async Task RefreshActivity()
+    private async Task RefreshActivity(string? status = null)
     {
         if (_store is not { } store)
             return;
@@ -39,7 +39,7 @@ public partial class MainWindow
         {
             var sessions = await Task.Run(store.Activity);
             if (request == _activityRequest && !_closeAfterReads)
-                Activity.ShowSessions(sessions, _reviewEventId);
+                Activity.ShowSessions(sessions, _reviewEventId, status);
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or FormatException)
         {
@@ -152,6 +152,44 @@ public partial class MainWindow
         Receipt.FocusConfirmation();
     }
 
+    private async void EditActivityEntries(object? sender, RoutedEventArgs e)
+    {
+        var targets = Activity.CheckedEntries();
+        if (_store is null || targets.Length == 0)
+            return;
+
+        var editor = new ActivityBatchWindow(targets)
+        {
+            Store = _store,
+            Width = Math.Min(800, ClientSize.Width),
+            RequestedThemeVariant = RequestedThemeVariant
+        };
+        var changes = await editor.ShowDialog<ActivityChanges?>(this);
+        if (changes is null)
+        {
+            Activity.EditEntries.Focus(NavigationMethod.Tab);
+            return;
+        }
+
+        Activity.EndSelection();
+        _reviewEventId = targets[0].Event.EventId;
+        _activityConfirmation = targets.Length == 1 ? "Changes saved for 1 entry. " : $"Changes saved for {targets.Length} entries. ";
+        var current = OrchidList.SelectedItem is Orchid plant && targets.Any(t => t.OrchidId == plant.Id);
+        if (current)
+            Receipt.Clear();
+        var dates = targets.Where(t => t.Event.Kind == "Division" && changes.Date is not null)
+            .ToDictionary(t => t.Event.EventId!.Value, t => changes.Apply(t).Event.Date);
+        var linksChanged = _orchids.Any(p => p.Origin is { } origin &&
+            dates.TryGetValue(origin.EventId, out var date) && date != origin.Date);
+        if (linksChanged)
+            RefreshDivisionLinks([], dates);
+
+        var refresh = RefreshActivity(_activityConfirmation.TrimEnd());
+        if (current && !linksChanged)
+            await RefreshTimeline(eventSaved: true);
+        await refresh;
+    }
+
     private async void OpenEvent(object? sender, RoutedEventArgs e)
     {
         var correction = sender == Activity.Edit;
@@ -189,7 +227,7 @@ public partial class MainWindow
             Receipt.Clear();
         var linksChanged = editor.SavedChildren.Count > 0 || (editor.HasChildren && saved.Date != entry?.Date);
         if (linksChanged)
-            RefreshDivisionLinks(editor.SavedChildren, saved);
+            RefreshDivisionLinks(editor.SavedChildren, new Dictionary<long, string?> { [saved.EventId!.Value] = saved.Date });
         if (editor.PreviewRequired)
         {
             _activityConfirmation = $"Changes saved for {plant.Name} #{plant.Id}. ";
@@ -206,12 +244,12 @@ public partial class MainWindow
         await RefreshTimeline(eventSaved: true, editedId: entry?.EventId, addingChildren: editor.AddingChildren);
     }
 
-    private void RefreshDivisionLinks(IReadOnlyList<Orchid> children, HistoryEntry saved)
+    private void RefreshDivisionLinks(IReadOnlyList<Orchid> children, Dictionary<long, string?> dates)
     {
         // The profile links and the list both hold the children's original division date.
         for (var i = 0; i < _orchids.Count; i++)
-            if (_orchids[i].Origin is { } origin && origin.EventId == saved.EventId)
-                _orchids[i] = _orchids[i] with { Origin = origin with { Date = saved.Date } };
+            if (_orchids[i].Origin is { } origin && dates.TryGetValue(origin.EventId, out var date))
+                _orchids[i] = _orchids[i] with { Origin = origin with { Date = date } };
         _orchids.InsertRange(0, children.Reverse());
 
         // The current profile may be a child whose immutable origin was just replaced.

@@ -131,6 +131,50 @@ public sealed partial class OrchidStore
         return firstId;
     }
 
+    internal bool CorrectEvents(ActivityEntry[] targets, ActivityChanges changes)
+    {
+        if (targets.Length == 0 || targets.Any(t => t.Event.EventId is null) ||
+            targets.DistinctBy(t => t.Event.EventId).Count() != targets.Length)
+            throw new ArgumentException("Choose distinct saved events.", nameof(targets));
+        if (changes.Fertilizer is not null && targets.Any(t => t.Event.Kind != "Fertilizing"))
+            throw new ArgumentException("Only Fertilizing events share a fertilizer field.", nameof(changes));
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        // The entire preview is stale if even one entry disappeared or changed.
+        command.CommandText = """
+            UPDATE events SET event_date = $date, note = $note, fertilizer = $fertilizer
+            WHERE id = $event AND orchid_id = $orchid AND kind = $kind
+              AND event_date IS $oldDate AND note = $oldNote AND fertilizer = $oldFertilizer;
+            """;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        foreach (var target in targets)
+        {
+            var original = target.Event;
+            var proposed = changes.Apply(target).Event;
+            if (!proposed.IsValid(today))
+                throw new ArgumentException("Invalid event details or date.", nameof(changes));
+
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("$event", original.EventId!.Value);
+            command.Parameters.AddWithValue("$orchid", target.OrchidId);
+            command.Parameters.AddWithValue("$kind", original.Kind);
+            command.Parameters.AddWithValue("$oldDate", (object?)original.Date ?? DBNull.Value);
+            command.Parameters.AddWithValue("$oldNote", original.Note);
+            command.Parameters.AddWithValue("$oldFertilizer", original.Fertilizer);
+            command.Parameters.AddWithValue("$date", (object?)proposed.Date ?? DBNull.Value);
+            command.Parameters.AddWithValue("$note", proposed.Note);
+            command.Parameters.AddWithValue("$fertilizer", proposed.Fertilizer);
+            if (command.ExecuteNonQuery() != 1)
+                return false;
+        }
+        transaction.Commit();
+        return true;
+    }
+
     internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
         long orchidId, HistoryEntry entry, string[] childNames)
     {

@@ -74,6 +74,7 @@ public partial class MainWindow : Window
         Activity.Reload.Click += OpenActivity;
         Activity.ViewOrchid.Click += InspectOrchid;
         Activity.Edit.Click += OpenEvent;
+        Activity.EditEntries.Click += EditActivityEntries;
         Review.ReviewChanged += (id, value) =>
         {
             Choices.SetChecked(id, value);

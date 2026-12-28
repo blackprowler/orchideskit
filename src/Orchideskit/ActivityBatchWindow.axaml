@@ -1,0 +1,93 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.ActivityBatchWindow" Classes="dialog" Title="Edit entries"
+        Width="800" Height="520" MinWidth="680" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="StartEditing">
+  <Window.Resources>
+    <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="TextBox">
+      <Setter Property="PlaceholderForeground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+  </Window.Styles>
+  <Grid x:Name="Editor" Margin="16" ColumnDefinitions="4*,5*" RowDefinitions="Auto,*,Auto,Auto"
+        ColumnSpacing="16" RowSpacing="8">
+    <TextBlock x:Name="Heading" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+    <ScrollViewer Grid.Row="1" Focusable="True" AutomationProperties.Name="Review selected entries">
+      <ItemsControl x:Name="Targets" AutomationProperties.Name="Selected entries" Margin="4,0,8,4">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:ActivityEntry">
+            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                    Padding="0,8">
+              <StackPanel Spacing="4">
+                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
+                  <TextBlock.Text>
+                    <MultiBinding StringFormat="{}{0} #{1}">
+                      <Binding Path="Name" />
+                      <Binding Path="OrchidId" />
+                    </MultiBinding>
+                  </TextBlock.Text>
+                </TextBlock>
+                <TextBlock Text="{Binding Event.Kind}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Event.DateText}" Classes="caption" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Event.Fertilizer, StringFormat='Fertilizer · {0}'}" TextWrapping="Wrap"
+                           IsVisible="{Binding Event.Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{Binding Event.Note}" TextWrapping="Wrap"
+                           IsVisible="{Binding Event.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <ScrollViewer x:Name="Fields" Grid.Column="1" Grid.RowSpan="2">
+      <StackPanel Spacing="4" Margin="4">
+        <TextBlock Text="Blank fields keep each entry’s value. Choose Clear to remove a value from all selected entries."
+                   Classes="caption" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="fieldLabel" Text="Event date" VerticalAlignment="Center" />
+          <CheckBox Grid.Column="1" x:Name="ClearDate" Content="Clear" AutomationProperties.Name="Clear event date" />
+        </Grid>
+        <TextBlock Text="Use YYYY, YYYY-MM or YYYY-MM-DD." TextWrapping="Wrap" Classes="caption" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding !#ClearDate.IsChecked}">
+          <TextBox x:Name="DateInput" AutomationProperties.Name="Event date" />
+          <local:DateCalendarButton Grid.Column="1" DateName="Event date"
+                                    DateText="{Binding #DateInput.Text, Mode=TwoWay}" />
+        </Grid>
+        <StackPanel x:Name="FertilizerFields" Spacing="4">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="fieldLabel" Text="Fertilizer used" VerticalAlignment="Center" />
+            <CheckBox Grid.Column="1" x:Name="ClearFertilizer" Content="Clear" AutomationProperties.Name="Clear fertilizer" />
+          </Grid>
+          <TextBox x:Name="FertilizerInput" AutomationProperties.Name="Fertilizer used"
+                   IsEnabled="{Binding !#ClearFertilizer.IsChecked}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="fieldLabel" Text="Note" VerticalAlignment="Center" />
+          <CheckBox Grid.Column="1" x:Name="ClearNote" Content="Clear" AutomationProperties.Name="Clear note" />
+        </Grid>
+        <TextBox x:Name="NoteInput" AutomationProperties.Name="Note" AcceptsReturn="True" TextWrapping="Wrap"
+                 MinHeight="84" MaxHeight="144" IsEnabled="{Binding !#ClearNote.IsChecked}" />
+      </StackPanel>
+    </ScrollViewer>
+    <ScrollViewer x:Name="Preview" Grid.Column="1" Grid.RowSpan="2" Focusable="True" IsVisible="False"
+                  AutomationProperties.Name="Preview changes">
+      <StackPanel Margin="4" Spacing="8">
+        <TextBlock Text="Preview changes" Classes="section" AutomationProperties.HeadingLevel="2" />
+        <TextBlock x:Name="Summary" TextWrapping="Wrap" />
+        <TextBlock Text="All other values stay the same." TextWrapping="Wrap" Classes="caption" />
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock x:Name="Message" Grid.Row="2" Grid.ColumnSpan="2" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <WrapPanel Grid.Row="3" Grid.ColumnSpan="2" ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+      <Button x:Name="PreviewAction" Classes="accent" Content="Preview changes" Click="PreviewChanges"
+              AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <Button x:Name="ApplyAction" Classes="accent" Content="Apply changes" Click="ApplyChanges"
+              IsVisible="False" AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <Button x:Name="BackAction" Content="Back" IsVisible="False" Click="BackToDraft" />
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+    </WrapPanel>
+  </Grid>
+</Window>

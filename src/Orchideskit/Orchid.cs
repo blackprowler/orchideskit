@@ -28,6 +28,20 @@ internal sealed record ActivityEntry(long OrchidId, string Name, HistoryEntry Ev
 
 internal sealed record ActivitySession(DateTime? RecordedUtc, IReadOnlyList<ActivityEntry> Entries);
 
+// A null replacement keeps each original value. Only an explicit clear supplies an empty string.
+internal sealed record ActivityChanges(string? Date, string? Note, string? Fertilizer)
+{
+    internal ActivityEntry Apply(ActivityEntry target) => target with
+    {
+        Event = target.Event with
+        {
+            Date = Date == "" ? null : Date ?? target.Event.Date,
+            Note = Note ?? target.Event.Note,
+            Fertilizer = Fertilizer ?? target.Event.Fertilizer
+        }
+    };
+}
+
 public sealed record ArchiveEntry(string Reason, string? Date, string Note)
 {
     public static IReadOnlyList<string> Reasons { get; } = ["Died", "Sold", "Given away", "Other"];
