@@ -24,6 +24,10 @@ public sealed record HistoryEntry(long? EventId, string Kind, string? Date, stri
         && Orchid.IsValidEventDate(Date, today);
 }
 
+internal sealed record ActivityEntry(long OrchidId, string Name, HistoryEntry Event);
+
+internal sealed record ActivitySession(DateTime? RecordedUtc, IReadOnlyList<ActivityEntry> Entries);
+
 public sealed record ArchiveEntry(string Reason, string? Date, string Note)
 {
     public static IReadOnlyList<string> Reasons { get; } = ["Died", "Sold", "Given away", "Other"];

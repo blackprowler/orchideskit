@@ -104,7 +104,7 @@ public sealed partial class OrchidStore
     public long? SaveEvent(long orchidId, HistoryEntry entry, params string[] childNames) =>
         SaveEventWithChildren(orchidId, entry, childNames).Id;
 
-    internal IReadOnlyList<Orchid> SaveEventSession(Orchid[] recipients, HistoryEntry entry)
+    internal long? SaveEventSession(Orchid[] recipients, HistoryEntry entry)
     {
         if (recipients.Length == 0 || recipients.DistinctBy(plant => plant.Id).Count() != recipients.Length)
             throw new ArgumentException("Choose one or more distinct orchids.", nameof(recipients));
@@ -117,15 +117,18 @@ public sealed partial class OrchidStore
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         var target = PrepareEvent(command, entry);
+        // Any member's ID identifies the exact save, even if a later read fails.
+        long? firstId = null;
         foreach (var plant in recipients)
         {
             target.Value = plant.Id;
             // INSERT ... SELECT returns no ID for a missing plant. Roll back the entire set.
-            if (command.ExecuteScalar() is not long)
-                return [];
+            if (command.ExecuteScalar() is not long id)
+                return null;
+            firstId ??= id;
         }
         transaction.Commit();
-        return recipients;
+        return firstId;
     }
 
     internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
@@ -212,9 +215,39 @@ public sealed partial class OrchidStore
         using var reader = command.ExecuteReader();
         var entries = new List<HistoryEntry>();
         while (reader.Read())
-            entries.Add(new HistoryEntry(reader.IsDBNull(0) ? null : reader.GetInt64(0), reader.GetString(1),
-                reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+            entries.Add(ReadEvent(reader));
         return entries;
+    }
+
+    private static HistoryEntry ReadEvent(SqliteDataReader reader) =>
+        new(reader.IsDBNull(0) ? null : reader.GetInt64(0), reader.GetString(1),
+            reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3), reader.GetString(4));
+
+    internal ActivitySession[] Activity()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        // Canonical UTC round-trip text sorts chronologically down to the last tick, NULL last.
+        command.CommandText = """
+            SELECT e.id, e.kind, e.event_date, e.note, e.fertilizer, e.recorded_at, e.session_id, o.id, o.name
+            FROM events e JOIN orchids o ON e.orchid_id = o.id
+            ORDER BY e.recorded_at DESC, e.id DESC;
+            """;
+        using var reader = command.ExecuteReader();
+        var rows = new List<(string? Session, DateTime? Recorded, ActivityEntry Entry)>();
+        while (reader.Read())
+        {
+            DateTime? recorded = reader.IsDBNull(5) ? null : DateTime.ParseExact(reader.GetString(5),
+                "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+            rows.Add((reader.IsDBNull(6) ? null : reader.GetString(6), recorded,
+                new ActivityEntry(reader.GetInt64(7), reader.GetString(8), ReadEvent(reader))));
+        }
+
+        // GroupBy preserves first appearance. Unidentified events each stand alone.
+        return rows.GroupBy(r => (r.Session, Individual: r.Session is null ? r.Entry.Event.EventId : null))
+            .Select(g => new ActivitySession(g.First().Recorded, g.Select(r => r.Entry).ToArray()))
+            .ToArray();
     }
 
     public bool Archive(long id, string reason, string? date, string note)

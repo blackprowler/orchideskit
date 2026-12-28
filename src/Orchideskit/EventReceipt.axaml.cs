@@ -10,17 +10,28 @@ public partial class EventReceipt : UserControl
 {
     public EventReceipt() => InitializeComponent();
 
+    internal long? EventId { get; private set; }
+
     internal void Clear()
     {
         IsVisible = false;
+        EventId = null;
         Saved.ItemsSource = null;
         Summary.Text = null;
     }
 
-    internal void Confirm(string kind, IReadOnlyList<Orchid> recipients)
+    internal void Confirm(HistoryEntry saved, IReadOnlyList<Orchid>? recipients = null)
     {
-        Summary.Text = $"{kind} saved to {SelectionReview.Quantity(recipients.Count)}.";
-        Saved.ItemsSource = recipients.Select(plant => $"{plant.Name} #{plant.Id}").ToArray();
+        EventId = saved.EventId;
+        ShowOrchids.IsVisible = recipients is not null;
+        // A single save returns to Add event. Shift+Tab reviews it, Tab still edits the first row.
+        // A batch returns to the receipt, so its next Tab reviews the group.
+        ReviewEntries.TabIndex = recipients is null ? 4 : ShowOrchids.TabIndex;
+        if (recipients is not null)
+        {
+            Summary.Text = $"{saved.Kind} saved to {SelectionReview.Quantity(recipients.Count)}.";
+            Saved.ItemsSource = recipients.Select(plant => $"{plant.Name} #{plant.Id}").ToArray();
+        }
         Expand(false);
         IsVisible = true;
     }

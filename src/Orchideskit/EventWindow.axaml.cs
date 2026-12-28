@@ -165,9 +165,12 @@ public partial class EventWindow : Window
         if (_recipients is not null)
         {
             var targets = _recipients.ToArray();
-            SavedRecipients = await Task.Run(() => Store.SaveEventSession(targets, draft));
-            if (SavedRecipients.Count > 0)
-                return draft;
+            var firstId = await Task.Run(() => Store.SaveEventSession(targets, draft));
+            if (firstId is not null)
+            {
+                SavedRecipients = targets;
+                return draft with { EventId = firstId };
+            }
             Message.Text = "An orchid is no longer available. Nothing was saved. Cancel and reopen your collection.";
             return null;
         }

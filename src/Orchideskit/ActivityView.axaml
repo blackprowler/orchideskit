@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.ActivityView"
+             Background="{DynamicResource ProfileSurfaceBrush}">
+  <Grid MaxWidth="960" Margin="24,16" RowDefinitions="Auto,*">
+    <StackPanel Spacing="8" Margin="8,4,8,12">
+      <TextBlock Text="Recorded events" Classes="section" AutomationProperties.HeadingLevel="2" />
+      <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Focusable="True" IsTabStop="False"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button x:Name="Reload" Content="Reload Activity" IsVisible="False"
+              AutomationProperties.HelpText="{Binding #Status.Text}" />
+    </StackPanel>
+    <local:ActivityList Grid.Row="1" x:Name="Rows" AutomationProperties.Name="Activity"
+                        Background="Transparent" BorderThickness="0" Padding="0" IsVisible="False">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="local:ActivityRow">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,10" />
+          <Setter Property="BorderThickness" Value="2" />
+          <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+          <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+        </Style>
+        <Style Selector="ListBoxItem:focus">
+          <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="local:ActivityRow">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Recording}" Classes="caption" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding IsGroup}" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="{Binding Action}" Classes="quiet" IsVisible="{Binding IsGroup}"
+                      AutomationProperties.Name="{Binding Description}" IsTabStop="False" Click="ToggleGroup" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding IsOpen}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:ActivityEntry">
+                  <StackPanel Spacing="4" Margin="0,3">
+                    <WrapPanel ItemSpacing="12" LineSpacing="4">
+                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                        <TextBlock.Text>
+                          <MultiBinding StringFormat="{}{0} #{1}">
+                            <Binding Path="Name" />
+                            <Binding Path="OrchidId" />
+                          </MultiBinding>
+                        </TextBlock.Text>
+                      </TextBlock>
+                      <TextBlock Text="{Binding Event.Kind}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Event.DateText}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Event.Fertilizer}" TextWrapping="Wrap"
+                               IsVisible="{Binding Event.Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="{Binding Event.Note}" TextWrapping="Wrap"
+                               IsVisible="{Binding Event.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </local:ActivityList>
+  </Grid>
+</UserControl>

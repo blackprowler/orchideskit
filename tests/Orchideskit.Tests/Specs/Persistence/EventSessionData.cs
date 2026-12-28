@@ -23,6 +23,30 @@ internal static class EventSessionData
         return command.ExecuteScalar();
     }
 
+    internal static void SeedSession(string path, DateTime recordedUtc, HistoryEntry entry, params Orchid[] plants)
+    {
+        Assert.Equal(DateTimeKind.Utc, recordedUtc.Kind);
+        using var connection = Connection(path);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO events (orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id)
+            VALUES ($plant, $kind, $date, $note, $fertilizer, $time, $session);
+            """;
+        command.Parameters.AddWithValue("$kind", entry.Kind);
+        command.Parameters.AddWithValue("$date", (object?)entry.Date ?? DBNull.Value);
+        command.Parameters.AddWithValue("$note", entry.Note);
+        command.Parameters.AddWithValue("$fertilizer", entry.Fertilizer);
+        command.Parameters.AddWithValue("$time", recordedUtc.ToString("O", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$session", Guid.NewGuid().ToString("N"));
+        var recipient = command.Parameters.Add("$plant", SqliteType.Integer);
+        foreach (var plant in plants)
+        {
+            recipient.Value = plant.Id;
+            Assert.Equal(1, command.ExecuteNonQuery());
+        }
+    }
+
     internal static Row[] ReadSessions(string path)
     {
         using var connection = Connection(path);

@@ -12,20 +12,67 @@ public partial class MainWindow
 {
     private void SwitchCollection(object? sender, RoutedEventArgs e)
     {
-        ShowSection(!_showArchive);
+        var archive = sender == ShowArchive;
+        if (Activity.IsVisible)
+        {
+            _activityRequest++;
+            _reviewEventId = null;
+            Activity.Clear();
+            Activity.IsVisible = false;
+            if (archive == _showArchive)
+            {
+                UpdateHeader();
+                Entry.IsVisible = !_showArchive && _addOpen;
+                ReturnFromActivity();
+                return;
+            }
+        }
+        ShowSection(archive);
         SearchInput.Clear();
         RefreshResults();
         SearchInput.Focus();
     }
 
+    private void ReturnFromActivity()
+    {
+        Workspace.UpdateLayout();
+        if (Entry.IsVisible)
+            NameInput.Focus(NavigationMethod.Tab);
+        else if (OrchidList.IsEffectivelyVisible && OrchidList.SelectedItem is Orchid plant)
+            OrchidList.ContainerFromItem(plant)?.Focus(NavigationMethod.Tab);
+        else
+            SearchInput.Focus(NavigationMethod.Tab);
+    }
+
     private void ShowSection(bool archive)
     {
         _showArchive = archive;
-        CollectionTitle.Text = _showArchive ? "Archive" : "My orchids";
-        Grid.SetColumn(CurrentSection, _showArchive ? 2 : 1);
-        ShowMyOrchids.IsVisible = _showArchive;
+        UpdateHeader();
         UpdateCollectionActions();
         Message.Text = FirstOrchidHint;
+    }
+
+    private void UpdateHeader()
+    {
+        ShowMyOrchids.IsVisible = Activity.IsVisible || _showArchive;
+        ShowArchive.IsVisible = Activity.IsVisible || !_showArchive;
+        var current = _showArchive ? ShowArchive : ShowMyOrchids;
+        current.Tag = Activity.IsVisible ? CollectionTotal.Text : null;
+        // Keep My orchids → More → Search intact in Archive. Tab from its list reaches Activity.
+        if (_showArchive)
+            ShowActivity.TabIndex = 2;
+        else
+            ShowActivity.ClearValue(KeyboardNavigation.TabIndexProperty);
+        Back.IsVisible = !Activity.IsVisible && _previous is not null;
+        var (title, column) = (Activity.IsVisible, _showArchive) switch
+        {
+            (true, _) => ("Activity", 2),
+            (_, true) => ("Archive", 3),
+            _ => ("My orchids", 1)
+        };
+        CollectionTitle.Text = title;
+        Grid.SetColumn(CurrentSection, column);
+        Header.InvalidateMeasure();
     }
 
     private void SearchChanged(object? sender, TextChangingEventArgs e) => RefreshResults();
@@ -39,8 +86,8 @@ public partial class MainWindow
         var (rows, total, matches) = FilterVisibleOrchids(fragment, openProfile?.Id);
 
         CollectionTotal.Text = total.ToString(CultureInfo.CurrentCulture);
-        if (_showArchive)
-            ActiveCountSpace.Text = (_orchids.Count - total).ToString(CultureInfo.CurrentCulture);
+        var other = _showArchive ? ShowMyOrchids : ShowArchive;
+        other.Tag = (_orchids.Count - total).ToString(CultureInfo.CurrentCulture);
         MatchCount.Text = FormatMatchCount(fragment, matches);
         OrchidList.ItemsSource = rows;
         if (Review.IsVisible)

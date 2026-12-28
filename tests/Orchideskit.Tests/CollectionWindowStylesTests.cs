@@ -893,7 +893,6 @@ public sealed partial class CollectionWindowTests
             var header = more.GetVisualAncestors().OfType<Border>().First();
             Assert.Equal(Color.Parse(surface), ColorOf(header.Background));
             Assert.NotEqual(ColorOf(window.Background), ColorOf(header.Background));
-            Assert.DoesNotContain(header.GetVisualDescendants().OfType<Button>(), b => b.Content is "Activity");
 
             void Check(bool archived)
             {

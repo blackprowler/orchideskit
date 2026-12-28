@@ -8,21 +8,8 @@
     <StreamGeometry x:Key="SelectIcon">M2 5L4 7 8 3 M11 5H18 M2 14L4 16 8 12 M11 14H18</StreamGeometry>
     <StreamGeometry x:Key="AddIcon">M3 10H17 M10 3V17</StreamGeometry>
     <StreamGeometry x:Key="EditIcon">M2 18L3 13 14 2 18 6 7 17Z M11 5L15 9</StreamGeometry>
-    <StreamGeometry x:Key="ArchiveIcon">M2 3H18V7H2Z M4 7V17H16V7 M8 10H12</StreamGeometry>
   </Window.Resources>
   <Window.Styles>
-    <Style Selector="DropDownButton.navigation">
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="Padding" Value="6,4" />
-    </Style>
-    <!-- Match CurrentSection's content area, including the space for its underline. -->
-    <Style Selector="Button.navigation">
-      <Setter Property="ContentTemplate" Value="{StaticResource IconAction}" />
-      <Setter Property="FontSize" Value="{DynamicResource SectionSize}" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="6,3" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-    </Style>
     <Style Selector="DropDownButton:flyout-open">
       <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
     </Style>
@@ -146,7 +133,7 @@
     <Border Grid.ColumnSpan="2" Padding="10,0,16,0" BorderThickness="0,0,0,1"
             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
       <FlexPanel x:Name="Header" Wrap="Wrap" ColumnSpacing="4" JustifyContent="FlexEnd">
-        <Grid MinHeight="60" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+        <Grid MinHeight="60" ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="4">
           <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
           <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
             <Canvas Width="64" Height="64">
@@ -157,31 +144,31 @@
               <Ellipse Canvas.Left="27" Canvas.Top="27" Width="10" Height="10" Fill="{DynamicResource FlowerCenterBrush}" />
             </Canvas>
           </Viewbox>
-          <StackPanel Grid.Column="1" x:Name="ShowMyOrchids" Orientation="Horizontal" Spacing="6" IsVisible="False">
-            <Button Classes="navigation" Content="My orchids" Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-            <!-- Reserve the active count's measured width without showing or announcing it in Archive. -->
-            <Border Padding="10,3" Opacity="0" IsHitTestVisible="False">
-              <AccessText x:Name="ActiveCountSpace" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
-                          AutomationProperties.AccessibilityView="Raw" />
-            </Border>
-          </StackPanel>
-          <Border Grid.Column="1" x:Name="CurrentSection" HorizontalAlignment="Left" Padding="6,3,6,0"
+          <Button Grid.Column="1" x:Name="ShowMyOrchids" Classes="navigation home" Content="My orchids"
+                  ContentTemplate="{StaticResource SectionLink}" IsVisible="False"
+                  Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
+          <Border Grid.Column="1" x:Name="CurrentSection" HorizontalAlignment="Left" Padding="2,3,2,0"
                   BorderThickness="0,0,0,3" BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Path Classes="lineIcon" Data="{StaticResource ArchiveIcon}" Stroke="{DynamicResource ActionTextBrush}"
-                    IsVisible="{Binding #ShowMyOrchids.IsVisible}" />
-              <TextBlock x:Name="CollectionTitle" Text="My orchids" Classes="section" VerticalAlignment="Center"
-                         Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
+            <WrapPanel ItemSpacing="6" VerticalAlignment="Center" MaxWidth="180">
+              <StackPanel Orientation="Horizontal" Spacing="6" MinHeight="30">
+                <Path Classes="lineIcon" Data="{StaticResource ArchiveIcon}" Stroke="{DynamicResource ActionTextBrush}"
+                      IsVisible="{Binding !#ShowArchive.IsVisible}" />
+                <TextBlock x:Name="CollectionTitle" Text="My orchids" Classes="section" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Classes.home="{Binding !#ShowMyOrchids.IsVisible}"
+                           Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
+              </StackPanel>
               <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14"
-                      Padding="10,3" VerticalAlignment="Center">
+                      Padding="10,3" VerticalAlignment="Center" IsVisible="{Binding !#Activity.IsVisible}">
                 <TextBlock x:Name="CollectionTotal" Text="0" FontWeight="SemiBold" FontSize="{DynamicResource CaptionSize}"
                            Foreground="{DynamicResource ActionTextBrush}" />
               </Border>
-            </StackPanel>
+            </WrapPanel>
           </Border>
-          <Button Grid.Column="2" Classes="navigation" Content="Archive" AutomationProperties.Name="View archive"
-                  Tag="{StaticResource ArchiveIcon}" IsVisible="{Binding !#ShowMyOrchids.IsVisible}"
+          <Button Grid.Column="3" x:Name="ShowArchive" Classes="navigation" Content="Archive"
+                  ContentTemplate="{StaticResource SectionLink}" AutomationProperties.Name="View archive"
                   Click="SwitchCollection" IsEnabled="{Binding #OpenAddAction.IsEnabled}" />
+          <Button Grid.Column="2" x:Name="ShowActivity" Classes="navigation" Content="Activity" Click="OpenActivity"
+                  IsVisible="{Binding !#Activity.IsVisible}" IsEnabled="{Binding #Entry.IsEnabled}" />
         </Grid>
         <!-- Reserve the same minimum gap whether the link history is empty or not. -->
         <Panel Flex.Grow="1" Flex.Basis="80">
@@ -190,14 +177,14 @@
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" AutomationProperties.AccessibilityView="Raw">
               <Path Classes="lineIcon" Data="M3 10H17 M9 4L3 10 9 16" Stroke="{Binding #Back.Foreground}" />
               <local:BackLabel Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
-                <AccessText x:Name="BackFull" AutomationProperties.AccessibilityView="Raw" />
+                <AccessText x:Name="BackFull" TextWrapping="Wrap" AutomationProperties.AccessibilityView="Raw" />
                 <AccessText x:Name="BackId" AutomationProperties.AccessibilityView="Raw" />
                 <AccessText Text="Back" AutomationProperties.AccessibilityView="Raw" />
               </local:BackLabel>
             </Grid>
           </Button>
         </Panel>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4" VerticalAlignment="Center" IsVisible="{Binding !#Activity.IsVisible}">
           <Button x:Name="OpenAddAction" TabIndex="1" Content="Add orchid"
                   ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
                   Click="OpenAdd">
@@ -257,7 +244,8 @@
       </FlexPanel>
     </Border>
 
-    <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12">
+    <local:ActivityView x:Name="Activity" Grid.Row="2" Grid.ColumnSpan="2" IsVisible="False" />
+    <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12" IsVisible="{Binding !#Activity.IsVisible}">
       <StackPanel Spacing="12" Margin="8,0,4,0">
         <!-- Keep collection commands together before Add and More. From Search, Shift+Tab still reaches More. -->
         <Button x:Name="SelectionAction" IsVisible="False" IsEnabled="{Binding #Entry.IsEnabled}"
@@ -300,8 +288,8 @@
     </Grid>
 
     <!-- Center the drag target on the split, clear of the list's scrollbar. -->
-    <Thumb Grid.Row="2" x:Name="Divider" TabIndex="1" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right" ZIndex="1" Focusable="True"
-           Cursor="SizeWestEast" DragDelta="DragDivider" KeyDown="OnDividerKeyDown"
+    <Thumb Grid.Row="2" x:Name="Divider" TabIndex="2" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right" ZIndex="1" Focusable="True"
+           IsVisible="{Binding !#Activity.IsVisible}" Cursor="SizeWestEast" DragDelta="DragDivider" KeyDown="OnDividerKeyDown"
            AutomationProperties.Name="Resize orchid list" ToolTip.Tip="Resize orchid list"
            AutomationProperties.LiveSetting="Polite">
       <Thumb.Template>
@@ -321,168 +309,172 @@
         </ControlTemplate>
       </Thumb.Template>
     </Thumb>
-    <local:SelectionReview Grid.Row="2" Grid.Column="1" x:Name="Review" IsVisible="False" />
-    <Border Grid.Row="2" Grid.Column="1" x:Name="ProfileSurface" IsVisible="{Binding !#Review.IsVisible}"
-            Background="{DynamicResource ProfileSurfaceBrush}">
-      <Grid x:Name="ReadingArea">
-        <Grid.ColumnDefinitions>
-          <!-- 740 DIPs of reading width, 8 of spacing and 16 for the scrollbar. -->
-          <ColumnDefinition Width="*" MaxWidth="764" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="Select an orchid to see its details." TextWrapping="Wrap"
-                   Foreground="{DynamicResource SecondaryTextBrush}">
-          <TextBlock.IsVisible>
-            <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="!!#OrchidList.ItemCount" />
-              <Binding Path="!#Profile.IsVisible" />
-            </MultiBinding>
-          </TextBlock.IsVisible>
-        </TextBlock>
-        <ScrollViewer x:Name="Profile" Focusable="True" TabIndex="4"
-                      IsVisible="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      AutomationProperties.Name="Orchid details"
-                      DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
-          <Grid x:Name="ProfileContent" RowDefinitions="Auto,Auto" ColumnDefinitions="*,0"
-                Classes.fits="{Binding !#Profile.ScrollBarMaximum.Y}">
-            <ScrollViewer x:Name="Details" VerticalAlignment="Top" TabIndex="3" Focusable="True"
-                          IsTabStop="{Binding !!$self.ScrollBarMaximum.Y}" AutomationProperties.Name="Orchid profile">
-              <StackPanel x:Name="ProfileFields" Classes.fits="{Binding !#Details.ScrollBarMaximum.Y}">
-                <local:ProfileTitle x:Name="ProfileHeading" VerticalAlignment="Center" Focusable="True" IsTabStop="False"
-                                    KeyDown="OnHeadingKeyDown" AutomationProperties.HeadingLevel="1"
-                                    AutomationProperties.AccessibilityView="Content">
-                  <local:ProfileTitle.FocusAdorner>
-                    <Template>
-                      <Border Width="2" HorizontalAlignment="Left" Background="{DynamicResource FocusBrush}"
-                              IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
-                    </Template>
-                  </local:ProfileTitle.FocusAdorner>
-                  <AutomationProperties.Name>
-                    <MultiBinding StringFormat="{}{0}, ID {1}">
-                      <Binding Path="Name" />
-                      <Binding Path="Id" />
-                    </MultiBinding>
-                  </AutomationProperties.Name>
-                  <TextBlock Margin="4,0,4,0" Text="{Binding Name}" TextWrapping="Wrap" FontSize="{DynamicResource PlantTitleSize}"
-                             FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="4,0,4,0">
-                    <TextBlock Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
-                               FontSize="{DynamicResource ProfileIdSize}" Foreground="{DynamicResource SecondaryTextBrush}"
-                               AutomationProperties.AccessibilityView="Raw" />
-                    <Border Grid.Column="1" Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3"
-                            HorizontalAlignment="Left" VerticalAlignment="Center"
-                            AutomationProperties.Name="{Binding Classification, StringFormat='Classification: {0}'}"
-                            AutomationProperties.AccessibilityView="Content">
-                      <AccessText Text="{Binding Classification}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
-                                  Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.AccessibilityView="Raw" />
-                    </Border>
+    <Panel Grid.Row="2" Grid.Column="1" IsVisible="{Binding !#Activity.IsVisible}">
+      <local:SelectionReview x:Name="Review" IsVisible="False" />
+      <Border x:Name="ProfileSurface" IsVisible="{Binding !#Review.IsVisible}"
+              Background="{DynamicResource ProfileSurfaceBrush}">
+        <Grid x:Name="ReadingArea">
+          <Grid.ColumnDefinitions>
+            <!-- 740 DIPs of reading width, 8 of spacing and 16 for the scrollbar. -->
+            <ColumnDefinition Width="*" MaxWidth="764" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="Select an orchid to see its details." TextWrapping="Wrap"
+                     Foreground="{DynamicResource SecondaryTextBrush}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!!#OrchidList.ItemCount" />
+                <Binding Path="!#Profile.IsVisible" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <ScrollViewer x:Name="Profile" Focusable="True" TabIndex="4"
+                        IsVisible="{Binding #OrchidList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        AutomationProperties.Name="Orchid details"
+                        DataContext="{Binding #OrchidList.SelectedItem}" x:DataType="local:Orchid">
+            <Grid x:Name="ProfileContent" RowDefinitions="Auto,Auto" ColumnDefinitions="*,0"
+                  Classes.fits="{Binding !#Profile.ScrollBarMaximum.Y}">
+              <ScrollViewer x:Name="Details" VerticalAlignment="Top" TabIndex="3" Focusable="True"
+                            IsTabStop="{Binding !!$self.ScrollBarMaximum.Y}" AutomationProperties.Name="Orchid profile">
+                <StackPanel x:Name="ProfileFields" Classes.fits="{Binding !#Details.ScrollBarMaximum.Y}">
+                  <local:ProfileTitle x:Name="ProfileHeading" VerticalAlignment="Center" Focusable="True" IsTabStop="False"
+                                      KeyDown="OnHeadingKeyDown" AutomationProperties.HeadingLevel="1"
+                                      AutomationProperties.AccessibilityView="Content">
+                    <local:ProfileTitle.FocusAdorner>
+                      <Template>
+                        <Border Width="2" HorizontalAlignment="Left" Background="{DynamicResource FocusBrush}"
+                                IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+                      </Template>
+                    </local:ProfileTitle.FocusAdorner>
+                    <AutomationProperties.Name>
+                      <MultiBinding StringFormat="{}{0}, ID {1}">
+                        <Binding Path="Name" />
+                        <Binding Path="Id" />
+                      </MultiBinding>
+                    </AutomationProperties.Name>
+                    <TextBlock Margin="4,0,4,0" Text="{Binding Name}" TextWrapping="Wrap" FontSize="{DynamicResource PlantTitleSize}"
+                               FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="4,0,4,0">
+                      <TextBlock Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
+                                 FontSize="{DynamicResource ProfileIdSize}" Foreground="{DynamicResource SecondaryTextBrush}"
+                                 AutomationProperties.AccessibilityView="Raw" />
+                      <Border Grid.Column="1" Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3"
+                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding Classification, StringFormat='Classification: {0}'}"
+                              AutomationProperties.AccessibilityView="Content">
+                        <AccessText Text="{Binding Classification}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
+                                    Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.AccessibilityView="Raw" />
+                      </Border>
+                    </Grid>
+                  </local:ProfileTitle>
+                  <Grid x:Name="Facts" RowDefinitions="Auto,Auto,Auto">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="2*" MaxWidth="184" />
+                      <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+                    <Path Classes="lineIcon" Data="M1 7L4 2H16L19 7A3 3 0 0 1 13 7A3 3 0 0 1 7 7A3 3 0 0 1 1 7Z M3 10V18H17V10 M8 18V13H12V18" />
+                    <TextBlock Classes="detailLabel" Text="Bought from" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Seller}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Text="Not recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
+                                 IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                    </StackPanel>
+                    <Path Grid.Row="1" Classes="lineIcon" Data="M4 4H16Q18 4 18 6V16Q18 18 16 18H4Q2 18 2 16V6Q2 4 4 4Z M6 2V6 M14 2V6 M2 9H18" />
+                    <TextBlock Grid.Row="1" Classes="detailLabel" Text="Acquisition date" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding AcquisitionDateText}" TextWrapping="Wrap"
+                                 IsVisible="{Binding AcquisitionDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <TextBlock Text="No date recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
+                                 IsVisible="{Binding AcquisitionDate, Converter={x:Static ObjectConverters.IsNull}}" />
+                    </StackPanel>
+                    <Path Grid.Row="2" Classes="lineIcon" Data="M2 3V10L10 18 18 10 10 2H3Z M5 6A1 1 0 1 1 7 6A1 1 0 1 1 5 6" />
+                    <TextBlock Grid.Row="2" Classes="detailLabel" Text="Purchase price" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding PurchasePriceText, StringFormat='€{0}'}" TextWrapping="Wrap"
+                                 IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <TextBlock Text="No price recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
+                                 IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNull}}" />
+                    </StackPanel>
                   </Grid>
-                </local:ProfileTitle>
-                <Grid x:Name="Facts" RowDefinitions="Auto,Auto,Auto">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" MaxWidth="184" />
-                    <ColumnDefinition Width="3*" />
-                  </Grid.ColumnDefinitions>
-                  <Path Classes="lineIcon" Data="M1 7L4 2H16L19 7A3 3 0 0 1 13 7A3 3 0 0 1 7 7A3 3 0 0 1 1 7Z M3 10V18H17V10 M8 18V13H12V18" />
-                  <TextBlock Classes="detailLabel" Text="Bought from" />
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Seller}" TextWrapping="Wrap"
-                               IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Text="Not recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
-                               IsVisible="{Binding Seller, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                  <WrapPanel x:Name="ProfileActions" LineSpacing="8">
+                    <DropDownButton x:Name="EditDetailsAction" TabIndex="2" Content="Edit details" ContentTemplate="{StaticResource IconAction}"
+                                    Tag="{StaticResource EditIcon}" IsEnabled="{Binding #Profile.IsVisible}">
+                      <DropDownButton.Flyout>
+                        <MenuFlyout FlyoutPresenterClasses="collection" Placement="BottomEdgeAlignedLeft" VerticalOffset="5">
+                          <MenuItem Header="Rename" Click="StartRename" />
+                          <MenuItem Header="Classify" Click="Classify" />
+                          <MenuItem Header="Edit seller" Click="EditSeller" />
+                          <MenuItem Header="Edit acquisition date" Click="EditDate" />
+                          <MenuItem Header="Edit price" Click="EditPrice" />
+                          <MenuItem Header="Edit notes" Click="EditNotes" />
+                        </MenuFlyout>
+                      </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <Button x:Name="ArchiveAction" Content="Archive orchid" Click="ChangeArchive" Classes="quiet" Tag="{StaticResource ArchiveIcon}" TabIndex="2" />
+                  </WrapPanel>
+                  <StackPanel x:Name="DivisionLinks" Spacing="4" Margin="0,16,0,0" />
+                  <StackPanel Margin="0,16,0,0" Spacing="4" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="Archive reason" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Archive.Reason}" />
+                    <TextBlock Text="Archive date" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Archive.Date, TargetNullValue='No date recorded'}" />
+                    <StackPanel Spacing="4" IsVisible="{Binding Archive.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Text="Archive note" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Archive.Note}" TextWrapping="Wrap" />
+                    </StackPanel>
                   </StackPanel>
-                  <Path Grid.Row="1" Classes="lineIcon" Data="M4 4H16Q18 4 18 6V16Q18 18 16 18H4Q2 18 2 16V6Q2 4 4 4Z M6 2V6 M14 2V6 M2 9H18" />
-                  <TextBlock Grid.Row="1" Classes="detailLabel" Text="Acquisition date" />
-                  <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding AcquisitionDateText}" TextWrapping="Wrap"
-                               IsVisible="{Binding AcquisitionDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <TextBlock Text="No date recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
-                               IsVisible="{Binding AcquisitionDate, Converter={x:Static ObjectConverters.IsNull}}" />
-                  </StackPanel>
-                  <Path Grid.Row="2" Classes="lineIcon" Data="M2 3V10L10 18 18 10 10 2H3Z M5 6A1 1 0 1 1 7 6A1 1 0 1 1 5 6" />
-                  <TextBlock Grid.Row="2" Classes="detailLabel" Text="Purchase price" />
-                  <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding PurchasePriceText, StringFormat='€{0}'}" TextWrapping="Wrap"
-                               IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <TextBlock Text="No price recorded" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
-                               IsVisible="{Binding PurchasePriceCents, Converter={x:Static ObjectConverters.IsNull}}" />
-                  </StackPanel>
-                </Grid>
-                <WrapPanel x:Name="ProfileActions" LineSpacing="8">
-                  <DropDownButton x:Name="EditDetailsAction" TabIndex="1" Content="Edit details" ContentTemplate="{StaticResource IconAction}"
-                                  Tag="{StaticResource EditIcon}" IsEnabled="{Binding #Profile.IsVisible}">
-                    <DropDownButton.Flyout>
-                      <MenuFlyout FlyoutPresenterClasses="collection" Placement="BottomEdgeAlignedLeft" VerticalOffset="5">
-                        <MenuItem Header="Rename" Click="StartRename" />
-                        <MenuItem Header="Classify" Click="Classify" />
-                        <MenuItem Header="Edit seller" Click="EditSeller" />
-                        <MenuItem Header="Edit acquisition date" Click="EditDate" />
-                        <MenuItem Header="Edit price" Click="EditPrice" />
-                        <MenuItem Header="Edit notes" Click="EditNotes" />
-                      </MenuFlyout>
-                    </DropDownButton.Flyout>
-                  </DropDownButton>
-                  <Button x:Name="ArchiveAction" Content="Archive orchid" Click="ChangeArchive" Classes="quiet" Tag="{StaticResource ArchiveIcon}" TabIndex="2" />
-                </WrapPanel>
-                <StackPanel x:Name="DivisionLinks" Spacing="4" Margin="0,16,0,0" />
-                <StackPanel Margin="0,16,0,0" Spacing="4" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">
-                  <TextBlock Text="Archive reason" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Archive.Reason}" />
-                  <TextBlock Text="Archive date" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Archive.Date, TargetNullValue='No date recorded'}" />
-                  <StackPanel Spacing="4" IsVisible="{Binding Archive.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Text="Archive note" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Archive.Note}" TextWrapping="Wrap" />
-                  </StackPanel>
+                  <Border x:Name="NotesSection" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                    <StackPanel Spacing="10">
+                      <TextBlock Text="Notes" Classes="section" />
+                      <TextBlock Text="{Binding Notes}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Text="No notes yet." Foreground="{DynamicResource SecondaryTextBrush}"
+                                 IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
-                <Border x:Name="NotesSection" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="Notes" Classes="section" />
-                    <TextBlock Text="{Binding Notes}" TextWrapping="Wrap"
-                               IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Text="No notes yet." Foreground="{DynamicResource SecondaryTextBrush}"
-                               IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                  </StackPanel>
-                </Border>
-              </StackPanel>
-            </ScrollViewer>
-            <Border x:Name="HistorySection" Grid.Row="1" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-              <StackPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBlock Text="History" Classes="section" AutomationProperties.HeadingLevel="2" VerticalAlignment="Center" TextWrapping="Wrap" />
-                  <Button Grid.Column="1" x:Name="AddEventAction" Content="Add event" Classes="accent timelineAction" Click="OpenEvent" TabIndex="5"
-                          AutomationProperties.HelpText="{Binding #TimelineMessage.Text}"
-                          ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}" />
-                </Grid>
-                <local:EventReceipt x:Name="Receipt" IsVisible="False" />
-                <TextBlock x:Name="TimelineMessage" Margin="0,10,0,0" TextWrapping="Wrap" Classes="caption"
-                           AutomationProperties.LiveSetting="Polite"
-                           IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Button x:Name="ReloadHistoryAction" Content="Reload History" Classes="timelineAction"
-                        Margin="0,8,0,0" IsVisible="False" Focusable="{Binding $self.IsVisible}" TabIndex="6"
-                        Click="ReloadHistory" AutomationProperties.HelpText="{Binding #TimelineMessage.Text}" />
-                <ItemsControl x:Name="Timeline">
-                  <AutomationProperties.Name>
-                    <MultiBinding StringFormat="Events for {0}, ID {1}">
-                      <Binding Path="Name" />
-                      <Binding Path="Id" />
-                    </MultiBinding>
-                  </AutomationProperties.Name>
-                  <ItemsControl.Styles>
-                    <Style Selector="ContentPresenter:nth-last-child(1) Border.connector">
-                      <Setter Property="IsVisible" Value="False" />
-                    </Style>
-                  </ItemsControl.Styles>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="local:HistoryEntry">
-                      <local:TimelineRow />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </Border>
-          </Grid>
-        </ScrollViewer>
-      </Grid>
-    </Border>
+              </ScrollViewer>
+              <Border x:Name="HistorySection" Grid.Row="1" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                <StackPanel>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="History" Classes="section" AutomationProperties.HeadingLevel="2" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button Grid.Column="1" x:Name="AddEventAction" Content="Add event" Classes="accent timelineAction" Click="OpenEvent" TabIndex="5"
+                            AutomationProperties.HelpText="{Binding #TimelineMessage.Text}"
+                            ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}" />
+                  </Grid>
+                  <WrapPanel x:Name="EventFeedback" ItemSpacing="8">
+                    <TextBlock x:Name="TimelineMessage" Margin="0,10,0,0" TextWrapping="Wrap" Classes="caption"
+                               VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <local:EventReceipt x:Name="Receipt" IsVisible="False" />
+                  </WrapPanel>
+                  <Button x:Name="ReloadHistoryAction" Content="Reload History" Classes="timelineAction"
+                          Margin="0,8,0,0" IsVisible="False" Focusable="{Binding $self.IsVisible}" TabIndex="6"
+                          Click="ReloadHistory" AutomationProperties.HelpText="{Binding #TimelineMessage.Text}" />
+                  <ItemsControl x:Name="Timeline">
+                    <AutomationProperties.Name>
+                      <MultiBinding StringFormat="Events for {0}, ID {1}">
+                        <Binding Path="Name" />
+                        <Binding Path="Id" />
+                      </MultiBinding>
+                    </AutomationProperties.Name>
+                    <ItemsControl.Styles>
+                      <Style Selector="ContentPresenter:nth-last-child(1) Border.connector">
+                        <Setter Property="IsVisible" Value="False" />
+                      </Style>
+                    </ItemsControl.Styles>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:HistoryEntry">
+                        <local:TimelineRow />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Panel>
   </Grid>
 </Window>

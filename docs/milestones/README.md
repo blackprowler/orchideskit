@@ -38,7 +38,9 @@ The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the c
 
 [Record one session for several orchids](01.5-desktop-experience.md#m15-11-verification) saves one event per recipient in a single transaction. Expand the confirmation in History to check the names and IDs. Each mother’s Division has its own **Add child** action.
 
-**[M1.5-12 — Find a recorded session](01.5-desktop-experience.md#m15-12-find-a-recorded-session) · Ready.**
+[Activity and Review entries](01.5-desktop-experience.md#m15-12-verification) find the exact save and show its recording time to the minute. Expand a session to check each orchid’s name and ID.
+
+**[M1.5-13 — Inspect a plant and correct an entry](01.5-desktop-experience.md#m15-13-inspect-a-plant-and-correct-an-entry) · Ready.**
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 

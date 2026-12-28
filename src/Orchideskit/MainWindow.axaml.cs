@@ -22,8 +22,8 @@ public partial class MainWindow : Window
     private bool _addOpen;
     private bool _addedInRow;
     private int _timelineRequest;
-    private int _pendingTimelineReads;
-    private bool _closeAfterTimelineReads;
+    private int _pendingReads;
+    private bool _closeAfterReads;
     private readonly TranslateTransform _pinnedProfile = new();
 
     private WindowPlacement _placement;
@@ -70,6 +70,8 @@ public partial class MainWindow : Window
     {
         Choices.ChoiceChanged += Review.SetChecked;
         Review.AddEvent.Click += OpenSelectionEvent;
+        Receipt.ReviewEntries.Click += OpenActivity;
+        Activity.Reload.Click += OpenActivity;
         Review.ReviewChanged += (id, value) =>
         {
             Choices.SetChecked(id, value);
@@ -86,6 +88,8 @@ public partial class MainWindow : Window
                 LayoutHistory();
         };
         ReadingArea.SizeChanged += (_, _) => LayoutHistory();
+        // A new title can finish measuring after the flex panel has chosen a wrap point.
+        CurrentSection.SizeChanged += (_, _) => Header.InvalidateMeasure();
         Profile.ScrollChanged += (_, _) => _pinnedProfile.Y = Profile.Offset.Y;
         // Anchor to the event being read as columns change and earlier notes rewrap.
         Timeline.AddHandler(Button.ClickEvent, OpenEvent);
@@ -272,9 +276,9 @@ public partial class MainWindow : Window
         if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))
             e.Cancel = true;
         // Even a superseded read can still have collection.db open.
-        if (!e.Cancel && _pendingTimelineReads > 0)
+        if (!e.Cancel && _pendingReads > 0)
         {
-            _closeAfterTimelineReads = true;
+            _closeAfterReads = true;
             Workspace.IsEnabled = false;
             e.Cancel = true;
         }

@@ -10,6 +10,15 @@ internal sealed class BackLabel : Panel
     {
         foreach (var label in Children)
             label.Measure(Size.Infinity);
+        // The full destination can still fit on two lines in the header gap.
+        var full = Children[0];
+        var line = full.DesiredSize;
+        if (availableSize.Width < line.Width && availableSize.Width >= line.Width / 2)
+        {
+            full.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            if (full.DesiredSize.Height > 2 * line.Height)
+                full.Measure(Size.Infinity);
+        }
         return BestFit(availableSize.Width).DesiredSize;
     }
 

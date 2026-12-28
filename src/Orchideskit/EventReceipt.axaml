@@ -9,6 +9,7 @@
         <Path Grid.Column="1" x:Name="Chevron" Classes="lineIcon" Data="M5 8L10 13 15 8" />
       </Grid>
     </Button>
+    <Button x:Name="ReviewEntries" Content="Review entries" TabIndex="6" Classes="quiet timelineAction" />
     <ItemsControl x:Name="Saved" AutomationProperties.Name="Saved orchids" IsVisible="False">
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="x:String">

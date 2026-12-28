@@ -1,13 +1,47 @@
 using System.Diagnostics;
 using Microsoft.Data.Sqlite;
+using Orchideskit.Tests.Harness;
 using Xunit;
+using static Orchideskit.Tests.Specs.Persistence.EventSessionData;
 
 namespace Orchideskit.Tests.Specs.Performance;
 
+[Collection(IsolatedCollectionDefinition.Name)]
 public sealed class CollectionScaleSpecs : IDisposable
 {
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-scale-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
+
+    [Theory]
+    [InlineData(720, 600)]
+    [InlineData(1280, 800)]
+    public Task KeyboardReachesActivityAndTheLastGroupAndReturnsToTheSameOrchidWithoutTabbingThroughRows(
+        int width, int height) =>
+        CollectionAppDriver.RunWithSetupAsync(path =>
+        {
+            var store = new OrchidStore(path);
+            SeedLargeCollection(path, orchidCount: 130, heavyEventCount: 100, remainingEventCount: 2400);
+            // Put the expandable group beyond 2,500 individual records.
+            SeedSession(path, new DateTime(2023, 12, 19, 15, 0, 0, DateTimeKind.Utc),
+                new(null, "Division", "2023", "Split"), store.List().Take(2).ToArray());
+        }, async app =>
+        {
+            var plants = app.VisibleOrchids;
+            Assert.Equal(117, plants.Count);
+            var last = plants[^1];
+            await app.GoToLastOrchidByKeyboardAsync();
+            Assert.Equal(100, app.TimelineEntries.Count);
+            await app.OpenActivityAsync(byKeyboard: true);
+            Assert.Equal(2501, app.ActivityCount);
+            app.GoToLastActivityGroupByKeyboard();
+            app.AssertCollapsedGroup(2500, "Division", 2);
+            app.ToggleFocusedActivityGroup();
+            app.AssertActivityMembers(2500, plants[0], plants[1]);
+            app.ToggleFocusedActivityGroup();
+            app.AssertCollapsedGroup(2500, "Division", 2);
+            await app.ReturnToOrchidByKeyboardAsync(last);
+            Assert.Equal(100, app.TimelineEntries.Count);
+        }, new(width, height));
 
     [Fact]
     public void StoreQueriesBackupAndRecoveryScaleCleanlyFor500OrchidsAnd5000Events()

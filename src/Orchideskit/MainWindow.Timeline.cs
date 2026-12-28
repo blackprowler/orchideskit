@@ -8,6 +8,39 @@ namespace Orchideskit;
 
 public partial class MainWindow
 {
+    private int _activityRequest;
+    private long? _reviewEventId;
+
+    private async void OpenActivity(object? sender, RoutedEventArgs e)
+    {
+        if (_store is not { } store)
+            return;
+
+        if (sender != Activity.Reload)
+            _reviewEventId = sender == Receipt.ReviewEntries ? Receipt.EventId : null;
+        var request = ++_activityRequest;
+        Activity.IsVisible = true;
+        Entry.IsVisible = false;
+        UpdateHeader();
+        Activity.Loading();
+        _pendingReads++;
+        try
+        {
+            var sessions = await Task.Run(store.Activity);
+            if (request == _activityRequest && !_closeAfterReads)
+                Activity.ShowSessions(sessions, _reviewEventId);
+        }
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or FormatException)
+        {
+            if (request == _activityRequest && !_closeAfterReads)
+                Activity.ShowFailure();
+        }
+        finally
+        {
+            CompleteRead();
+        }
+    }
+
     private async Task RefreshTimeline(bool eventSaved = false, long? editedId = null, bool addingChildren = false)
     {
         // A later selection can even return to the same ID before this read finishes.
@@ -19,7 +52,7 @@ public partial class MainWindow
 
         var confirmation = eventSaved ? $"Event saved for {plant.Name} #{plant.Id}." : null;
         TimelineMessage.Text = "Opening history…";
-        _pendingTimelineReads++;
+        _pendingReads++;
         try
         {
             var entries = await Task.Run(() => store.History(plant.Id));
@@ -40,7 +73,7 @@ public partial class MainWindow
         }
         finally
         {
-            CompleteTimelineRead();
+            CompleteRead();
         }
 
         if (eventSaved && request == _timelineRequest && AddEventAction.IsFocused)
@@ -53,11 +86,11 @@ public partial class MainWindow
         await RefreshTimeline();
     }
 
-    private void CompleteTimelineRead()
+    private void CompleteRead()
     {
-        if (--_pendingTimelineReads == 0 && _closeAfterTimelineReads)
+        if (--_pendingReads == 0 && _closeAfterReads)
         {
-            _closeAfterTimelineReads = false;
+            _closeAfterReads = false;
             Workspace.IsEnabled = true;
             Close();
         }
@@ -79,7 +112,7 @@ public partial class MainWindow
                 action.BringIntoView();
         }
         else
-            TimelineMessage.BringIntoView();
+            EventFeedback.BringIntoView();
     }
 
     private async void OpenSelectionEvent(object? sender, RoutedEventArgs e)
@@ -102,7 +135,7 @@ public partial class MainWindow
         // Selection starts the normal History read. Keep its failure and retry separate from the receipt.
         OrchidList.SelectedItem = plant;
         OrchidList.ScrollIntoView(plant);
-        Receipt.Confirm(saved.Kind, recipients);
+        Receipt.Confirm(saved, recipients);
         // On the first selection the receipt isn't attached until the profile lays out.
         Profile.UpdateLayout();
         Receipt.FocusConfirmation();
@@ -139,6 +172,8 @@ public partial class MainWindow
             _orchids.InsertRange(0, editor.SavedChildren.Reverse());
             RefreshDivisionLinks(plant);
         }
+        if (entry is null)
+            Receipt.Confirm(saved);
         AddEventAction.Focus(NavigationMethod.Tab);
         await RefreshTimeline(eventSaved: true, editedId: entry?.EventId, addingChildren: addingChildren);
     }
