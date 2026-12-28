@@ -12,6 +12,16 @@ internal sealed class ActivityList : ListBox
     protected override Type StyleKeyOverride => typeof(ListBox);
     protected override AutomationPeer OnCreateAutomationPeer() => new ActivityPeer(this);
 
+    internal void RevealSelection(bool focus)
+    {
+        var index = Math.Max(0, SelectedIndex);
+        ScrollIntoView(index);
+        UpdateLayout();
+        if (focus)
+            ContainerFromIndex(index)?.Focus(NavigationMethod.Tab);
+        RefreshAccessibleRows();
+    }
+
     // Virtualization replaces the visible rows without changing ItemsSource.
     internal void RefreshAccessibleRows()
     {

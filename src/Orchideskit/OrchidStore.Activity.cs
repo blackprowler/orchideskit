@@ -51,41 +51,64 @@ public sealed partial class OrchidStore
         };
     }
 
-    internal (bool Saved, IReadOnlyList<(long Id, string Name)> Children) ChangeRemoval(ActivityEntry preview)
+    internal (bool Saved, IReadOnlyList<(long Id, string Name)> Children) ChangeRemoval(ActivityEntry[] targets)
     {
+        if (targets.Length == 0 || targets.Any(t => t.Event.EventId is null) ||
+            targets.DistinctBy(t => t.Event.EventId).Count() != targets.Length)
+            return (false, []);
+
+        var restoring = targets[0].RemovedUtc.HasValue;
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
-        // Reserve the writer before rechecking the preview, including its exact removal time.
+        // Reserve the writer until every preview and link has been checked and every update has succeeded.
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.Parameters.AddWithValue("$event", preview.Event.EventId!.Value);
-        command.Parameters.AddWithValue("$orchid", preview.OrchidId);
+        var eventId = command.Parameters.Add("$event", SqliteType.Integer);
+        var orchidId = command.Parameters.Add("$orchid", SqliteType.Integer);
         command.CommandText = PreviewQuery;
-        using (var reader = command.ExecuteReader())
+        foreach (var target in targets)
         {
-            if (!reader.Read() || ReadActivityEntry(reader) != preview)
+            eventId.Value = target.Event.EventId!.Value;
+            orchidId.Value = target.OrchidId;
+            using var reader = command.ExecuteReader();
+            if (target.RemovedUtc.HasValue != restoring || !reader.Read() || ReadActivityEntry(reader) != target)
                 return (false, []);
         }
 
-        if (preview.RemovedUtc is null)
+        if (!restoring)
         {
-            // Archived children protect the exact same division as active children.
-            command.CommandText = "SELECT id, name FROM orchids WHERE division_id = $event ORDER BY id DESC;";
-            using var reader = command.ExecuteReader();
-            var children = new List<(long, string)>();
-            while (reader.Read())
-                children.Add((reader.GetInt64(0), reader.GetString(1)));
+            var children = LinkedChildren(command, targets);
             if (children.Count > 0)
                 return (false, children);
         }
 
         command.CommandText = "UPDATE events SET removed_at = $time WHERE id = $event AND orchid_id = $orchid;";
-        command.Parameters.AddWithValue("$time", preview.RemovedUtc is null
-            ? DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture) : DBNull.Value);
-        if (command.ExecuteNonQuery() != 1)
-            return (false, []);
+        command.Parameters.AddWithValue("$time", restoring
+            ? DBNull.Value : DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        foreach (var target in targets)
+        {
+            eventId.Value = target.Event.EventId!.Value;
+            orchidId.Value = target.OrchidId;
+            if (command.ExecuteNonQuery() != 1)
+                return (false, []);
+        }
         transaction.Commit();
         return (true, []);
+    }
+
+    private static List<(long Id, string Name)> LinkedChildren(SqliteCommand command, ActivityEntry[] targets)
+    {
+        // Archived children protect their division too. Return every link so the selection can be adjusted once.
+        var children = new List<(long, string)>();
+        command.CommandText = "SELECT id, name FROM orchids WHERE division_id = $event ORDER BY id DESC;";
+        foreach (var target in targets)
+        {
+            command.Parameters["$event"].Value = target.Event.EventId!.Value;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                children.Add((reader.GetInt64(0), reader.GetString(1)));
+        }
+        return children;
     }
 }

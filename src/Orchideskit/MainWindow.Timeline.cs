@@ -63,15 +63,26 @@ public partial class MainWindow
         }
     }
 
+    private ActivityEntry[] RemovalTargets(Button action)
+    {
+        if (action == Activity.ChangeEntries)
+            return Activity.CheckedEntries();
+
+        var target = action == Activity.RestoreEntry ? Activity.SelectedRemoval : Activity.SelectedEntry;
+        return target is null ? [] : [target];
+    }
+
     private async void ChangeEventRemoval(object? sender, RoutedEventArgs e)
     {
-        var restoring = sender == Activity.RestoreEntry;
-        var target = restoring ? Activity.SelectedRemoval : Activity.SelectedEntry;
-        if (_store is null || target is null || sender is not Button action || !action.IsEffectivelyVisible ||
-            restoring != target.RemovedUtc.HasValue)
+        if (_store is null || sender is not Button action || !action.IsEffectivelyVisible || !action.IsEffectivelyEnabled)
             return;
 
-        var preview = new EventRemovalWindow(target, _orchids)
+        var restoring = Activity.ShowingRemoved;
+        var targets = RemovalTargets(action);
+        if (targets.Length == 0 || targets.Any(entry => entry.RemovedUtc.HasValue != restoring))
+            return;
+
+        var preview = new EventRemovalWindow(targets, _orchids)
         {
             Store = _store,
             RequestedThemeVariant = RequestedThemeVariant
@@ -83,13 +94,15 @@ public partial class MainWindow
         }
 
         _reviewEventId = null;
-        _activityConfirmation = restoring
-            ? $"Entry restored for orchid #{target.OrchidId}. "
-            : $"Entry removed for orchid #{target.OrchidId}. ";
+        var change = restoring ? "restored" : "removed";
+        _activityConfirmation = targets.Length == 1
+            ? $"Entry {change} for orchid #{targets[0].OrchidId}. "
+            : $"{targets.Length} entries {change}. ";
+        Activity.EndSelection();
         Activity.ClearSelectedEntry();
         Receipt.Clear();
         var refresh = RefreshActivity(_activityConfirmation.TrimEnd());
-        if (OrchidList.SelectedItem is Orchid plant && plant.Id == target.OrchidId)
+        if (OrchidList.SelectedItem is Orchid plant && targets.Any(entry => entry.OrchidId == plant.Id))
             await RefreshTimeline(savedChange: _activityConfirmation);
         await refresh;
     }
@@ -197,6 +210,9 @@ public partial class MainWindow
 
     private async void EditActivityEntries(object? sender, RoutedEventArgs e)
     {
+        if (Activity.ShowingRemoved)
+            return;
+
         var targets = Activity.CheckedEntries();
         if (_store is null || targets.Length == 0)
             return;

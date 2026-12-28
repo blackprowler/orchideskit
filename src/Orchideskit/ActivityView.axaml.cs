@@ -13,8 +13,9 @@ public partial class ActivityView : UserControl
     private int _checkedCount;
 
     internal ActivityEntry? SelectedEntry => _selectedRow?.SelectedMember?.Entry;
-    internal ActivityEntry? SelectedRemoval => (RemovedRows.SelectedItem as RemovedActivityRow)?.Entry;
+    internal ActivityEntry? SelectedRemoval => (RemovedRows.SelectedItem as ActivityEntryRow)?.Entry;
     internal bool ShowingRemoved { get; set; }
+    private ActivityList CurrentList => ShowingRemoved ? RemovedRows : Rows;
 
     public ActivityView()
     {
@@ -90,15 +91,11 @@ public partial class ActivityView : UserControl
 
         var focus = Status.IsFocused;
         Status.Text = confirmation;
-        RemovedRows.ItemsSource = entries.Select(entry => new RemovedActivityRow(entry)).ToArray();
+        RemovedRows.ItemsSource = entries.Select(entry => new ActivityEntryRow(entry)).ToArray();
         RemovedRows.IsVisible = true;
         RemovedRows.SelectedIndex = 0;
         UpdateLayout();
-        RemovedRows.ScrollIntoView(0);
-        RemovedRows.UpdateLayout();
-        if (focus)
-            RemovedRows.ContainerFromIndex(0)?.Focus(NavigationMethod.Tab);
-        RemovedRows.RefreshAccessibleRows();
+        RemovedRows.RevealSelection(focus);
     }
 
     internal void ShowSessions(ActivitySession[] sessions, long? reviewEventId, string? confirmation)
@@ -215,26 +212,29 @@ public partial class ActivityView : UserControl
             $"#{entry.OrchidId} {entry.Name} · {entry.Event.Kind} · {entry.Event.DateText}";
     }
 
-    internal ActivityEntry[] CheckedEntries() => Rows.Items.OfType<ActivityRow>()
-        .SelectMany(row => row.Members).Where(member => member.IsChecked).Select(member => member.Entry).ToArray();
+    internal ActivityEntry[] CheckedEntries()
+    {
+        var entries = ShowingRemoved ? RemovedRows.Items.OfType<ActivityEntryRow>()
+            : Rows.Items.OfType<ActivityRow>().SelectMany(row => row.Members);
+        return entries.Where(row => row.IsChecked).Select(row => row.Entry).ToArray();
+    }
 
     private void BeginSelection(object? sender, RoutedEventArgs e)
     {
-        Rows.Classes.Add("selecting");
+        var list = CurrentList;
+        list.Classes.Add("selecting");
+        ChangeEntries.Content = ShowingRemoved ? "Restore entries" : "Remove entries";
+        ChangeEntries.Classes.Set("accent", ShowingRemoved);
         SelectionActions.IsVisible = true;
         UpdateCount(0);
         UpdateLayout();
-        var index = Math.Max(0, Rows.SelectedIndex);
-        Rows.ScrollIntoView(index);
-        Rows.UpdateLayout();
-        Rows.ContainerFromIndex(index)?.Focus(NavigationMethod.Tab);
-        Rows.RefreshAccessibleRows();
+        list.RevealSelection(focus: true);
     }
 
     private void CancelSelection(object? sender, RoutedEventArgs e)
     {
         EndSelection();
-        SelectEntries.Focus(NavigationMethod.Tab);
+        (ShowingRemoved ? SelectRemoved : SelectEntries).Focus(NavigationMethod.Tab);
     }
 
     internal void EndSelection()
@@ -243,20 +243,33 @@ public partial class ActivityView : UserControl
             return;
 
         SelectionActions.IsVisible = false;
-        Rows.Classes.Remove("selecting");
-        foreach (var row in Rows.Items.OfType<ActivityRow>().Where(row => row.CheckedCount > 0))
-            row.SetChecked(false);
-        Rows.RefreshAccessibleRows();
+        CurrentList.Classes.Remove("selecting");
+        if (ShowingRemoved)
+        {
+            foreach (var row in RemovedRows.Items.OfType<ActivityEntryRow>())
+                row.IsChecked = false;
+        }
+        else
+        {
+            foreach (var row in Rows.Items.OfType<ActivityRow>().Where(row => row.CheckedCount > 0))
+                row.SetChecked(false);
+        }
+        CurrentList.RefreshAccessibleRows();
     }
 
-    private Button SelectionAction() => EditEntries.IsEnabled ? EditEntries : CancelChecks;
+    private Button SelectionAction()
+    {
+        if (_checkedCount == 0)
+            return CancelChecks;
+        return ShowingRemoved ? ChangeEntries : EditEntries;
+    }
 
     private bool HandleSelectionKey(ListBoxItem item, Key key)
     {
         if (!SelectionActions.IsVisible)
             return false;
-        if (key == Key.End && EditEntries.IsEnabled)
-            return EditEntries.Focus(NavigationMethod.Tab);
+        if (key == Key.End && _checkedCount > 0)
+            return SelectionAction().Focus(NavigationMethod.Tab);
         if (key != Key.Space)
             return false;
 
@@ -274,7 +287,7 @@ public partial class ActivityView : UserControl
     {
         var change = target switch
         {
-            ActivityMember member => member.Row.SetChecked(!member.IsChecked, member),
+            ActivityEntryRow entry => entry.ToggleCheck(),
             ActivityRow row => row.SetChecked(row.IsChecked != true),
             _ => 0
         };
@@ -285,7 +298,7 @@ public partial class ActivityView : UserControl
     {
         _checkedCount = count;
         Count.Text = count == 1 ? "1 entry selected" : $"{count} entries selected";
-        EditEntries.IsEnabled = count > 0;
+        ChangeEntries.IsEnabled = count > 0;
     }
 
     private void Navigate(object? sender, KeyEventArgs e)

@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         Activity.EditEntries.Click += EditActivityEntries;
         Activity.RemoveEntry.Click += ChangeEventRemoval;
         Activity.RestoreEntry.Click += ChangeEventRemoval;
+        Activity.ChangeEntries.Click += ChangeEventRemoval;
         Review.ReviewChanged += (id, value) =>
         {
             Choices.SetChecked(id, value);

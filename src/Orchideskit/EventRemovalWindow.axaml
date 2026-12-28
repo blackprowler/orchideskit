@@ -5,14 +5,15 @@
         Width="520" Height="360" MinWidth="360" MinHeight="280"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
   <Grid x:Name="Editor" Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
-    <TextBlock x:Name="Heading" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-    <ScrollViewer Grid.Row="1" x:Name="Preview" Focusable="True" AutomationProperties.Name="Review entry">
+    <Grid ColumnDefinitions="Auto,*">
+      <Path x:Name="Warning" Classes="lineIcon" Margin="0,0,8,0"
+            Data="M10 2L19 18H1Z M10 7V12 M10 15V15.2" IsVisible="False" />
+      <TextBlock Grid.Column="1" x:Name="Heading" Classes="section" TextWrapping="Wrap"
+                 AutomationProperties.HeadingLevel="1" AutomationProperties.LiveSetting="Polite" />
+    </Grid>
+    <ScrollViewer Grid.Row="1" x:Name="Preview" Focusable="True" AutomationProperties.Name="Review selected entries">
       <StackPanel Spacing="12" Margin="4,0,8,4">
-        <Grid ColumnDefinitions="Auto,*">
-          <Path x:Name="Warning" Classes="lineIcon" Margin="0,0,8,0" VerticalAlignment="Top"
-                Data="M10 2L19 18H1Z M10 7V12 M10 15V15.2" IsVisible="False" />
-          <TextBlock Grid.Column="1" x:Name="Prompt" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Grid>
+        <TextBlock x:Name="Prompt" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <ItemsControl x:Name="ChildrenList" IsVisible="False" AutomationProperties.Name="Linked child orchids">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="x:String">
@@ -20,10 +21,19 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <StackPanel Spacing="6">
-          <TextBlock x:Name="Recording" Classes="caption" TextWrapping="Wrap" />
-          <local:ActivityEntryDetails />
-        </StackPanel>
+        <ItemsControl x:Name="Targets" AutomationProperties.Name="Selected entries">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:ActivityEntryRow">
+              <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                      Padding="0,8">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Times}" Classes="caption" TextWrapping="Wrap" />
+                  <local:ActivityEntryDetails DataContext="{Binding Entry}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </ScrollViewer>
     <TextBlock Grid.Row="2" x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"

@@ -3,14 +3,23 @@ using System.Globalization;
 
 namespace Orchideskit;
 
-internal sealed class ActivityMember(ActivityRow row, ActivityEntry entry) : INotifyPropertyChanged
+internal class ActivityEntryRow(ActivityEntry entry) : INotifyPropertyChanged
 {
-    public ActivityRow Row => row;
     public ActivityEntry Entry => entry;
     public HistoryEntry Event => entry.Event;
     public string Label => entry.Label;
-    public string CheckLabel => $"Select {Label}, {Event.Kind}, {Event.DateText}, {row.Recording}";
+    public string Times => entry.RemovedUtc is DateTime time
+        ? $"Removed {ActivityRow.LocalTime(time)} · {ActivityRow.RecordingText(entry)}"
+        : ActivityRow.RecordingText(entry);
+    public string Description => $"{Label}, {Event.Description}, {Times}";
+    public string CheckLabel => $"Select {Label}, {Event.Kind}, {Event.DateText}, {Times}";
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal virtual int ToggleCheck()
+    {
+        IsChecked = !IsChecked;
+        return IsChecked ? 1 : -1;
+    }
 
     public bool IsChecked
     {
@@ -25,11 +34,9 @@ internal sealed class ActivityMember(ActivityRow row, ActivityEntry entry) : INo
     }
 }
 
-internal sealed class RemovedActivityRow(ActivityEntry entry)
+internal sealed class ActivityMember(ActivityRow row, ActivityEntry entry) : ActivityEntryRow(entry)
 {
-    public ActivityEntry Entry { get; } = entry;
-    public string Times { get; } = $"Removed {ActivityRow.LocalTime(entry.RemovedUtc!.Value)} · {ActivityRow.RecordingText(entry)}";
-    public string Description => $"{Entry.Label}, {Entry.Event.Description}, {Times}";
+    internal override int ToggleCheck() => row.SetChecked(!IsChecked, this);
 }
 
 internal sealed class ActivityRow : INotifyPropertyChanged

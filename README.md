@@ -14,6 +14,10 @@ Open **Activity** to find entries by recording time, newest first. **Review entr
 
 To correct one entry in Activity, choose **Edit**, then **Preview changes**. Use **Back** to revise the draft, **Cancel** to discard it or **Apply changes** to update the same event in History. Changing its date moves it in History and keeps it with the original save in Activity. If the change was saved but the list couldn’t refresh, choose **Reload Activity**.
 
+To remove several events, choose **Activity → Select entries**. Check whole groups or individual entries, then choose **Remove entries** to review them. A division with linked children blocks the whole selection, even if the children are archived. Choose **Cancel** and uncheck that division to continue.
+
+Removed events disappear from Activity and History. To bring any of them back, open **Activity → Recently removed**, choose **Select removed entries**, check the ones you want and choose **Restore entries**. They return to their original groups. Removing or restoring events leaves each orchid’s archive status unchanged.
+
 To record a division, save a **Division** event for one or more mothers. On each mother’s timeline, choose **Add child** on her division and keep or change the suggested name. You can add several names before saving or return to the same division later. Each child gets its own ID and starts without a purchase price. Follow the dated **Mother** and **Child** links to move between profiles, including archived orchids.
 
 If a save succeeds but the timeline cannot refresh, check access to the collection folder and choose **Reload History**. This reloads the saved events without submitting the change again.
