@@ -117,8 +117,10 @@ public partial class MainWindow : Window
     {
         // MenuItem focuses on hover as well as arrow keys. Arrowing back under a
         // stationary pointer must show the outline even though :pointerover is still true.
-        var menus = new[] { MoreAction.Flyout, EditDetailsAction.Flyout }.OfType<MenuFlyout>();
-        foreach (var item in menus.SelectMany(menu => menu.Items).OfType<MenuItem>())
+        if (MoreAction.Flyout is not MenuFlyout menu)
+            return;
+
+        foreach (var item in menu.Items.OfType<MenuItem>())
         {
             item.PointerEntered += (_, _) => item.Classes.Add("hover");
             item.PointerExited += (_, _) => item.Classes.Remove("hover");

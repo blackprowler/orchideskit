@@ -15,7 +15,7 @@
     <Style Selector="DropDownButton:flyout-open">
       <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
     </Style>
-    <Style Selector="DropDownButton:focus">
+    <Style Selector="DropDownButton:focus, Button#EditProfileAction:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
     </Style>
     <Style Selector=":is(Window).overlayMenus DropDownButton Popup">
@@ -328,36 +328,7 @@
               <ScrollViewer x:Name="Details" VerticalAlignment="Top" TabIndex="3" Focusable="True"
                             IsTabStop="{Binding !!$self.ScrollBarMaximum.Y}" AutomationProperties.Name="Orchid profile">
                 <StackPanel x:Name="ProfileFields" Classes.fits="{Binding !#Details.ScrollBarMaximum.Y}">
-                  <local:ProfileTitle x:Name="ProfileHeading" VerticalAlignment="Center" Focusable="True" IsTabStop="False"
-                                      KeyDown="OnHeadingKeyDown" AutomationProperties.HeadingLevel="1"
-                                      AutomationProperties.AccessibilityView="Content">
-                    <local:ProfileTitle.FocusAdorner>
-                      <Template>
-                        <Border Width="2" HorizontalAlignment="Left" Background="{DynamicResource FocusBrush}"
-                                IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
-                      </Template>
-                    </local:ProfileTitle.FocusAdorner>
-                    <AutomationProperties.Name>
-                      <MultiBinding StringFormat="{}{0}, ID {1}">
-                        <Binding Path="Name" />
-                        <Binding Path="Id" />
-                      </MultiBinding>
-                    </AutomationProperties.Name>
-                    <TextBlock Margin="4,0,4,0" Text="{Binding Name}" TextWrapping="Wrap" FontSize="{DynamicResource PlantTitleSize}"
-                               FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="4,0,4,0">
-                      <TextBlock Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
-                                 FontSize="{DynamicResource ProfileIdSize}" Foreground="{DynamicResource SecondaryTextBrush}"
-                                 AutomationProperties.AccessibilityView="Raw" />
-                      <Border Grid.Column="1" Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3"
-                              HorizontalAlignment="Left" VerticalAlignment="Center"
-                              AutomationProperties.Name="{Binding Classification, StringFormat='Classification: {0}'}"
-                              AutomationProperties.AccessibilityView="Content">
-                        <AccessText Text="{Binding Classification}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
-                                    Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.AccessibilityView="Raw" />
-                      </Border>
-                    </Grid>
-                  </local:ProfileTitle>
+                  <local:ProfileTitle x:Name="ProfileHeading" VerticalAlignment="Center" KeyDown="OnHeadingKeyDown" />
                   <Grid x:Name="Facts" RowDefinitions="Auto,Auto,Auto">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="2*" MaxWidth="184" />
@@ -389,20 +360,11 @@
                     </StackPanel>
                   </Grid>
                   <WrapPanel x:Name="ProfileActions" LineSpacing="8">
-                    <DropDownButton x:Name="EditDetailsAction" TabIndex="2" Content="Edit details" ContentTemplate="{StaticResource IconAction}"
-                                    Tag="{StaticResource EditIcon}" IsEnabled="{Binding #Profile.IsVisible}">
-                      <DropDownButton.Flyout>
-                        <MenuFlyout FlyoutPresenterClasses="collection" Placement="BottomEdgeAlignedLeft" VerticalOffset="5">
-                          <MenuItem Header="Rename" Click="StartRename" />
-                          <MenuItem Header="Classify" Click="Classify" />
-                          <MenuItem Header="Edit seller" Click="EditSeller" />
-                          <MenuItem Header="Edit acquisition date" Click="EditDate" />
-                          <MenuItem Header="Edit price" Click="EditPrice" />
-                          <MenuItem Header="Edit notes" Click="EditNotes" />
-                        </MenuFlyout>
-                      </DropDownButton.Flyout>
-                    </DropDownButton>
-                    <Button x:Name="ArchiveAction" Content="Archive orchid" Click="ChangeArchive" Classes="quiet" Tag="{StaticResource ArchiveIcon}" TabIndex="2" />
+                    <Button x:Name="EditProfileAction" TabIndex="2" Content="Edit profile" Click="EditProfile"
+                            ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource EditIcon}"
+                            IsEnabled="{Binding #Profile.IsVisible}" />
+                    <Button x:Name="ArchiveAction" TabIndex="2" Content="Archive orchid" Click="ChangeArchive"
+                            Classes="quiet" Tag="{StaticResource ArchiveIcon}" />
                   </WrapPanel>
                   <StackPanel x:Name="DivisionLinks" Spacing="4" Margin="0,16,0,0" />
                   <StackPanel Margin="0,16,0,0" Spacing="4" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">

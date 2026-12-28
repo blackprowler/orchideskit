@@ -43,6 +43,31 @@ public sealed partial class OrchidStore
         return command.ExecuteNonQuery() == 1;
     }
 
+    internal Orchid? SaveProfile(Orchid draft)
+    {
+        var saved = draft with { Name = Orchid.NormalizeName(draft.Name), Seller = draft.Seller.Trim() };
+        if (!Orchid.IsValidAcquisitionDate(saved.AcquisitionDate, DateOnly.FromDateTime(DateTime.Today)))
+            throw new ArgumentException("Expected a valid acquisition date no later than today.", nameof(draft));
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE orchids SET name = $name, classification = $classification, seller = $seller,
+                purchase_price_cents = $cents, acquisition_date = $date, notes = $notes
+            WHERE id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", saved.Id);
+        command.Parameters.AddWithValue("$name", saved.Name);
+        command.Parameters.AddWithValue("$classification", (int)saved.Classification);
+        command.Parameters.AddWithValue("$seller", saved.Seller);
+        var cents = saved.PurchasePriceCents;
+        command.Parameters.AddWithValue("$cents", cents.HasValue ? cents.Value : DBNull.Value);
+        command.Parameters.AddWithValue("$date", (object?)saved.AcquisitionDate ?? DBNull.Value);
+        command.Parameters.AddWithValue("$notes", saved.Notes);
+        return command.ExecuteNonQuery() == 1 ? saved : null;
+    }
+
     public bool SaveNotes(long id, string notes)
     {
         using var connection = new SqliteConnection(_connectionString);

@@ -12,9 +12,9 @@ TEST_CS_LIMIT = 600
 
 # Ratcheted ceilings for legacy files only. Files may shrink, never grow past their ceiling.
 LEGACY_LINE_CEILINGS = {
-    'src/Orchideskit/MainWindow.axaml': 472,
-    'tests/Orchideskit.Tests/CollectionWindowTests.cs': 5144,
-    'tests/Orchideskit.Tests/CollectionWindowStylesTests.cs': 1252,
+    'src/Orchideskit/MainWindow.axaml': 434,
+    'tests/Orchideskit.Tests/CollectionWindowTests.cs': 4900,
+    'tests/Orchideskit.Tests/CollectionWindowStylesTests.cs': 1245,
     'tests/Orchideskit.Tests/OrchidStoreTests.cs': 1105,
     'tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs': 803,
 }

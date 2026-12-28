@@ -29,7 +29,7 @@ public sealed partial class CollectionWindowTests
                 @"HKEY_CURRENT_USER\Software\Microsoft\Accessibility", "TextScaleFactor", null) is int percent
                 ? percent / 100d : 1;
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenNotes(window);
+            var editor = await OpenProfileEditor(window);
             var title = window.FindControl<Panel>("ProfileHeading")!;
             var labels = title.GetVisualDescendants().OfType<TextBlock>().ToArray();
 
@@ -47,15 +47,14 @@ public sealed partial class CollectionWindowTests
         InCollectionWindow(window =>
         {
             Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(0)!);
-            var edit = VisibleButton(window, "Edit details");
-            Click(window, edit);
-            var menu = Assert.IsType<MenuFlyout>(edit.Flyout);
-            var notes = Assert.Single(menu.Items.Cast<MenuItem>(), item => Equals(item.Header, "Edit notes"));
-            var popup = TopLevel.GetTopLevel(notes)!;
+            var more = VisibleButton(window, "More");
+            Click(window, more);
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            var popup = TopLevel.GetTopLevel((MenuItem)menu.Items[0]!)!;
             popup.UpdateLayout();
             var menuMode = TextOptions.GetTextRenderingMode(popup);
-            Click(popup, notes);
-            var dialog = Assert.Single(window.OwnedWindows);
+            Press(popup, PhysicalKey.Escape);
+            var dialog = ClickProfileButton(window, "Edit profile");
 
             var expected = OperatingSystem.IsLinux() ? TextRenderingMode.Antialias : TextRenderingMode.Unspecified;
             Assert.Multiple(
@@ -71,7 +70,7 @@ public sealed partial class CollectionWindowTests
         WithIsolatedCollection(async (window, _) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenNotes(window);
+            var editor = await OpenProfileEditor(window);
             var list = window.FindControl<ListBox>("OrchidList")!;
             var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
             var profile = window.FindControl<ScrollViewer>("Profile")!;
@@ -86,10 +85,12 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(18, Text(profile, "Notes").FontSize);
             Assert.Equal(18, Text(editor, "Vanda Blue").FontSize);
             Assert.Equal(FontWeight.SemiBold, Text(editor, "Vanda Blue").FontWeight);
-            Assert.Equal(14, Text(editor, "Notes for #1").FontSize);
+            Assert.Equal(14, Text(editor, "Notes").FontSize);
+            Assert.Equal(14, Text(editor, "#1").FontSize);
             Assert.Equal(15, editor.FindControl<TextBox>("NotesInput")!.FontSize);
             Assert.Equal(Color.Parse(surface), ColorOf(editor.Background));
-            AssertReadable(ColorOf(Text(editor, "Notes for #1").Foreground), ColorOf(editor.Background));
+            AssertReadable(ColorOf(Text(editor, "Notes").Foreground), ColorOf(editor.Background));
+            AssertReadable(ColorOf(Text(editor, "#1").Foreground), ColorOf(editor.Background));
         }, "Vanda Blue");
 
     [Theory]
@@ -99,7 +100,7 @@ public sealed partial class CollectionWindowTests
         WithIsolatedCollection(async (window, _) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenNotes(window);
+            var editor = await OpenProfileEditor(window);
             var surface = ColorOf(editor.Background);
             string[] actions = ["Save changes", "Cancel"];
             foreach (var label in actions)
@@ -139,49 +140,35 @@ public sealed partial class CollectionWindowTests
         }, "Vanda");
 
     [Theory]
-    [InlineData(false, "#DCE1EA", "#EDE7FB", "#1B407A")]
-    [InlineData(true, "#3D495B", "#392E56", "#95CDFF")]
-    public Task ClassificationChoicesInsetHoverAndOutlineKeyboardFocus(bool dark, string edge, string tint, string focus) =>
+    [InlineData(false, "#1B407A")]
+    [InlineData(true, "#95CDFF")]
+    public Task ClassificationStaysReadableWhenFocusMovesToSave(bool dark, string focus) =>
         WithIsolatedCollection(async (window, _) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenProfileEditor(window, "Classify");
-            var choices = Assert.Single(editor.GetVisualDescendants().OfType<ListBox>());
-            var surface = ColorOf(editor.Background);
-            Assert.Equal(surface, ColorOf(choices.Background));
-            Assert.Equal(Color.Parse(edge), ColorOf(choices.BorderBrush));
-            Assert.Equal(new Thickness(1), choices.BorderThickness);
-            Assert.True(choices.CornerRadius.TopLeft > 0);
-
-            var rows = choices.GetRealizedContainers().Cast<ListBoxItem>().ToArray();
-            var labels = rows.Select(r => Assert.Single(r.GetVisualDescendants().OfType<TextBlock>())).ToArray();
-            Assert.Equal(["Unspecified", "Species", "Hybrid"], labels.Select(t => t.Text));
-            Assert.Single(labels.Select(t => t.TranslatePoint(default, choices)!.Value.X).Distinct());
-            Assert.Equal(new Point(6, 6), rows[0].TranslatePoint(default, choices)!.Value);
-            var end = rows[^1].TranslatePoint(new Point(rows[^1].Bounds.Width, rows[^1].Bounds.Height), choices)!.Value;
-            Assert.Equal(new Point(choices.Bounds.Width - 6, choices.Bounds.Height - 6), end);
-
-            // Opening the dialog must not paint a square adorner over the rounded focus border.
-            Assert.True(rows[0].IsFocused);
-            Assert.Equal(Color.Parse(focus), ColorOf(Assert.IsType<ContentPresenter>(rows[0].Presenter).BorderBrush));
-            Assert.DoesNotContain(AdornerLayer.GetAdornerLayer(choices)!.Children, c =>
-                AdornerLayer.GetAdornedElement(c) == rows[0] && c is Border { CornerRadius.TopLeft: 0 });
-
-            var species = rows[1];
-            editor.MouseMove(species.TranslatePoint(new Point(12, 12), editor)!.Value);
-            var face = Assert.IsType<ContentPresenter>(species.Presenter);
-            Assert.True(species.IsPointerOver && !species.IsSelected);
-            Assert.True(face.CornerRadius.TopLeft > 0);
-            Assert.Equal(Color.Parse(tint), Composite(face.Background, surface));
-            AssertReadable(ColorOf(labels[1].Foreground), Color.Parse(tint));
-            Assert.True(face.BorderBrush is null || ColorOf(face.BorderBrush).A == 0);
-
+            var editor = await OpenProfileEditor(window);
+            var choices = editor.FindControl<ComboBox>("ClassificationInput")!;
+            Assert.Equal(["Unspecified", "Species", "Hybrid"], choices.Items.Cast<Classification>().Select(c => c.ToString()));
+            Press(editor, PhysicalKey.Tab);
+            Assert.True(choices.IsFocused);
             Press(editor, PhysicalKey.ArrowDown);
-            Assert.True(species.IsFocused && species.IsSelected && species.IsPointerOver);
-            Assert.Equal(new Thickness(2), face.BorderThickness);
-            Assert.Equal(Color.Parse(focus), ColorOf(face.BorderBrush));
-            AssertContrast(ColorOf(face.BorderBrush), Composite(face.Background, surface), 3);
-            AssertContrast(ColorOf(face.BorderBrush), surface, 3);
+            Assert.True(choices.IsFocused);
+            Assert.Equal(Classification.Species, choices.SelectedItem);
+            var surface = ColorOf(editor.Background);
+            var edge = choices.GetVisualDescendants().OfType<Border>().First(b => b.BorderThickness.Left > 0);
+            var fill = Composite(edge.Background, surface);
+            var outline = Composite(edge.BorderBrush, fill);
+            Assert.Equal(Color.Parse(focus), outline);
+            Assert.Equal(new Thickness(2), edge.BorderThickness);
+            AssertContrast(outline, fill, 3);
+            AssertContrast(outline, surface, 3);
+            TabTo(editor, VisibleButton(editor, "Save changes"));
+            Assert.NotEqual(outline, Composite(edge.BorderBrush, fill));
+            Assert.Equal(Classification.Species, choices.SelectedItem);
+            var selected = Assert.Single(choices.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == "Species");
+            Assert.Equal("Species", ControlAutomationPeer.CreatePeerForElement(selected)!.GetName());
+            AssertReadable(ColorOf(selected.Foreground), Composite(edge.Background, surface));
             Click(editor, VisibleButton(editor, "Cancel"));
         }, "Vanda Blue");
 
@@ -359,7 +346,7 @@ public sealed partial class CollectionWindowTests
             var seller = Label("Bought from");
             var date = Label("Acquisition date");
             var price = Label("Purchase price");
-            var edit = Bounds(VisibleButton(window, "Edit details"));
+            var edit = Bounds(VisibleButton(window, "Edit profile"));
             var archive = Bounds(VisibleButton(window, "Archive orchid"));
             // Headless glyphs are wide enough to wrap the actions and even the fact labels.
             var headerBottom = Math.Max(name.Bottom, badge.Bottom);
@@ -397,10 +384,9 @@ public sealed partial class CollectionWindowTests
 
             async Task SaveDate(string date)
             {
-                ClickProfileAction(window, "Edit acquisition date");
-                var editor = Assert.Single(window.OwnedWindows);
+                var editor = ClickProfileButton(window, "Edit profile");
                 editor.FindControl<TextBox>("DateInput")!.Text = date;
-                await SubmitEditor(editor);
+                await SaveProfile(editor);
                 window.UpdateLayout();
             }
 
@@ -447,7 +433,8 @@ public sealed partial class CollectionWindowTests
                 Assert.True(label.Bounds.Width >= label.TextLayout.Width, value);
                 AssertInView(label);
             }
-            foreach (var command in new[] { "Edit details", archived ? "Restore orchid" : "Archive orchid" })
+            Assert.DoesNotContain(profile.GetVisualDescendants().OfType<Button>(), b => b.Flyout is MenuFlyout);
+            foreach (var command in new[] { "Edit profile", archived ? "Restore orchid" : "Archive orchid" })
             {
                 Press(window, PhysicalKey.Tab);
                 var action = VisibleButton(window, command);
@@ -480,7 +467,7 @@ public sealed partial class CollectionWindowTests
             AssertContrast(Composite(icon.Stroke, surface), surface, 3);
         }
 
-        string[] labels = ["Edit details", "Archive orchid"];
+        string[] labels = ["Edit profile", "Archive orchid"];
         foreach (var label in labels)
         {
             var button = VisibleButton(window, label);
@@ -488,9 +475,8 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(label, peer.GetName());
             // Linux AT-SPI also exposes raw peers, including non-control labels.
             Assert.DoesNotContain(Descendants(peer), p => p.GetName() == label);
-            var icons = button.GetVisualDescendants().OfType<IconPath>().ToArray();
-            Assert.Equal(label == "Edit details" ? 2 : 1, icons.Length); // The dropdown also has a chevron.
-            var icon = Assert.Single(icons, p => p.Classes.Contains("lineIcon"));
+            var icon = Assert.Single(button.GetVisualDescendants().OfType<IconPath>());
+            Assert.Contains("lineIcon", icon.Classes);
             Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(icon));
             Assert.True(icon.IsEffectivelyVisible && icon.Data != null && icon.Bounds.Width > 0);
             var text = Assert.Single(button.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == label);
@@ -588,24 +574,30 @@ public sealed partial class CollectionWindowTests
             Application.Current.Resources["SectionSize"] = 22d;
             await WaitForFeedback(window, window.Show);
             var store = new OrchidStore(path);
-            var editor = new NotesWindow { Store = store, DataContext = Assert.Single(store.List()) };
+            var editor = new ProfileEditWindow { Store = store, DataContext = Assert.Single(store.List()) };
             editor.Width = editor.MinWidth;
             editor.Height = editor.MinHeight;
             var closed = editor.ShowDialog(window);
             editor.UpdateLayout();
             var draft = editor.FindControl<TextBox>("NotesInput")!;
             draft.Text = "Small chip in the blue pot.";
-            await FailProfileSave(editor, draft, path, true, "try again");
+            TabTo(editor, draft);
+            var save = VisibleButton(editor, "Save changes");
+            await FailProfileSave(editor, save, path, true, "try again");
+            Assert.True(save.IsFocused);
+            ShiftTab(editor);
             var feedback = editor.FindControl<TextBlock>("Message")!;
             var label = editor.FindControl<TextBlock>("NotesLabel")!;
             var cancel = VisibleButton(editor, "Cancel");
             Assert.Equal(18, draft.FontSize);
             Assert.True(draft.IsFocused);
-            Assert.Equal("Notes for #1", label.Text);
+            Assert.Equal("Small chip in the blue pot.", draft.Text);
+            Assert.Equal("Notes", label.Text);
+            AssertFits(editor, Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "#1"));
             AssertFits(editor, label);
             AssertFits(editor, draft);
             AssertFits(editor, feedback);
-            AssertFits(editor, VisibleButton(editor, "Save changes"));
+            AssertFits(editor, save);
             AssertFits(editor, cancel);
             Assert.True(draft.Bounds.Height <= feedback.TranslatePoint(default, draft)!.Value.Y,
                 $"Draft {draft.Bounds} overlaps the error.");
@@ -673,7 +665,7 @@ public sealed partial class CollectionWindowTests
         }, Enumerable.Repeat("Vanda Sunset", 30).ToArray());
 
     [Theory]
-    [InlineData("Edit notes", "NotesInput")]
+    [InlineData("Edit profile", "NotesInput")]
     [InlineData("Archive orchid", "NoteInput")]
     [InlineData("Add event", "NoteInput")]
     public Task OverflowingNotesKeepTheSlimScrollbarBesideTheText(string action, string inputName) =>
@@ -698,11 +690,12 @@ public sealed partial class CollectionWindowTests
             var store = new OrchidStore(path);
             foreach (var plant in store.List().Skip(1))
                 store.SaveSeller(plant.Id, $"Garden {plant.Id}");
-            var editor = await OpenSeller(window);
+            var editor = await OpenProfileEditor(window);
+            var field = editor.FindControl<AutoCompleteBox>("SellerInput")!;
+            TabTo(editor, field);
             editor.KeyTextInput("Garden");
             await Task.Yield();
             editor.UpdateLayout();
-            var field = editor.FindControl<AutoCompleteBox>("SellerInput")!;
             Assert.True(field.IsDropDownOpen);
             var popup = Assert.Single(field.GetVisualDescendants().OfType<Popup>());
             AssertSlimScrollbar(popup.Child!);
@@ -769,7 +762,7 @@ public sealed partial class CollectionWindowTests
         WithIsolatedCollection(async (window, _) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenNotes(window);
+            var editor = await OpenProfileEditor(window);
             var input = editor.FindControl<TextBox>("NotesInput")!;
             input.Text = string.Concat(Enumerable.Repeat("New roots.\n", 40));
             editor.UpdateLayout();
@@ -1006,7 +999,7 @@ public sealed partial class CollectionWindowTests
             Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
             Rect[] Positions() => [Bounds(archive), Bounds(add), Bounds(VisibleButton(window, "More")),
                 Bounds(window.FindControl<Panel>("ProfileHeading")!), Bounds(VisibleButton(window, "Add event")),
-                Bounds(window.FindControl<Grid>("Facts")!), Bounds(VisibleButton(window, "Edit details")),
+                Bounds(window.FindControl<Grid>("Facts")!), Bounds(VisibleButton(window, "Edit profile")),
                 Bounds(window.FindControl<Border>("NotesSection")!), Bounds(list.ContainerFromItem(child)!)];
 
             Click(window, list.ContainerFromItem(child)!);
@@ -1156,7 +1149,7 @@ public sealed partial class CollectionWindowTests
         WithIsolatedCollection(async (window, _) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenNotes(window);
+            var editor = await OpenProfileEditor(window);
             var draft = editor.FindControl<TextBox>("NotesInput")!;
             draft.Text = "Small chip in the blue pot.";
             var entry = editor.FindControl<Grid>("Entry")!;

@@ -292,7 +292,7 @@ public partial class MainWindow
         }
         else if (e.Key == Key.Tab)
         {
-            e.Handled = EditDetailsAction.Focus(NavigationMethod.Tab);
+            e.Handled = EditProfileAction.Focus(NavigationMethod.Tab);
         }
     }
 

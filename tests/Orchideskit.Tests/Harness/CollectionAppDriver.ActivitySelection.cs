@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Xunit;
 
 namespace Orchideskit.Tests.Harness;
@@ -17,20 +16,11 @@ public sealed partial class CollectionAppDriver
 
     public async Task RenameSelectedAsync(string name)
     {
-        var edit = VisibleButton(Window, "Edit details");
-        Click(Window, edit);
-        var menu = Assert.IsType<MenuFlyout>(edit.Flyout);
-        var rename = Assert.Single(menu.Items.Cast<MenuItem>(), item => Equals(item.Header, "Rename"));
-        var popup = Require(TopLevel.GetTopLevel(rename));
-        popup.UpdateLayout();
-        Click(popup, rename);
-
+        ActivateAction(Window, "Edit profile", byKeyboard: false);
         var dialog = Assert.Single(Window.OwnedWindows);
         dialog.UpdateLayout();
-        var input = Require(dialog.FindControl<TextBox>("NameInput"));
-        input.Text = name;
-        input.Focus();
-        await SubmitDialogAsync(dialog);
-        await WaitForTimelineLoadedAsync();
+        Assert.True(ProfileField("name").IsFocused);
+        ChangeProfileField("name", name);
+        await SaveProfileAsync(byKeyboard: true);
     }
 }

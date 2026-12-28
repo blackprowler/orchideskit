@@ -4,10 +4,12 @@ using Avalonia.Controls;
 namespace Orchideskit;
 
 // Keep the ID and classification together, centered on the name's first line, not the whole paragraph.
-internal sealed class ProfileTitle : Panel
+internal sealed partial class ProfileTitle : Panel
 {
     private const double Gap = 4; // Each child leaves 4 DIPs on either side for focus.
     private const double RowGap = 8;
+
+    public ProfileTitle() => InitializeComponent();
 
     private TextBlock NameLabel => (TextBlock)Children[0];
     private Grid Identity => (Grid)Children[1];

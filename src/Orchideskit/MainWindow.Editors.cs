@@ -15,45 +15,31 @@ public partial class MainWindow
         input.IsUndoEnabled = true;
     }
 
-    private async void EditSeller(object? sender, RoutedEventArgs e)
+    private async void EditProfile(object? sender, RoutedEventArgs e)
     {
         if (_store is null || OrchidList.SelectedItem is not Orchid plant)
             return;
 
-        var editor = new SellerWindow
+        var editor = new ProfileEditWindow(_orchids)
         {
             DataContext = plant,
             Store = _store,
-            Sellers = Orchid.SellerNames(_orchids)
+            RequestedThemeVariant = RequestedThemeVariant
         };
-        await ShowEditor(editor, plant);
-    }
-
-    private async void EditPrice(object? sender, RoutedEventArgs e)
-    {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
-            return;
-
-        var editor = new PriceWindow { DataContext = plant, Store = _store };
-        await ShowEditor(editor, plant);
-    }
-
-    private async void EditDate(object? sender, RoutedEventArgs e)
-    {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
-            return;
-
-        var editor = new AcquisitionDateWindow { DataContext = plant, Store = _store };
-        await ShowEditor(editor, plant);
-    }
-
-    private async void Classify(object? sender, RoutedEventArgs e)
-    {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
-            return;
-
-        var editor = new ClassificationWindow { DataContext = plant, Store = _store };
-        await ShowEditor(editor, plant);
+        var updated = await editor.ShowDialog<Orchid?>(this);
+        if (updated is not null)
+        {
+            _orchids[_orchids.IndexOf(plant)] = updated;
+            RefreshResults(_enteredProfile ? updated : null);
+            OrchidList.SelectedItem = updated;
+            // A rename from the list can take the row out of the current search.
+            if (!_enteredProfile && updated.Name != plant.Name)
+            {
+                FocusResult();
+                return;
+            }
+        }
+        EditProfileAction.Focus(NavigationMethod.Tab);
     }
 
     private async void ChangeArchive(object? sender, RoutedEventArgs e)
@@ -73,40 +59,6 @@ public partial class MainWindow
         UpdateCollectionActions();
         RefreshResults();
         SearchInput.Focus();
-    }
-
-    private async void EditNotes(object? sender, RoutedEventArgs e)
-    {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
-            return;
-
-        var editor = new NotesWindow { DataContext = plant, Store = _store };
-        await ShowEditor(editor, plant);
-    }
-
-    private async void StartRename(object? sender, RoutedEventArgs e)
-    {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
-            return;
-
-        var editor = new RenameWindow { DataContext = plant, Store = _store };
-        await ShowEditor(editor, plant);
-    }
-
-    private async Task ShowEditor(Window editor, Orchid plant)
-    {
-        var updated = await editor.ShowDialog<Orchid?>(this);
-        if (updated is not null)
-        {
-            _orchids[_orchids.IndexOf(plant)] = updated;
-            RefreshResults(_enteredProfile ? updated : null);
-            OrchidList.SelectedItem = updated;
-        }
-        // A rename from the list can take the row out of the current search.
-        if (editor is RenameWindow && !_enteredProfile)
-            FocusResult();
-        else
-            EditDetailsAction.Focus(NavigationMethod.Tab);
     }
 
     private string? FirstOrchidHint =>

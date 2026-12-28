@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.ProfileEditWindow" x:DataType="local:Orchid"
+        Classes="dialog" Title="Edit profile" Width="560" Height="540" MinWidth="380" MinHeight="340"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="FocusName">
+  <Grid x:Name="Entry" Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Text="{Binding Name}" Classes="section" TextWrapping="Wrap" MaxLines="2"
+                 TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="1" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
+    </Grid>
+    <ScrollViewer x:Name="Fields" Grid.Row="1">
+      <StackPanel Margin="4" Spacing="12">
+        <FlexPanel Wrap="Wrap" ColumnSpacing="12" RowSpacing="12">
+          <StackPanel Flex.Basis="220" Flex.Grow="1" Spacing="4">
+            <TextBlock x:Name="NameLabel" Classes="fieldLabel" Text="Orchid name (required)" />
+            <TextBox x:Name="NameInput" Text="{Binding Name, Mode=OneTime}"
+                     AutomationProperties.LabeledBy="{Binding #NameLabel}"
+                     AutomationProperties.HelpText="{Binding #Message.Text}" />
+          </StackPanel>
+          <StackPanel Flex.Basis="180" Flex.Grow="1" Spacing="4">
+            <TextBlock x:Name="ClassificationLabel" Classes="fieldLabel" Text="Classification" />
+            <ComboBox x:Name="ClassificationInput" HorizontalAlignment="Stretch"
+                      SelectedItem="{Binding Classification, Mode=OneTime}"
+                      AutomationProperties.LabeledBy="{Binding #ClassificationLabel}"
+                      AutomationProperties.HelpText="{Binding #Message.Text}" />
+          </StackPanel>
+        </FlexPanel>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="SellerLabel" Classes="fieldLabel" Text="Bought from" />
+          <AutoCompleteBox x:Name="SellerInput" Text="{Binding Seller, Mode=OneTime}"
+                           FilterMode="ContainsOrdinal" IsTextCompletionEnabled="False" MaxDropDownHeight="180"
+                           AutomationProperties.LabeledBy="{Binding #SellerLabel}">
+            <AutoCompleteBox.Styles>
+              <Style Selector="AutoCompleteBox /template/ TextBox">
+                <Setter Property="AutomationProperties.LabeledBy" Value="{Binding #SellerLabel}" />
+                <Setter Property="AutomationProperties.HelpText" Value="{Binding #Message.Text}" />
+              </Style>
+            </AutoCompleteBox.Styles>
+          </AutoCompleteBox>
+        </StackPanel>
+        <FlexPanel Wrap="Wrap" ColumnSpacing="12" RowSpacing="12">
+          <StackPanel Flex.Basis="160" Flex.Grow="1" Spacing="4">
+            <TextBlock x:Name="PriceLabel" Classes="fieldLabel" Text="Purchase price (EUR)" />
+            <TextBox x:Name="PriceInput" Text="{Binding PurchasePriceText, Mode=OneTime}"
+                     AutomationProperties.LabeledBy="{Binding #PriceLabel}"
+                     AutomationProperties.HelpText="{Binding #Message.Text, TargetNullValue='Use 12,50 or 12.50. Leave blank if unknown.'}" />
+            <TextBlock Classes="caption" Text="Use 12,50 or 12.50." TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Flex.Basis="280" Flex.Grow="1" Spacing="4">
+            <TextBlock x:Name="DateLabel" Classes="fieldLabel" Text="Acquisition date" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="DateInput" Text="{Binding AcquisitionDate, Mode=OneTime}"
+                       AutomationProperties.LabeledBy="{Binding #DateLabel}"
+                       AutomationProperties.HelpText="{Binding #Message.Text, TargetNullValue='Use 2022, 2022-03 or 2022-03-15. Leave blank if unknown.'}" />
+              <local:DateCalendarButton Grid.Column="1" DateName="Acquisition date"
+                                        DateText="{Binding #DateInput.Text, Mode=TwoWay}" />
+            </Grid>
+            <TextBlock Classes="caption" Text="Use YYYY, YYYY-MM or YYYY-MM-DD." TextWrapping="Wrap" />
+          </StackPanel>
+        </FlexPanel>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="NotesLabel" Classes="fieldLabel" Text="Notes" />
+          <TextBox x:Name="NotesInput" Text="{Binding Notes, Mode=OneTime}" AcceptsReturn="True" TextWrapping="Wrap"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.LabeledBy="{Binding #NotesLabel}"
+                   AutomationProperties.HelpText="{Binding #Message.Text}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Spacing="8">
+      <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+        <Button x:Name="SaveAction" Classes="accent" Content="Save changes" Click="Save"
+                AutomationProperties.HelpText="{Binding #Message.Text}" />
+        <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+      </WrapPanel>
+    </StackPanel>
+  </Grid>
+</Window>

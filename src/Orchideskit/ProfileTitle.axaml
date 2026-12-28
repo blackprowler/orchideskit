@@ -1,0 +1,33 @@
+<Panel xmlns="https://github.com/avaloniaui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       xmlns:local="using:Orchideskit"
+       x:Class="Orchideskit.ProfileTitle" x:DataType="local:Orchid"
+       Focusable="True" IsTabStop="False" AutomationProperties.HeadingLevel="1"
+       AutomationProperties.AccessibilityView="Content">
+  <Panel.FocusAdorner>
+    <Template>
+      <Border Width="2" HorizontalAlignment="Left" Background="{DynamicResource FocusBrush}"
+              IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+    </Template>
+  </Panel.FocusAdorner>
+  <AutomationProperties.Name>
+    <MultiBinding StringFormat="{}{0}, ID {1}">
+      <Binding Path="Name" />
+      <Binding Path="Id" />
+    </MultiBinding>
+  </AutomationProperties.Name>
+  <TextBlock Margin="4,0,4,0" Text="{Binding Name}" TextWrapping="Wrap" FontSize="{DynamicResource PlantTitleSize}"
+             FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="4,0,4,0">
+    <TextBlock Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
+               FontSize="{DynamicResource ProfileIdSize}" Foreground="{DynamicResource SecondaryTextBrush}"
+               AutomationProperties.AccessibilityView="Raw" />
+    <Border Grid.Column="1" Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14" Padding="10,3"
+            HorizontalAlignment="Left" VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Classification, StringFormat='Classification: {0}'}"
+            AutomationProperties.AccessibilityView="Content">
+      <AccessText Text="{Binding Classification}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" FontWeight="SemiBold"
+                  Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.AccessibilityView="Raw" />
+    </Border>
+  </Grid>
+</Panel>
