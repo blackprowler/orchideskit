@@ -5,6 +5,8 @@
         Title="Orchideskit" Width="1280" Height="800" MinWidth="720" MinHeight="600"
         Opened="LoadCollection">
   <Window.Resources>
+    <StreamGeometry x:Key="SproutIcon">M10 18V11 C10 6 13 3 18 3 C18 8 15 11 10 11 M10 15 C5 15 2 12 2 7 C7 7 10 10 10 15</StreamGeometry>
+    <StreamGeometry x:Key="ActivityIcon">M2 4V9H7 M2 9A8 8 0 1 1 3 14 M10 6V10L13 12</StreamGeometry>
     <StreamGeometry x:Key="SelectIcon">M2 5L4 7 8 3 M11 5H18 M2 14L4 16 8 12 M11 14H18</StreamGeometry>
     <StreamGeometry x:Key="AddIcon">M3 10H17 M10 3V17</StreamGeometry>
     <StreamGeometry x:Key="EditIcon">M2 18L3 13 14 2 18 6 7 17Z M11 5L15 9</StreamGeometry>
@@ -132,10 +134,10 @@
     </Grid.ColumnDefinitions>
     <Border Grid.ColumnSpan="2" Padding="10,0,16,0" BorderThickness="0,0,0,1"
             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-      <FlexPanel x:Name="Header" Wrap="Wrap" ColumnSpacing="4" JustifyContent="FlexEnd">
-        <Grid MinHeight="60" ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="4">
+      <local:CollectionHeader x:Name="Header">
+        <Grid>
           <!-- The 64-unit Orchinest artwork in docs/design, drawn without an SVG runtime. -->
-          <Viewbox Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+          <Viewbox Width="40" Height="40" Margin="0,0,8,0" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
             <Canvas Width="64" Height="64">
               <Ellipse Canvas.Left="20" Canvas.Top="11" Width="24" Height="24" Fill="{DynamicResource TopPetalBrush}" />
               <Ellipse Canvas.Left="10" Canvas.Top="23" Width="24" Height="24" Fill="{DynamicResource SidePetalBrush}" />
@@ -144,46 +146,37 @@
               <Ellipse Canvas.Left="27" Canvas.Top="27" Width="10" Height="10" Fill="{DynamicResource FlowerCenterBrush}" />
             </Canvas>
           </Viewbox>
-          <Button Grid.Column="1" x:Name="ShowMyOrchids" Classes="navigation home" Content="My orchids"
-                  ContentTemplate="{StaticResource SectionLink}" IsVisible="False"
-                  Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
-          <Border Grid.Column="1" x:Name="CurrentSection" HorizontalAlignment="Left" Padding="2,3,2,0"
-                  BorderThickness="0,0,0,3" BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
-            <WrapPanel ItemSpacing="6" VerticalAlignment="Center" MaxWidth="180">
-              <StackPanel Orientation="Horizontal" Spacing="6" MinHeight="30">
-                <Path Classes="lineIcon" Data="{StaticResource ArchiveIcon}" Stroke="{DynamicResource ActionTextBrush}"
-                      IsVisible="{Binding !#ShowArchive.IsVisible}" />
-                <TextBlock x:Name="CollectionTitle" Text="My orchids" Classes="section" VerticalAlignment="Center"
-                           TextWrapping="Wrap" Classes.home="{Binding !#ShowMyOrchids.IsVisible}"
-                           Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
-              </StackPanel>
-              <Border Background="{DynamicResource SystemControlHighlightListAccentLowBrush}" CornerRadius="14"
-                      Padding="10,3" VerticalAlignment="Center" IsVisible="{Binding !#Activity.IsVisible}">
-                <TextBlock x:Name="CollectionTotal" Text="0" FontWeight="SemiBold" FontSize="{DynamicResource CaptionSize}"
-                           Foreground="{DynamicResource ActionTextBrush}" />
-              </Border>
-            </WrapPanel>
-          </Border>
-          <Button Grid.Column="3" x:Name="ShowArchive" Classes="navigation" Content="Archive"
-                  ContentTemplate="{StaticResource SectionLink}" AutomationProperties.Name="View archive"
-                  Click="SwitchCollection" IsEnabled="{Binding #OpenAddAction.IsEnabled}" />
-          <Button Grid.Column="2" x:Name="ShowActivity" Classes="navigation" Content="Activity" Click="OpenActivity"
-                  IsVisible="{Binding !#Activity.IsVisible}" IsEnabled="{Binding #Entry.IsEnabled}" />
+          <Border Width="1" Height="24" HorizontalAlignment="Right" Background="{DynamicResource MenuEdgeBrush}"
+                  AutomationProperties.AccessibilityView="Raw" />
         </Grid>
-        <!-- Reserve the same minimum gap whether the link history is empty or not. -->
-        <Panel Flex.Grow="1" Flex.Basis="80">
-          <Button x:Name="Back" Classes="quiet" ContentTemplate="{x:Null}" HorizontalAlignment="Center"
-                  Click="GoBack" IsVisible="False" IsEnabled="{Binding #Entry.IsEnabled}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" AutomationProperties.AccessibilityView="Raw">
-              <Path Classes="lineIcon" Data="M3 10H17 M9 4L3 10 9 16" Stroke="{Binding #Back.Foreground}" />
-              <local:BackLabel Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
-                <AccessText x:Name="BackFull" TextWrapping="Wrap" AutomationProperties.AccessibilityView="Raw" />
-                <AccessText x:Name="BackId" AutomationProperties.AccessibilityView="Raw" />
-                <AccessText Text="Back" AutomationProperties.AccessibilityView="Raw" />
-              </local:BackLabel>
-            </Grid>
-          </Button>
-        </Panel>
+        <Button Grid.Column="1" x:Name="ShowMyOrchids" Classes="navigation" Content="My orchids"
+                Tag="{StaticResource SproutIcon}" IsVisible="False"
+                Click="SwitchCollection" IsEnabled="{Binding #Entry.IsEnabled}" />
+        <Border Grid.Column="1" x:Name="CurrentSection" HorizontalAlignment="Left" Padding="2,3,2,0"
+                BorderThickness="0,0,0,3" BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+            <Path x:Name="SectionIcon" Classes="lineIcon" Data="{StaticResource SproutIcon}" Stroke="{Binding #CollectionTitle.Foreground}" />
+            <TextBlock Grid.Column="1" x:Name="CollectionTitle" Text="My orchids" FontWeight="SemiBold" VerticalAlignment="Center"
+                       FontSize="{DynamicResource ControlContentThemeFontSize}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource ActionTextBrush}" AutomationProperties.HeadingLevel="1" />
+          </Grid>
+        </Border>
+        <Button Grid.Column="3" x:Name="ShowArchive" Classes="navigation" Content="Archive"
+                Tag="{StaticResource ArchiveIcon}" AutomationProperties.Name="View archive"
+                Click="SwitchCollection" IsEnabled="{Binding #OpenAddAction.IsEnabled}" />
+        <Button Grid.Column="2" x:Name="ShowActivity" Classes="navigation" Content="Activity" Click="OpenActivity"
+                Tag="{StaticResource ActivityIcon}" IsVisible="{Binding !#Activity.IsVisible}" IsEnabled="{Binding #Entry.IsEnabled}" />
+        <Button x:Name="Back" Classes="quiet" ContentTemplate="{x:Null}" HorizontalAlignment="Center"
+                Click="GoBack" IsVisible="False" IsEnabled="{Binding #Entry.IsEnabled}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" AutomationProperties.AccessibilityView="Raw">
+            <Path Classes="lineIcon" Data="M3 10H17 M9 4L3 10 9 16" Stroke="{Binding #Back.Foreground}" />
+            <local:BackLabel Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+              <AccessText x:Name="BackFull" TextWrapping="Wrap" AutomationProperties.AccessibilityView="Raw" />
+              <AccessText x:Name="BackId" AutomationProperties.AccessibilityView="Raw" />
+              <AccessText Text="Back" AutomationProperties.AccessibilityView="Raw" />
+            </local:BackLabel>
+          </Grid>
+        </Button>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4" VerticalAlignment="Center" IsVisible="{Binding !#Activity.IsVisible}">
           <Button x:Name="OpenAddAction" TabIndex="1" Content="Add orchid"
                   ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
@@ -213,7 +206,7 @@
             </DropDownButton.Flyout>
           </DropDownButton>
         </StackPanel>
-      </FlexPanel>
+      </local:CollectionHeader>
     </Border>
 
     <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="Entry" IsEnabled="False" IsVisible="False" KeyDown="OnAddKeyDown"
@@ -259,8 +252,7 @@
         <StackPanel Spacing="4" IsEnabled="{Binding #Entry.IsEnabled}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBlock x:Name="SearchLabel" Text="Search by name" Classes="fieldLabel" />
-            <TextBlock Grid.Column="1" x:Name="MatchCount" Classes="caption" AutomationProperties.LiveSetting="Polite"
-                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Grid.Column="1" x:Name="SearchSummary" Classes="caption" AutomationProperties.LiveSetting="Polite" />
           </Grid>
           <Grid>
             <TextBox x:Name="SearchInput" TabIndex="1" Padding="36,4" VerticalContentAlignment="Center"

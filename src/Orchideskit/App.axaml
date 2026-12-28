@@ -13,18 +13,14 @@
           <AccessText x:Name="ActionLabel" Text="{Binding}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
         </StackPanel>
       </DataTemplate>
-      <StreamGeometry x:Key="ArchiveIcon">M2 3H18V7H2Z M4 7V17H16V7 M8 10H12</StreamGeometry>
-      <!-- Keep the inactive section aligned by reserving the badge's width and wrapping point. -->
       <DataTemplate x:Key="SectionLink" x:DataType="x:String">
-        <WrapPanel ItemSpacing="6" VerticalAlignment="Center" MaxWidth="180" AutomationProperties.AccessibilityView="Raw">
-          <StackPanel Orientation="Horizontal" Spacing="6" MinHeight="30">
-            <Path Classes="lineIcon" Data="{StaticResource ArchiveIcon}" Stroke="{Binding #SectionLabel.Foreground}" />
-            <AccessText x:Name="SectionLabel" Text="{Binding}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-          </StackPanel>
-          <AccessText Margin="10,3" Text="{Binding $parent[Button].Tag}" FontSize="{DynamicResource CaptionSize}"
-                      Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
-        </WrapPanel>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+          <Path Classes="lineIcon" Data="{Binding $parent[Button].Tag}" Stroke="{Binding #SectionLabel.Foreground}" />
+          <AccessText Grid.Column="1" x:Name="SectionLabel" Text="{Binding}" TextWrapping="Wrap"
+                      VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+        </Grid>
       </DataTemplate>
+      <StreamGeometry x:Key="ArchiveIcon">M2 3H18V7H2Z M4 7V17H16V7 M8 10H12</StreamGeometry>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#F7FAFC" />
@@ -209,20 +205,14 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Padding" Value="6,4" />
     </Style>
-    <!-- Match CurrentSection's content area, including the space for its underline. -->
+    <!-- Stretch both icon rows so their labels center in the same space and round only once. -->
     <Style Selector="Button.navigation">
-      <Setter Property="ContentTemplate" Value="{StaticResource IconAction}" />
-      <Setter Property="FontSize" Value="{DynamicResource SectionSize}" />
+      <Setter Property="ContentTemplate" Value="{StaticResource SectionLink}" />
+      <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="2,3" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
-    </Style>
-    <Style Selector="Button.home Path.lineIcon">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="Button.home AccessText#SectionLabel, TextBlock.home">
-      <Setter Property="MaxWidth" Value="180" />
-      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="Button.quiet">
       <Setter Property="ContentTemplate" Value="{StaticResource IconAction}" />

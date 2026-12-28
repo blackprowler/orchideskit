@@ -38,7 +38,7 @@ public sealed class OrchidSelectionLayoutSpecs
                 window.UpdateLayout();
                 Assert.True(app.ChoiceFocused(last));
                 Assert.True(app.ChoiceChecked(last));
-                Assert.Equal("33 matches", app.MatchCount);
+                app.AssertSearchSummary("33 of 33");
                 app.AssertSelectionReview(last);
 
                 var choice = Assert.IsType<CheckBox>(window.FocusManager?.GetFocusedElement());

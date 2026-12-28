@@ -953,28 +953,26 @@ public sealed partial class CollectionWindowTests
     [Fact]
     public Task SearchShowsMatchesBesideTheLabelWithoutChangingTheCollectionTotal() => InCollectionWindow(window =>
     {
-        var header = window.FindControl<Border>("CurrentSection")!;
-        var total = Assert.Single(header.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "128");
+        var summary = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.IsEffectivelyVisible && t.Text == "128 total");
         var search = window.FindControl<TextBox>("SearchInput")!;
         var label = window.FindControl<TextBlock>("SearchLabel")!;
         search.Text = "Vanda Blue";
         window.UpdateLayout();
-        Assert.Equal("128", total.Text);
-        var matches = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
-            t => t.IsEffectivelyVisible && t.Text == "2 matches");
-        var position = matches.TranslatePoint(default, label)!.Value;
+        Assert.True(summary.IsEffectivelyVisible);
+        Assert.Equal("2 of 128", summary.Text);
+        var position = summary.TranslatePoint(default, label)!.Value;
         Assert.True(position.X >= label.Bounds.Width && position.Y < label.Bounds.Height);
-        Assert.Equal(AutomationLiveSetting.Polite, ControlAutomationPeer.CreatePeerForElement(matches)!.GetLiveSetting());
+        Assert.Equal(AutomationLiveSetting.Polite, ControlAutomationPeer.CreatePeerForElement(summary)!.GetLiveSetting());
 
         search.Text = "Sunset";
-        Assert.Equal("1 match", matches.Text);
+        Assert.Equal("1 of 128", summary.Text);
         search.Text = "missing";
-        Assert.Equal("0 matches", matches.Text);
-        Assert.Equal("128", total.Text);
+        Assert.Equal("0 of 128", summary.Text);
         Assert.True(window.FindControl<TextBlock>("SearchMessage")!.IsEffectivelyVisible);
         search.Clear();
-        Assert.False(matches.IsEffectivelyVisible);
-        Assert.Equal("128", total.Text);
+        Assert.True(summary.IsEffectivelyVisible);
+        Assert.Equal("128 total", summary.Text);
     }, [.. Enumerable.Repeat("Cattleya", 125), "Vanda Blue", "Vanda Sunset", "Vanda Blue"]);
 
     [Fact]
@@ -1052,8 +1050,8 @@ public sealed partial class CollectionWindowTests
             Application.Current!.Resources["CaptionSize"] = 17d;
             window.UpdateLayout();
             var label = window.FindControl<TextBlock>("SearchLabel")!;
-            var matches = window.FindControl<TextBlock>("MatchCount")!;
-            foreach (var caption in new[] { label, matches })
+            var summary = window.FindControl<TextBlock>("SearchSummary")!;
+            foreach (var caption in new[] { label, summary })
             {
                 Assert.True(caption.Bounds.Width >= caption.TextLayout.Width);
                 Assert.True(caption.Bounds.Height >= caption.TextLayout.Height);
@@ -1253,7 +1251,7 @@ public sealed partial class CollectionWindowTests
             await WaitForAdd(input, () => Press(window, PhysicalKey.Enter));
             CheckSave(2);
             Assert.Equal("van", search.Text);
-            Assert.Equal("1 match", window.FindControl<TextBlock>("MatchCount")!.Text);
+            Assert.Equal("1 of 2", window.FindControl<TextBlock>("SearchSummary")!.Text);
 
             search.Text = "mil";
             window.KeyTextInput(name);
@@ -1270,7 +1268,8 @@ public sealed partial class CollectionWindowTests
                 Assert.Equal($"Added {name} #{saved[0].Id}.", message.Text);
                 Assert.True(message.IsEffectivelyVisible);
                 Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(input)!.GetHelpText());
-                Assert.Equal($"{total}", window.FindControl<TextBlock>("CollectionTotal")!.Text);
+                var summary = string.IsNullOrEmpty(search.Text) ? $"{total} total" : $"{list.ItemCount} of {total}";
+                Assert.Equal(summary, window.FindControl<TextBlock>("SearchSummary")!.Text);
                 Assert.Equal(saved.Where(p => p.MatchesName(search.Text ?? "")), list.Items.Cast<Orchid>());
                 Assert.True(string.IsNullOrEmpty(input.Text));
                 Assert.True(input.IsFocused);
@@ -1903,7 +1902,7 @@ public sealed partial class CollectionWindowTests
     [Fact]
     public Task CollectionCountFitsAfterLoadingMultipleDigits() => InCollectionWindow(window =>
     {
-        var count = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "13");
+        var count = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "13 total");
         Assert.True(count.Bounds.Width >= count.TextLayout.Width,
             $"Count needs {count.TextLayout.Width} but has {count.Bounds.Width}.");
     }, Enumerable.Repeat("Vanda", 13).ToArray());
@@ -3168,8 +3167,8 @@ public sealed partial class CollectionWindowTests
             window.KeyTextInput("aNd");
             window.UpdateLayout();
             Assert.Equal(allArchived ? 2 : 1, list.ItemCount);
-            Assert.Contains(window.FindControl<Border>("CurrentSection")!.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.Text == (allArchived ? "3" : "2"));
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == (allArchived ? "2 of 3" : "1 of 2"));
             Click(window, list.ContainerFromIndex(list.ItemCount - 1)!);
             Press(window, PhysicalKey.Enter);
             AssertProfile(window, plants[2]);
@@ -3302,7 +3301,7 @@ public sealed partial class CollectionWindowTests
             await SubmitEditor(editor);
             window.UpdateLayout();
             Assert.Equal(plants[1], Assert.Single(list.Items));
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "1");
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "1 total");
             Click(window, VisibleButton(window, "Archive"));
             var archived = plants[0] with { Archive = new("Given away", "2023-02", "To Léa\nBlue pot") };
             Assert.Equal(archived, Assert.Single(list.Items));
@@ -3840,7 +3839,7 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("Blue", ProfileText(window));
             Assert.Equal(2, list.ItemCount);
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.IsEffectivelyVisible && t.Text == "1 match");
+                t => t.IsEffectivelyVisible && t.Text == "1 of 2");
 
             Click(window, list.ContainerFromItem(remaining)!);
             await Task.Yield();
@@ -4072,7 +4071,7 @@ public sealed partial class CollectionWindowTests
                 AssertProfile(window, renamed);
                 Assert.Equal("and", search.Text);
                 Assert.Equal([child, renamed], list.Items.Cast<Orchid>());
-                Assert.Equal("1 match", window.FindControl<TextBlock>("MatchCount")!.Text);
+                Assert.Equal("1 of 2", window.FindControl<TextBlock>("SearchSummary")!.Text);
                 Click(window, list.ContainerFromItem(child)!);
                 await Task.Yield();
                 window.UpdateLayout();

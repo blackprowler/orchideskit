@@ -37,7 +37,7 @@ public sealed partial class CollectionWindowTests
                 () => Assert.Equal(14 * scale, window.FindControl<TextBlock>("SearchLabel")!.FontSize),
                 () => Assert.Equal(15 * scale, editor.FindControl<TextBox>("NotesInput")!.FontSize),
                 () => Assert.Equal(16 * scale, labels.Single(t => t.Text == "#1").FontSize),
-                () => Assert.Equal(18 * scale, VisibleButton(window, "Archive").FontSize),
+                () => Assert.Equal(15 * scale, VisibleButton(window, "Archive").FontSize),
                 () => Assert.Equal(26 * scale, labels.Single(t => t.Text == "Vanda Blue").FontSize),
                 () => Assert.Equal(new Size(1280, 800), window.ClientSize));
         }, "Vanda Blue");
@@ -907,7 +907,7 @@ public sealed partial class CollectionWindowTests
                 AssertReadable(ColorOf(title.Foreground), ColorOf(header.Background));
                 Assert.Contains(title, line.GetVisualDescendants());
                 Assert.Equal(1, AutomationProperties.GetHeadingLevel(title));
-                Assert.Contains(line.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == (archived ? "0" : "2"));
+                Assert.Equal(archived ? "0 total" : "2 total", window.FindControl<TextBlock>("SearchSummary")!.Text);
                 Control left = archived ? other : line;
                 Control right = archived ? line : other;
                 Assert.True(left.TranslatePoint(new Point(left.Bounds.Width, 0), right)!.Value.X <= 0);
@@ -916,8 +916,8 @@ public sealed partial class CollectionWindowTests
             }
 
             Check(false);
-            Application.Current!.Resources["SectionSize"] = 22d;
-            Application.Current.Resources["CaptionSize"] = 17d;
+            window.FindControl<Control>("Header")!.Resources["ControlContentThemeFontSize"] = 22d;
+            Application.Current!.Resources["CaptionSize"] = 17d;
             window.UpdateLayout();
             Click(window, VisibleButton(window, "Archive"));
             Check(true);
@@ -928,49 +928,49 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
-    [InlineData(false, 1280, 800, 18, 14, 1)]
+    [InlineData(false, 1280, 800, 15, 14, 1)]
     [InlineData(false, 720, 600, 19, 14, 1)] // Odd line height exposes a one-pixel baseline shift.
     [InlineData(true, 720, 600, 22, 17, 1)]
-    [InlineData(true, 720, 600, 18, 14, 1.5)]
+    [InlineData(true, 720, 600, 15, 14, 1.5)]
     public Task SwitchingCollectionsKeepsBothLabelsAndTheArchiveIconInPlace(
-        bool dark, int width, int height, double sectionSize, double captionSize, double scale) =>
+        bool dark, int width, int height, double navigationSize, double captionSize, double scale) =>
         WithIsolatedCollection(async (window, _) =>
         {
             window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
             window.Width = width;
             window.Height = height;
-            Application.Current!.Resources["SectionSize"] = sectionSize;
-            Application.Current.Resources["CaptionSize"] = captionSize;
+            window.FindControl<Control>("Header")!.Resources["ControlContentThemeFontSize"] = navigationSize;
+            Application.Current!.Resources["CaptionSize"] = captionSize;
             window.SetRenderScaling(scale);
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
             Assert.Equal(new Size(width, height), window.Bounds.Size);
             var more = VisibleButton(window, "More");
-            var header = more.GetVisualAncestors().OfType<Border>().First();
             Rect Bounds(Control c) => new(c.TranslatePoint(default, window)!.Value, c.Bounds.Size);
-            TextBlock Label(string text) => Assert.Single(header.GetVisualDescendants().OfType<TextBlock>(),
+            static TextBlock Label(Control scope, string text) => Assert.Single(scope.GetVisualDescendants().OfType<TextBlock>(),
                 t => t.IsEffectivelyVisible && t.Text == text);
 
-            (Rect Home, Rect Icon, Rect Archive) Positions(string count)
+            (Rect Icon, Rect Label)[] Positions(string count)
             {
-                var home = Label("My orchids");
-                var archive = Label("Archive");
-                var label = Bounds(archive);
-                var icon = Assert.Single(header.GetVisualDescendants().OfType<IconPath>(),
-                    p => p.IsEffectivelyVisible && Bounds(p).Right < label.Left && Bounds(p).Top < label.Bottom);
-                Assert.Equal(sectionSize, home.FontSize);
-                Assert.Equal(sectionSize, archive.FontSize);
-                Assert.Equal(home.FontWeight, archive.FontWeight);
-                Assert.NotEqual(ColorOf(home.Foreground), ColorOf(archive.Foreground));
-                var total = Label(count);
+                var header = window.FindControl<Control>("Header")!;
+                var labels = new[] { Label(header, "My orchids"), Label(header, "Activity"), Label(header, "Archive") };
+                Assert.NotEqual(ColorOf(labels[0].Foreground), ColorOf(labels[2].Foreground));
+                var total = Label(window, $"{count} total");
                 Assert.True(total.Bounds.Width >= total.TextLayout.Width);
                 Assert.True(Bounds(total).Right < Bounds(more).Left);
-                return (Bounds(home), Bounds(icon), label);
+                return labels.Select(label =>
+                {
+                    Assert.Equal(navigationSize, label.FontSize);
+                    Assert.Equal(FontWeight.SemiBold, label.FontWeight);
+                    var icon = Assert.Single(label.GetVisualParent()!.GetVisualDescendants().OfType<IconPath>(), p => p.IsEffectivelyVisible);
+                    Assert.True(Bounds(icon).Right < Bounds(label).Left && Bounds(icon).Top < Bounds(label).Bottom);
+                    return (Bounds(icon), Bounds(label));
+                }).ToArray();
             }
 
             var start = Positions("128");
             var add = Bounds(VisibleButton(window, "Add orchid"));
-            Assert.True(start.Archive.Right < add.Left || start.Archive.Bottom < add.Top);
+            Assert.True(start[2].Label.Right < add.Left || start[2].Label.Bottom < add.Top);
             Assert.True(add.Right < Bounds(more).Left);
             Click(window, VisibleButton(window, "Archive"));
             Assert.Equal(start, Positions("0"));
@@ -990,8 +990,8 @@ public sealed partial class CollectionWindowTests
             window.Height = height;
             if (large)
             {
-                Application.Current!.Resources["SectionSize"] = 22d;
-                Application.Current.Resources["CaptionSize"] = 17d;
+                window.FindControl<Control>("Header")!.Resources["ControlContentThemeFontSize"] = 22d;
+                Application.Current!.Resources["CaptionSize"] = 17d;
             }
             var store = new OrchidStore(path);
             var mother = store.Add("Dendrobium Nobile");
@@ -1073,8 +1073,8 @@ public sealed partial class CollectionWindowTests
     {
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
-        Application.Current!.Resources["SectionSize"] = 22d;
-        Application.Current.Resources["CaptionSize"] = 17d;
+        window.FindControl<Control>("Header")!.Resources["ControlContentThemeFontSize"] = 22d;
+        Application.Current!.Resources["CaptionSize"] = 17d;
         await WaitForFeedback(window, window.Show);
         window.UpdateLayout();
         Assert.Equal(window.MinWidth, window.Bounds.Width);

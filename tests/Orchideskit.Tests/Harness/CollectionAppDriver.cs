@@ -31,8 +31,6 @@ public sealed partial class CollectionAppDriver
     public Orchid? SelectedOrchid => OrchidList.SelectedItem as Orchid;
     public string? StatusMessage => Find<TextBlock>("Message").Text;
     public string? SearchMessage => Find<TextBlock>("SearchMessage").Text;
-    public string? MatchCount => Find<TextBlock>("MatchCount").Text;
-    public string? CollectionTotal => Find<TextBlock>("CollectionTotal").Text;
     public string? TimelineMessage => Find<TextBlock>("TimelineMessage").Text;
     public string? CurrentSection => Find<TextBlock>("CollectionTitle").Text;
     public bool ProfileHeadingFocused => Find<Control>("ProfileHeading").IsFocused;

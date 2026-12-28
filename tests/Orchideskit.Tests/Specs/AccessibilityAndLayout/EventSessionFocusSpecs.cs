@@ -28,7 +28,7 @@ public sealed class EventSessionFocusSpecs
                 app.ToggleFocusedChoice();
             }
             app.Search("missing");
-            Assert.Equal("0 matches", app.MatchCount);
+            app.AssertSearchSummary("0 of 3");
             app.OpenSelectionEvent(3, byKeyboard: true);
             app.FillSession(new(null, "Fertilizing", null, ""));
             await app.SaveSessionAsync(3);

@@ -26,7 +26,7 @@ public sealed class EventSessionWorkflowSpecs
             Choose(app, "Alba", alba, byKeyboard);
             Choose(app, "Snow", snow, byKeyboard);
             app.Search("missing");
-            Assert.Equal("0 matches", app.MatchCount);
+            app.AssertSearchSummary("0 of 4");
             app.AssertSelectionReview(chipped, alba, snow);
 
             app.OpenSelectionEvent(3, byKeyboard);
@@ -47,7 +47,7 @@ public sealed class EventSessionWorkflowSpecs
             await app.SaveSessionAsync(3);
             app.AssertSavedRecipients("Fertilizing", chipped, alba, snow);
             Assert.Equal("missing", app.SearchText);
-            Assert.Equal("0 matches", app.MatchCount);
+            app.AssertSearchSummary("0 of 4");
             Assert.Contains(CollectionAppDriver.Require(app.SelectedOrchid), new[] { chipped, alba, snow });
             Assert.Equal(draft, Assert.Single(app.TimelineEntries) with { EventId = null });
             app.ClearSearch();

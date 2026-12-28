@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -86,22 +85,21 @@ public partial class MainWindow
     {
         ShowMyOrchids.IsVisible = Activity.IsVisible || _showArchive;
         ShowArchive.IsVisible = Activity.IsVisible || !_showArchive;
-        var current = _showArchive ? ShowArchive : ShowMyOrchids;
-        current.Tag = Activity.IsVisible ? CollectionTotal.Text : null;
         // Keep My orchids → More → Search intact in Archive. Tab from its list reaches Activity.
         if (_showArchive)
             ShowActivity.TabIndex = 2;
         else
             ShowActivity.ClearValue(KeyboardNavigation.TabIndexProperty);
         Back.IsVisible = !Activity.IsVisible && _previous is not null;
-        var (title, column) = (Activity.IsVisible, _showArchive) switch
+        var current = (Activity.IsVisible, _showArchive) switch
         {
-            (true, _) => ("Activity", 2),
-            (_, true) => ("Archive", 3),
-            _ => ("My orchids", 1)
+            (true, _) => ShowActivity,
+            (_, true) => ShowArchive,
+            _ => ShowMyOrchids
         };
-        CollectionTitle.Text = title;
-        Grid.SetColumn(CurrentSection, column);
+        CollectionTitle.Text = (string?)current.Content;
+        SectionIcon.Data = (Geometry?)current.Tag;
+        Grid.SetColumn(CurrentSection, Grid.GetColumn(current));
         Header.InvalidateMeasure();
     }
 
@@ -115,10 +113,7 @@ public partial class MainWindow
         var fragment = SearchInput.Text ?? "";
         var (rows, total, matches) = FilterVisibleOrchids(fragment, openProfile?.Id);
 
-        CollectionTotal.Text = total.ToString(CultureInfo.CurrentCulture);
-        var other = _showArchive ? ShowMyOrchids : ShowArchive;
-        other.Tag = (_orchids.Count - total).ToString(CultureInfo.CurrentCulture);
-        MatchCount.Text = FormatMatchCount(fragment, matches);
+        SearchSummary.Text = fragment.Length == 0 ? $"{total} total" : $"{matches} of {total}";
         OrchidList.ItemsSource = rows;
         if (Review.IsVisible)
             Choices.ShowPlants(rows, Review.Contains);
@@ -167,13 +162,6 @@ public partial class MainWindow
             rows.Add(plant);
         }
         return (rows, total, matches);
-    }
-
-    private static string? FormatMatchCount(string fragment, int matches)
-    {
-        if (fragment.Length == 0)
-            return null;
-        return matches == 1 ? "1 match" : $"{matches} matches";
     }
 
     private string? FormatSearchMessage(int visibleRows, int sectionTotal)

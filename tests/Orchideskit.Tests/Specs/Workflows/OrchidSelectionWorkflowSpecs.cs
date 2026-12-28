@@ -66,7 +66,7 @@ public sealed class OrchidSelectionWorkflowSpecs
             app.AssertSelectionReview(chipped, alba, snow);
 
             app.Search("BLUE");
-            Assert.Equal("2 matches", app.MatchCount);
+            app.AssertSearchSummary("2 of 4");
             Assert.True(app.ChoiceChecked(chipped));
             Assert.False(app.ChoiceChecked(basket));
             app.ClickChoice(chipped);
@@ -91,13 +91,13 @@ public sealed class OrchidSelectionWorkflowSpecs
 
             app.Search("missing");
             Assert.Equal("No orchids match this search.", app.SearchMessage);
-            Assert.Equal("0 matches", app.MatchCount);
+            app.AssertSearchSummary("0 of 4");
             Assert.False(app.HasVisibleChoices);
             app.AssertSelectionReview(chipped, alba, snow);
             app.RemoveFromReview(chipped);
             app.AssertSelectionReview(alba, snow);
             app.UndoRemoval();
-            Assert.Equal("0 matches", app.MatchCount);
+            app.AssertSearchSummary("0 of 4");
             app.AssertSelectionReview(chipped, alba, snow);
 
             app.ClearSearch();
@@ -108,7 +108,7 @@ public sealed class OrchidSelectionWorkflowSpecs
             Assert.True(app.ChoiceChecked(alba));
             Assert.True(app.ChoiceChecked(snow));
             Assert.False(app.ChoiceChecked(basket));
-            Assert.Equal("4", app.CollectionTotal);
+            app.AssertSearchSummary("4 total");
             return Task.CompletedTask;
         });
 

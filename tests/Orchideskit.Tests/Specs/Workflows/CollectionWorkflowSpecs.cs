@@ -16,14 +16,13 @@ public sealed class CollectionWorkflowSpecs
             await app.AddOrchidAsync("Cattleya Amber");
             app.CloseAddRow();
 
-            Assert.Equal("3", app.CollectionTotal);
+            app.AssertSearchSummary("3 total");
             var duplicates = app.VisibleOrchids.Where(p => p.Name == "Phalaenopsis 'Léa'").ToArray();
             Assert.Equal(2, duplicates.Length);
             Assert.NotEqual(duplicates[0].Id, duplicates[1].Id);
 
             app.Search("léa");
-            Assert.Equal("2 matches", app.MatchCount);
-            Assert.Equal("3", app.CollectionTotal);
+            app.AssertSearchSummary("2 of 3");
             Assert.Equal(2, app.VisibleOrchids.Count);
 
             // Archive only the older duplicate and confirm the newer duplicate stays active.
@@ -32,7 +31,7 @@ public sealed class CollectionWorkflowSpecs
             await app.SelectOrchidAsync(older.Id);
             await app.ArchiveSelectedAsync("Sold", "2024-05", "Spring show");
 
-            Assert.Equal("2", app.CollectionTotal);
+            app.AssertSearchSummary("1 of 2");
             Assert.Equal([newer.Id], app.VisibleOrchids.Select(p => p.Id));
 
             await app.ReopenAsync();
@@ -47,7 +46,7 @@ public sealed class CollectionWorkflowSpecs
             Assert.Empty(app.VisibleOrchids);
 
             app.SwitchToMyOrchids();
-            Assert.Equal("3", app.CollectionTotal);
+            app.AssertSearchSummary("3 total");
             Assert.Equal(3, app.OpenStore().List().Count);
         });
 
@@ -64,7 +63,7 @@ public sealed class CollectionWorkflowSpecs
             Assert.Equal(2, app.OpenStore().List().Count);
 
             await app.AddOrchidAsync("Dendrobium Nobile");
-            Assert.Null(app.MatchCount);
+            app.AssertSearchSummary("3 total");
             Assert.Equal(3, app.VisibleOrchids.Count);
             Assert.Equal("Dendrobium Nobile", app.VisibleOrchids[0].Name);
         }, "Vanda Blue", "Cattleya Snow");

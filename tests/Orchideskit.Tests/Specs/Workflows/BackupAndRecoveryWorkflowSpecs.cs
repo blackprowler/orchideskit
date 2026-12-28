@@ -28,7 +28,7 @@ public sealed class BackupAndRecoveryWorkflowSpecs
             Assert.NotNull(safetyPath);
             Assert.True(File.Exists(safetyPath));
             Assert.Equal("Collection recovered.", app.StatusMessage);
-            Assert.Null(app.MatchCount);
+            app.AssertSearchSummary("1 total");
             Assert.Equal(["Cattleya Replacement"], app.VisibleOrchids.Select(p => p.Name));
 
             // Undo by recovering from the generated safety copy.
