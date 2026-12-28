@@ -147,7 +147,7 @@ public sealed partial class OrchidStore
         // The entire preview is stale if even one entry disappeared or changed.
         command.CommandText = """
             UPDATE events SET event_date = $date, note = $note, fertilizer = $fertilizer
-            WHERE id = $event AND orchid_id = $orchid AND kind = $kind
+            WHERE id = $event AND orchid_id = $orchid AND removed_at IS NULL AND kind = $kind
               AND event_date IS $oldDate AND note = $oldNote AND fertilizer = $oldFertilizer;
             """;
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -216,7 +216,7 @@ public sealed partial class OrchidStore
         {
             command.CommandText = """
                 UPDATE events SET kind = $kind, event_date = $date, note = $note, fertilizer = $fertilizer
-                WHERE id = $event AND orchid_id = $orchid
+                WHERE id = $event AND orchid_id = $orchid AND removed_at IS NULL
                   AND ($kind = 'Division' OR NOT EXISTS (SELECT 1 FROM orchids WHERE division_id = $event))
                 RETURNING id;
                 """;
@@ -246,7 +246,7 @@ public sealed partial class OrchidStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT id, kind, event_date, note, fertilizer, id AS sequence, 0 AS restored
-            FROM events WHERE orchid_id = $orchid
+            FROM events WHERE orchid_id = $orchid AND removed_at IS NULL
             UNION ALL
             SELECT NULL, 'Archived: ' || reason, event_date, note, '', id, 0
             FROM archives WHERE orchid_id = $orchid
@@ -266,33 +266,6 @@ public sealed partial class OrchidStore
     private static HistoryEntry ReadEvent(SqliteDataReader reader) =>
         new(reader.IsDBNull(0) ? null : reader.GetInt64(0), reader.GetString(1),
             reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3), reader.GetString(4));
-
-    internal ActivitySession[] Activity()
-    {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
-        using var command = connection.CreateCommand();
-        // Canonical UTC round-trip text sorts chronologically down to the last tick, NULL last.
-        command.CommandText = """
-            SELECT e.id, e.kind, e.event_date, e.note, e.fertilizer, e.recorded_at, e.session_id, o.id, o.name
-            FROM events e JOIN orchids o ON e.orchid_id = o.id
-            ORDER BY e.recorded_at DESC, e.id DESC;
-            """;
-        using var reader = command.ExecuteReader();
-        var rows = new List<(string? Session, DateTime? Recorded, ActivityEntry Entry)>();
-        while (reader.Read())
-        {
-            DateTime? recorded = reader.IsDBNull(5) ? null : DateTime.ParseExact(reader.GetString(5),
-                "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-            rows.Add((reader.IsDBNull(6) ? null : reader.GetString(6), recorded,
-                new ActivityEntry(reader.GetInt64(7), reader.GetString(8), ReadEvent(reader))));
-        }
-
-        // GroupBy preserves first appearance. Unidentified events each stand alone.
-        return rows.GroupBy(r => (r.Session, Individual: r.Session is null ? r.Entry.Event.EventId : null))
-            .Select(g => new ActivitySession(g.First().Recorded, g.Select(r => r.Entry).ToArray()))
-            .ToArray();
-    }
 
     public bool Archive(long id, string reason, string? date, string note)
     {

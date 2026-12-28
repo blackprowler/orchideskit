@@ -43,7 +43,7 @@ public sealed partial class OrchidStore
         command.CommandText = """
             SELECT count(*) FROM pragma_table_list AS t
             WHERE t.schema = 'main' AND t.type = 'table'
-              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 8))
+              AND (t.name, t.ncol) IN (('orchids', 8), ('archives', 7), ('events', 9))
               AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) AS c
                           WHERE c.name = 'id' AND c.type = 'INTEGER' AND c.pk = 1);
             """;
@@ -51,9 +51,10 @@ public sealed partial class OrchidStore
             throw new IOException("Unrecognized collection tables.");
         command.CommandText = """
             SELECT count(*) FROM pragma_table_info('events')
-            WHERE name IN ('id', 'orchid_id', 'kind', 'event_date', 'note', 'fertilizer', 'recorded_at', 'session_id');
+            WHERE name IN ('id', 'orchid_id', 'kind', 'event_date', 'note', 'fertilizer', 'recorded_at', 'session_id')
+               OR (name = 'removed_at' AND type = 'TEXT' AND "notnull" = 0);
             """;
-        if ((long)command.ExecuteScalar()! != 8)
+        if ((long)command.ExecuteScalar()! != 9)
             throw new IOException("Unrecognized event columns.");
     }
 
@@ -67,7 +68,8 @@ public sealed partial class OrchidStore
             throw new IOException("Broken plant references.");
         command.CommandText = """
             SELECT 1 FROM orchids LEFT JOIN events ON events.id = orchids.division_id
-            WHERE orchids.division_id IS NOT NULL AND (events.kind IS NOT 'Division' OR events.orchid_id >= orchids.id)
+            WHERE orchids.division_id IS NOT NULL
+              AND (events.kind IS NOT 'Division' OR events.removed_at IS NOT NULL OR events.orchid_id >= orchids.id)
             LIMIT 1;
             """;
         if (command.ExecuteScalar() is not null)
@@ -98,13 +100,16 @@ public sealed partial class OrchidStore
 
     private static void ValidateEventSessions(SqliteCommand command)
     {
-        command.CommandText = "SELECT recorded_at FROM events WHERE recorded_at IS NOT NULL;";
+        command.CommandText = """
+            SELECT recorded_at FROM events WHERE recorded_at IS NOT NULL
+            UNION ALL SELECT removed_at FROM events WHERE removed_at IS NOT NULL;
+            """;
         using (var times = command.ExecuteReader())
         {
             while (times.Read())
                 if (times.GetValue(0) is not string value || !DateTime.TryParseExact(value, "O", CultureInfo.InvariantCulture,
                         DateTimeStyles.RoundtripKind, out var time) || time.Kind != DateTimeKind.Utc)
-                    throw new IOException("Invalid event recording time.");
+                    throw new IOException("Invalid event recording or removal time.");
         }
 
         // A backup may lack the unique index. Corrections can change any of the event details.
@@ -227,8 +232,8 @@ public sealed partial class OrchidStore
             DELETE FROM main.orchids;
             INSERT INTO main.orchids (id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id)
                 SELECT id, name, notes, seller, purchase_price_cents, acquisition_date, classification, division_id FROM saved.orchids;
-            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id)
-                SELECT id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id FROM saved.events;
+            INSERT INTO main.events (id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id, removed_at)
+                SELECT id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id, removed_at FROM saved.events;
             INSERT INTO main.archives (id, orchid_id, reason, event_date, note, recorded_on, restored_on)
                 SELECT id, orchid_id, reason, event_date, note, recorded_on, restored_on FROM saved.archives;
             """;

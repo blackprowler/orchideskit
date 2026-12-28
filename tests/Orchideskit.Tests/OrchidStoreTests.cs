@@ -9,7 +9,7 @@ public sealed class OrchidStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("orchideskit-");
     private string DatabasePath => Path.Combine(_directory.FullName, "collection.db");
 
-    private const long CurrentVersion = 10;
+    private const long CurrentVersion = 11;
 
     [Theory]
     [InlineData(false)]

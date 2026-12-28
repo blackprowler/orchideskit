@@ -16,6 +16,7 @@ public partial class MainWindow
     {
         if (sender != Activity.Reload)
         {
+            Activity.ShowingRemoved = sender == Activity.SwitchList && !Activity.ShowingRemoved;
             _activityConfirmation = null;
             _reviewEventId = sender == Receipt.ReviewEntries ? Receipt.EventId : null;
             if (_reviewEventId.HasValue)
@@ -30,6 +31,7 @@ public partial class MainWindow
             return;
 
         var request = ++_activityRequest;
+        bool StillCurrent() => request == _activityRequest && !_closeAfterReads;
         Activity.IsVisible = true;
         Entry.IsVisible = false;
         UpdateHeader();
@@ -37,13 +39,22 @@ public partial class MainWindow
         _pendingReads++;
         try
         {
-            var sessions = await Task.Run(store.Activity);
-            if (request == _activityRequest && !_closeAfterReads)
-                Activity.ShowSessions(sessions, _reviewEventId, status);
+            if (Activity.ShowingRemoved)
+            {
+                var removed = await Task.Run(store.RecentlyRemoved);
+                if (StillCurrent())
+                    Activity.ShowRemoved(removed, status);
+            }
+            else
+            {
+                var sessions = await Task.Run(store.Activity);
+                if (StillCurrent())
+                    Activity.ShowSessions(sessions, _reviewEventId, status);
+            }
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or FormatException)
         {
-            if (request == _activityRequest && !_closeAfterReads)
+            if (StillCurrent())
                 Activity.ShowFailure(_activityConfirmation);
         }
         finally
@@ -52,7 +63,39 @@ public partial class MainWindow
         }
     }
 
-    private async Task RefreshTimeline(bool eventSaved = false, long? editedId = null, bool addingChildren = false)
+    private async void ChangeEventRemoval(object? sender, RoutedEventArgs e)
+    {
+        var restoring = sender == Activity.RestoreEntry;
+        var target = restoring ? Activity.SelectedRemoval : Activity.SelectedEntry;
+        if (_store is null || target is null || sender is not Button action || !action.IsEffectivelyVisible ||
+            restoring != target.RemovedUtc.HasValue)
+            return;
+
+        var preview = new EventRemovalWindow(target, _orchids)
+        {
+            Store = _store,
+            RequestedThemeVariant = RequestedThemeVariant
+        };
+        if (!await preview.ShowDialog<bool>(this))
+        {
+            action.Focus(NavigationMethod.Tab);
+            return;
+        }
+
+        _reviewEventId = null;
+        _activityConfirmation = restoring
+            ? $"Entry restored for orchid #{target.OrchidId}. "
+            : $"Entry removed for orchid #{target.OrchidId}. ";
+        Activity.ClearSelectedEntry();
+        Receipt.Clear();
+        var refresh = RefreshActivity(_activityConfirmation.TrimEnd());
+        if (OrchidList.SelectedItem is Orchid plant && plant.Id == target.OrchidId)
+            await RefreshTimeline(savedChange: _activityConfirmation);
+        await refresh;
+    }
+
+    private async Task RefreshTimeline(bool eventSaved = false, long? editedId = null, bool addingChildren = false,
+        string? savedChange = null)
     {
         // A later selection can even return to the same ID before this read finishes.
         var request = ++_timelineRequest;
@@ -78,7 +121,7 @@ public partial class MainWindow
             {
                 TimelineMessage.Text = eventSaved
                     ? $"{confirmation} Couldn’t refresh events. Check folder access and choose Reload History."
-                    : "Couldn’t load events. Check access to the data folder and choose Reload History.";
+                    : savedChange + "Couldn’t load events. Check access to the data folder and choose Reload History.";
                 ReloadHistoryAction.IsVisible = true;
             }
         }

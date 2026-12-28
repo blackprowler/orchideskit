@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -14,11 +13,14 @@ public partial class ActivityView : UserControl
     private int _checkedCount;
 
     internal ActivityEntry? SelectedEntry => _selectedRow?.SelectedMember?.Entry;
+    internal ActivityEntry? SelectedRemoval => (RemovedRows.SelectedItem as RemovedActivityRow)?.Entry;
+    internal bool ShowingRemoved { get; set; }
 
     public ActivityView()
     {
         InitializeComponent();
         Rows.AddHandler(KeyDownEvent, Navigate, RoutingStrategies.Tunnel);
+        RemovedRows.AddHandler(KeyDownEvent, Navigate, RoutingStrategies.Tunnel);
     }
 
     internal void Clear()
@@ -28,9 +30,21 @@ public partial class ActivityView : UserControl
         Select(null, null);
         Rows.ItemsSource = null;
         Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+        ShowingRemoved = false;
+        ClearRemoved();
         Reload.IsVisible = false;
         Status.Text = null;
+        Empty.Text = null;
     }
+
+    private void ClearRemoved()
+    {
+        RemovedRows.IsVisible = false;
+        RemovedRows.ItemsSource = null;
+        RemovedRows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+    }
+
+    internal void ClearSelectedEntry() => Select(null, null);
 
     internal void Loading()
     {
@@ -38,7 +52,11 @@ public partial class ActivityView : UserControl
         if (Rows.IsVisible && Rows.Scroll is { } scroll)
             _offset = scroll.Offset;
         Rows.IsVisible = false;
+        ClearRemoved();
+        Heading.Text = ShowingRemoved ? "Recently removed" : "Recorded events";
+        SwitchList.Content = ShowingRemoved ? "Recorded events" : "Recently removed";
         Reload.IsVisible = false;
+        Empty.Text = null;
         Status.Text = "Opening Activity…";
         // The first visit must attach the status before it can receive focus.
         UpdateLayout();
@@ -53,12 +71,44 @@ public partial class ActivityView : UserControl
             Reload.Focus(NavigationMethod.Tab);
     }
 
+    private void ShowEmpty(string? confirmation)
+    {
+        var focus = Status.IsFocused;
+        Status.Text = confirmation;
+        Empty.Text = ShowingRemoved ? "No removed entries." : "No events yet.";
+        if (focus)
+            SwitchList.Focus(NavigationMethod.Tab);
+    }
+
+    internal void ShowRemoved(ActivityEntry[] entries, string? confirmation)
+    {
+        if (entries.Length == 0)
+        {
+            ShowEmpty(confirmation);
+            return;
+        }
+
+        var focus = Status.IsFocused;
+        Status.Text = confirmation;
+        RemovedRows.ItemsSource = entries.Select(entry => new RemovedActivityRow(entry)).ToArray();
+        RemovedRows.IsVisible = true;
+        RemovedRows.SelectedIndex = 0;
+        UpdateLayout();
+        RemovedRows.ScrollIntoView(0);
+        RemovedRows.UpdateLayout();
+        if (focus)
+            RemovedRows.ContainerFromIndex(0)?.Focus(NavigationMethod.Tab);
+        RemovedRows.RefreshAccessibleRows();
+    }
+
     internal void ShowSessions(ActivitySession[] sessions, long? reviewEventId, string? confirmation)
     {
         if (sessions.Length == 0)
         {
-            Clear();
-            Status.Text = "No events yet.";
+            Select(null, null);
+            Rows.ItemsSource = null;
+            Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+            ShowEmpty(confirmation);
             return;
         }
 
@@ -70,7 +120,7 @@ public partial class ActivityView : UserControl
         {
             Rows.IsVisible = true;
             UpdateLayout();
-            RestoreMember(focusRow);
+            RestoreFocus(focusRow);
             return;
         }
 
@@ -85,26 +135,24 @@ public partial class ActivityView : UserControl
 
         Rows.ScrollIntoView(index);
         Rows.UpdateLayout();
-        if (SelectedEntry is not null)
-            RestoreMember(focusRow);
-        else if (focusRow)
-            Rows.ContainerFromIndex(index)?.Focus(NavigationMethod.Tab);
+        RestoreFocus(focusRow);
     }
 
     private int ReplaceRows(ActivitySession[] sessions, long? reviewEventId)
     {
         var selectedId = SelectedEntry?.Event.EventId;
+        var previousIndex = Math.Clamp(Rows.SelectedIndex, 0, sessions.Length - 1);
         var expanded = Rows.Items.OfType<ActivityRow>().Where(row => row.IsGroup && row.IsOpen)
-            .Select(row => row.Members[0].Event.EventId).ToHashSet();
+            .Select(row => row.Members[0].Entry.SessionId).ToHashSet(StringComparer.Ordinal);
         Select(null, null);
         var rows = sessions.Select(s => new ActivityRow(s)).ToArray();
         foreach (var row in rows)
-            if (row.IsGroup && expanded.Contains(row.Members[0].Event.EventId))
+            if (row.IsGroup && expanded.Contains(row.Members[0].Entry.SessionId))
                 row.Toggle();
         Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         Rows.ItemsSource = rows;
         if ((selectedId ?? reviewEventId) is not long id)
-            return 0;
+            return previousIndex;
 
         var index = Array.FindIndex(rows, row => row.Members.Any(e => e.Event.EventId == id));
         if (index < 0)
@@ -117,10 +165,14 @@ public partial class ActivityView : UserControl
         return index;
     }
 
-    private void RestoreMember(bool focus)
+    private void RestoreFocus(bool focus)
     {
         if (_selectedRow is null || _selectedRow.SelectedMember is not { } entry)
+        {
+            if (focus && Rows.SelectedIndex >= 0)
+                Rows.ContainerFromIndex(Rows.SelectedIndex)?.Focus(NavigationMethod.Tab);
             return;
+        }
 
         if (Rows.Scroll is { } scroll)
         {
@@ -158,6 +210,7 @@ public partial class ActivityView : UserControl
         var entry = member?.Entry;
         ViewOrchid.IsEnabled = entry is not null;
         Edit.IsEnabled = entry is not null;
+        RemoveEntry.IsEnabled = entry is not null;
         Target.Text = entry is null ? "Select an entry" :
             $"#{entry.OrchidId} {entry.Name} · {entry.Event.Kind} · {entry.Event.DateText}";
     }
@@ -237,7 +290,7 @@ public partial class ActivityView : UserControl
 
     private void Navigate(object? sender, KeyEventArgs e)
     {
-        if (e.Source is not ListBoxItem item)
+        if (sender is not ActivityList list || e.Source is not ListBoxItem item)
             return;
 
         if (e.KeyModifiers == KeyModifiers.None && HandleSelectionKey(item, e.Key))
@@ -253,10 +306,10 @@ public partial class ActivityView : UserControl
         if (e.KeyModifiers != KeyModifiers.None)
             return;
 
-        NavigateRow(item, e);
+        NavigateRow(list, item, e);
     }
 
-    private void NavigateRow(ListBoxItem item, KeyEventArgs e)
+    private void NavigateRow(ActivityList list, ListBoxItem item, KeyEventArgs e)
     {
         if (e.Key == Key.Tab && item.DataContext is ActivityRow { IsOpen: true } &&
             item.FindDescendantOfType<ListBox>() is { } members)
@@ -269,7 +322,7 @@ public partial class ActivityView : UserControl
         else if (e.Key is Key.PageDown or Key.PageUp)
         {
             e.Handled = true;
-            Rows.Page(item, e.Key == Key.PageDown);
+            list.Page(item, e.Key == Key.PageDown);
         }
         else if (e.Key is Key.Enter or Key.Space && item.DataContext is ActivityRow { IsGroup: true })
         {
@@ -325,57 +378,5 @@ public partial class ActivityView : UserControl
             scroll.Offset = new Vector(0, item.Bounds.Y);
         }
         Rows.RefreshAccessibleRows();
-    }
-}
-
-internal sealed class ActivityList : ListBox
-{
-    public ActivityList() => AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) => RefreshAccessibleRows());
-
-    protected override Type StyleKeyOverride => typeof(ListBox);
-    protected override AutomationPeer OnCreateAutomationPeer() => new ActivityPeer(this);
-
-    // Virtualization replaces the visible rows without changing ItemsSource.
-    internal void RefreshAccessibleRows()
-    {
-        if (ControlAutomationPeer.FromElement(this) is ActivityPeer peer)
-            peer.RefreshRows();
-    }
-
-    private sealed class ActivityPeer(ListBox owner) : ListBoxAutomationPeer(owner)
-    {
-        public void RefreshRows() => InvalidateChildren();
-    }
-
-    internal void Page(ListBoxItem item, bool down)
-    {
-        if (Scroll is not { } scroll)
-            return;
-
-        var height = scroll.Viewport.Height;
-        var top = scroll.Offset.Y;
-        var bounds = item.Bounds;
-        // Keep focus on an oversized group while reading its remaining entries.
-        if (bounds.Height > height && (down ? bounds.Bottom > top + height : bounds.Y < top))
-        {
-            // Repeat a full line across page breaks, but advance at least half a page at large text sizes.
-            var step = height - Math.Min(2 * item.FontSize, height / 2);
-            var offset = Math.Clamp(top + (down ? step : -step), bounds.Y, bounds.Bottom - height);
-            scroll.Offset = new Vector(0, offset);
-            return;
-        }
-
-        // The default Page keys scroll but leave focus on a recycled row.
-        var page = down ? height : -height;
-        scroll.Offset = new Vector(0, top + page);
-        UpdateLayout();
-        var target = bounds.Y + page;
-        var next = GetRealizedContainers().MinBy(row => Math.Abs(row.Bounds.Y - target));
-        if (next != null)
-        {
-            SelectedIndex = IndexFromContainer(next);
-            next.Focus(NavigationMethod.Directional);
-            next.BringIntoView();
-        }
     }
 }

@@ -4,7 +4,7 @@ namespace Orchideskit;
 
 public sealed partial class OrchidStore
 {
-    private const long CurrentVersion = 10;
+    private const long CurrentVersion = 11;
 
     // Ordered schema steps: index i migrates from version i to version i + 1.
     private static readonly string[] MigrationSteps =
@@ -77,6 +77,10 @@ public sealed partial class OrchidStore
         ALTER TABLE events ADD COLUMN session_id TEXT;
         CREATE UNIQUE INDEX event_session_plant ON events(session_id, orchid_id) WHERE session_id IS NOT NULL;
         PRAGMA user_version = 10;
+        """,
+        """
+        ALTER TABLE events ADD COLUMN removed_at TEXT;
+        PRAGMA user_version = 11;
         """
     ];
 

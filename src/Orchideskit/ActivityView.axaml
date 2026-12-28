@@ -5,8 +5,15 @@
              Background="{DynamicResource ProfileSurfaceBrush}">
   <Grid MaxWidth="960" Margin="24,16" RowDefinitions="Auto,*,Auto">
     <StackPanel Spacing="8" Margin="8,4,8,12">
-      <TextBlock Text="Recorded events" Classes="section" AutomationProperties.HeadingLevel="2" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock x:Name="Heading" Text="Recorded events" Classes="section" VerticalAlignment="Center"
+                   TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+        <Button Grid.Column="1" x:Name="SwitchList" Content="Recently removed"
+                IsEnabled="{Binding !#SelectionActions.IsVisible}" AutomationProperties.HelpText="{Binding #Empty.Text}" />
+      </Grid>
       <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Focusable="True" IsTabStop="False"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock x:Name="Empty" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Button x:Name="Reload" Content="Reload Activity" IsVisible="False"
               AutomationProperties.HelpText="{Binding #Status.Text}" />
@@ -77,17 +84,7 @@
                     <CheckBox Grid.Column="1" Classes="entryCheck" Margin="8,0,0,0" VerticalAlignment="Top"
                               AutomationProperties.Name="{Binding CheckLabel}" Click="CheckEntry"
                               IsChecked="{Binding IsChecked, Mode=OneWay}" />
-                    <StackPanel Spacing="4" Grid.Column="2" Margin="8,0,0,0">
-                      <WrapPanel ItemSpacing="12" LineSpacing="4">
-                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Event.Kind}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Event.DateText}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
-                      </WrapPanel>
-                      <TextBlock Text="{Binding Event.Fertilizer}" TextWrapping="Wrap"
-                                 IsVisible="{Binding Event.Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                      <TextBlock Text="{Binding Event.Note}" TextWrapping="Wrap"
-                                 IsVisible="{Binding Event.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
+                    <local:ActivityEntryDetails Grid.Column="2" Margin="8,0,0,0" DataContext="{Binding Entry}" />
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -96,15 +93,44 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </local:ActivityList>
+    <local:ActivityList Grid.Row="1" x:Name="RemovedRows" AutomationProperties.Name="Recently removed"
+                        Background="Transparent" BorderThickness="0" Padding="0" IsVisible="False">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="local:RemovedActivityRow">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,10" />
+          <Setter Property="BorderThickness" Value="2" />
+          <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+          <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+        </Style>
+        <Style Selector="ListBoxItem:focus">
+          <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="local:RemovedActivityRow">
+          <Grid ColumnDefinitions="3,*" ColumnSpacing="8">
+            <Border CornerRadius="2" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
+                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+            <StackPanel Grid.Column="1" Spacing="6">
+              <TextBlock Text="{Binding Times}" Classes="caption" TextWrapping="Wrap" />
+              <local:ActivityEntryDetails DataContext="{Binding Entry}" />
+            </StackPanel>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </local:ActivityList>
     <Panel Grid.Row="2" Margin="8,8,8,0" IsVisible="{Binding #Rows.IsVisible}">
-      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding !#SelectionActions.IsVisible}">
+      <Grid ColumnDefinitions="*,2*" ColumnSpacing="8" IsVisible="{Binding !#SelectionActions.IsVisible}">
         <TextBlock x:Name="Target" Text="Select an entry" VerticalAlignment="Center" TextWrapping="Wrap"
                    TextTrimming="CharacterEllipsis" MaxLines="2" AutomationProperties.LiveSetting="Polite" />
-        <Button x:Name="ViewOrchid" Grid.Column="1" Content="View orchid" IsEnabled="False"
-                AutomationProperties.HelpText="{Binding #Target.Text}" />
-        <Button x:Name="Edit" Grid.Column="2" Content="Edit" IsEnabled="False"
-                AutomationProperties.HelpText="{Binding #Target.Text}" />
-        <Button x:Name="SelectEntries" Grid.Column="3" Content="Select entries" Click="BeginSelection" />
+        <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+          <Button x:Name="ViewOrchid" Content="View orchid" IsEnabled="False"
+                  AutomationProperties.HelpText="{Binding #Target.Text}" />
+          <Button x:Name="Edit" Content="Edit" IsEnabled="False" AutomationProperties.HelpText="{Binding #Target.Text}" />
+          <Button x:Name="RemoveEntry" Content="Remove" IsEnabled="False" AutomationProperties.HelpText="{Binding #Target.Text}" />
+          <Button x:Name="SelectEntries" Content="Select entries" Click="BeginSelection" />
+        </WrapPanel>
       </Grid>
       <Grid x:Name="SelectionActions" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="False">
         <StackPanel VerticalAlignment="Center">
@@ -117,5 +143,13 @@
                 Click="CancelSelection" />
       </Grid>
     </Panel>
+    <Grid Grid.Row="2" Margin="8,8,8,0" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding #RemovedRows.IsVisible}"
+          DataContext="{Binding #RemovedRows.SelectedItem}" x:DataType="local:RemovedActivityRow">
+      <TextBlock x:Name="RestoreTarget" Text="{Binding Entry.Label}" VerticalAlignment="Center" TextWrapping="Wrap"
+                 TextTrimming="CharacterEllipsis" MaxLines="2" AutomationProperties.LiveSetting="Polite" />
+      <Button x:Name="RestoreEntry" Grid.Column="1" Content="Restore" Classes="accent"
+              IsEnabled="{Binding #RemovedRows.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
+              AutomationProperties.HelpText="{Binding #RestoreTarget.Text}" />
+    </Grid>
   </Grid>
 </UserControl>

@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.EventRemovalWindow" Classes="dialog"
+        Width="520" Height="360" MinWidth="360" MinHeight="280"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Grid x:Name="Editor" Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+    <TextBlock x:Name="Heading" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+    <ScrollViewer Grid.Row="1" x:Name="Preview" Focusable="True" AutomationProperties.Name="Review entry">
+      <StackPanel Spacing="12" Margin="4,0,8,4">
+        <Grid ColumnDefinitions="Auto,*">
+          <Path x:Name="Warning" Classes="lineIcon" Margin="0,0,8,0" VerticalAlignment="Top"
+                Data="M10 2L19 18H1Z M10 7V12 M10 15V15.2" IsVisible="False" />
+          <TextBlock Grid.Column="1" x:Name="Prompt" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+        <ItemsControl x:Name="ChildrenList" IsVisible="False" AutomationProperties.Name="Linked child orchids">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Spacing="6">
+          <TextBlock x:Name="Recording" Classes="caption" TextWrapping="Wrap" />
+          <local:ActivityEntryDetails />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock Grid.Row="2" x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
+      <Button x:Name="Cancel" Content="Cancel" IsCancel="True" AutomationProperties.HelpText="{Binding #Prompt.Text}" />
+      <Button x:Name="ApplyAction" Click="ApplyChange" AutomationProperties.HelpText="{Binding #Message.Text}" />
+    </WrapPanel>
+  </Grid>
+</Window>

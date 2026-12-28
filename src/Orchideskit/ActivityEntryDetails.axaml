@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.ActivityEntryDetails" x:DataType="local:ActivityEntry">
+  <StackPanel Spacing="4">
+    <WrapPanel ItemSpacing="12" LineSpacing="4">
+      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Event.Kind}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Event.DateText}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </WrapPanel>
+    <TextBlock Text="{Binding Event.Fertilizer}" TextWrapping="Wrap"
+               IsVisible="{Binding Event.Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Text="{Binding Event.Note}" TextWrapping="Wrap"
+               IsVisible="{Binding Event.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </StackPanel>
+</UserControl>

@@ -24,9 +24,15 @@ public sealed record HistoryEntry(long? EventId, string Kind, string? Date, stri
         && Orchid.IsValidEventDate(Date, today);
 }
 
-internal sealed record ActivityEntry(long OrchidId, string Name, HistoryEntry Event);
+internal sealed record ActivityEntry(long OrchidId, string Name, HistoryEntry Event)
+{
+    public DateTime? RecordedUtc { get; init; }
+    public string? SessionId { get; init; }
+    public DateTime? RemovedUtc { get; init; }
+    public string Label => $"{Name} #{OrchidId}";
+}
 
-internal sealed record ActivitySession(DateTime? RecordedUtc, IReadOnlyList<ActivityEntry> Entries);
+internal sealed record ActivitySession(IReadOnlyList<ActivityEntry> Entries);
 
 // A null replacement keeps each original value. Only an explicit clear supplies an empty string.
 internal sealed record ActivityChanges(string? Date, string? Note, string? Fertilizer)

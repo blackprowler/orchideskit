@@ -8,7 +8,7 @@ internal sealed class ActivityMember(ActivityRow row, ActivityEntry entry) : INo
     public ActivityRow Row => row;
     public ActivityEntry Entry => entry;
     public HistoryEntry Event => entry.Event;
-    public string Label => $"{entry.Name} #{entry.OrchidId}";
+    public string Label => entry.Label;
     public string CheckLabel => $"Select {Label}, {Event.Kind}, {Event.DateText}, {row.Recording}";
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -25,6 +25,13 @@ internal sealed class ActivityMember(ActivityRow row, ActivityEntry entry) : INo
     }
 }
 
+internal sealed class RemovedActivityRow(ActivityEntry entry)
+{
+    public ActivityEntry Entry { get; } = entry;
+    public string Times { get; } = $"Removed {ActivityRow.LocalTime(entry.RemovedUtc!.Value)} · {ActivityRow.RecordingText(entry)}";
+    public string Description => $"{Entry.Label}, {Entry.Event.Description}, {Times}";
+}
+
 internal sealed class ActivityRow : INotifyPropertyChanged
 {
     private readonly ActivitySession _session;
@@ -34,10 +41,8 @@ internal sealed class ActivityRow : INotifyPropertyChanged
         _session = session;
         Members = session.Entries.Select(entry => new ActivityMember(this, entry)).ToArray();
         IsOpen = !IsGroup;
-        Recording = session.RecordedUtc is DateTime time
-            ? "Recorded " + time.ToLocalTime().ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture)
-            : "Recording time unknown";
         var first = session.Entries[0];
+        Recording = RecordingText(first);
         var kind = session.Entries.All(e => e.Event.Kind == first.Event.Kind) ? first.Event.Kind : "Multiple event types";
         Summary = IsGroup ? $"{kind} · {SelectionReview.Quantity(Members.Length)}"
             : $"{first.Name}, ID {first.OrchidId}, {first.Event.Description}";
@@ -64,8 +69,13 @@ internal sealed class ActivityRow : INotifyPropertyChanged
         }
     }
 
-    internal bool Matches(ActivitySession session) =>
-        _session.RecordedUtc == session.RecordedUtc && _session.Entries.SequenceEqual(session.Entries);
+    internal static string LocalTime(DateTime time) =>
+        time.ToLocalTime().ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+
+    internal static string RecordingText(ActivityEntry entry) => entry.RecordedUtc is DateTime time
+        ? $"Recorded {LocalTime(time)}" : "Recording time unknown";
+
+    internal bool Matches(ActivitySession session) => _session.Entries.SequenceEqual(session.Entries);
 
     public string CheckLabel => $"Select all, {Summary}, {Recording}";
     public bool? IsChecked => CheckedCount > 0 && CheckedCount < Members.Length ? null : CheckedCount > 0;
