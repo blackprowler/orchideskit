@@ -15,6 +15,47 @@ public sealed class ThemeContrastSpecs
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public Task HistoryIconsAndLabelsRemainLegibleWhenSystemHighContrastChanges(bool dark) =>
+        CollectionAppDriver.RunWithMixedHistoryAsync(app =>
+        {
+            app.ShowHistoryTheme(dark);
+            var resources = Application.Current!.Resources;
+            var normal = ReadAndCheck();
+            CollectionAppDriver.HistoryIcon[] high;
+            try
+            {
+                resources["HighContrast"] = true;
+                high = ReadAndCheck();
+            }
+            finally
+            {
+                resources["HighContrast"] = false;
+            }
+            Assert.Equal(normal, ReadAndCheck());
+            foreach (var (before, after) in normal.Zip(high))
+            {
+                Assert.Equal(before.Shape, after.Shape);
+                Assert.NotEqual((before.Stroke, before.Tint), (after.Stroke, after.Tint));
+            }
+            return Task.CompletedTask;
+
+            CollectionAppDriver.HistoryIcon[] ReadAndCheck()
+            {
+                app.Window.UpdateLayout();
+                var icons = app.TimelineEntries.Select(app.ReadHistoryIcon).ToArray();
+                Assert.NotEmpty(icons);
+                foreach (var icon in icons)
+                {
+                    AssertContrast(icon.Stroke, icon.Tint, 3);
+                    AssertReadable(icon.Label, icon.Surface);
+                }
+                return icons;
+            }
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public Task SharedThemeBrushPairsMeetWcagContrastTargets(bool dark) =>
         CollectionAppDriver.RunAsync(app =>
         {

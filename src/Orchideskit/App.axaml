@@ -44,6 +44,19 @@
           <SolidColorBrush x:Key="MenuEdgeBrush" Color="#DCE1EA" />
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#808B9D" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#5D3CAF" />
+          <SolidColorBrush x:Key="RepottingStroke" Color="#086754" />
+          <SolidColorBrush x:Key="RepottingTint" Color="#E2F5EE" />
+          <SolidColorBrush x:Key="DivisionStroke" Color="#96500E" />
+          <SolidColorBrush x:Key="DivisionTint" Color="#FFF0D9" />
+          <SolidColorBrush x:Key="NoteStroke" Color="#4854A0" />
+          <SolidColorBrush x:Key="NoteTint" Color="#EBEEFF" />
+          <SolidColorBrush x:Key="FertilizingStroke" Color="#175E9C" />
+          <SolidColorBrush x:Key="FertilizingTint" Color="#E2F1FF" />
+          <SolidColorBrush x:Key="PestControlStroke" Color="#A03559" />
+          <SolidColorBrush x:Key="PestControlTint" Color="#FDE7EF" />
+          <SolidColorBrush x:Key="RestoredStroke" Color="#096878" />
+          <SolidColorBrush x:Key="RestoredTint" Color="#DDF5F8" />
+          <SolidColorBrush x:Key="ArchivedTint" Color="#EBEEF3" />
           <SolidColorBrush x:Key="FocusBrush" Color="#1B407A" />
           <BoxShadows x:Key="DialogFocusOutline">0 0 0 4 #1B407A, 0 0 0 2 #FFFFFF</BoxShadows>
           <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />
@@ -92,6 +105,19 @@
           <SolidColorBrush x:Key="ControlEdgeBrush" Color="#8995AA" />
           <StaticResource x:Key="ScrollThumbBrush" ResourceKey="ControlEdgeBrush" />
           <SolidColorBrush x:Key="ActionTextBrush" Color="#D5ABFF" />
+          <SolidColorBrush x:Key="RepottingStroke" Color="#6EEBC3" />
+          <SolidColorBrush x:Key="RepottingTint" Color="#143F3C" />
+          <SolidColorBrush x:Key="DivisionStroke" Color="#FFCA83" />
+          <SolidColorBrush x:Key="DivisionTint" Color="#493625" />
+          <SolidColorBrush x:Key="NoteStroke" Color="#B8C0FF" />
+          <SolidColorBrush x:Key="NoteTint" Color="#323859" />
+          <SolidColorBrush x:Key="FertilizingStroke" Color="#91CDFF" />
+          <SolidColorBrush x:Key="FertilizingTint" Color="#1C3957" />
+          <SolidColorBrush x:Key="PestControlStroke" Color="#FFA8C3" />
+          <SolidColorBrush x:Key="PestControlTint" Color="#4A2C40" />
+          <SolidColorBrush x:Key="RestoredStroke" Color="#83DFEC" />
+          <SolidColorBrush x:Key="RestoredTint" Color="#183D4B" />
+          <SolidColorBrush x:Key="ArchivedTint" Color="#343E50" />
           <SolidColorBrush x:Key="FocusBrush" Color="#95CDFF" />
           <BoxShadows x:Key="DialogFocusOutline">0 0 0 4 #95CDFF, 0 0 0 2 #202838</BoxShadows>
           <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlEdgeBrush" />

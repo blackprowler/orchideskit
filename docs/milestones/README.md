@@ -50,7 +50,7 @@ The [stacked profile](01.5-desktop-experience.md#m15-v06-verification) now fills
 
 [Pest control](01.5-desktop-experience.md#m15-20-verification) is the sixth event type. Record a treatment for one orchid or several selected orchids.
 
-Next, [color History icons by event type](01.5-desktop-experience.md#m15-v07-color-icons-by-event-type) as in the original workspace mockup before the [milestone review](01.5-desktop-experience.md#milestone-review).
+[History icons](01.5-desktop-experience.md#m15-v07-verification) now distinguish all eight event categories by shape and color in both themes. The remaining [mixed-scale display check](01.5-windows-validation.md#w02d-evidence) precedes the [milestone review](01.5-desktop-experience.md#milestone-review).
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
