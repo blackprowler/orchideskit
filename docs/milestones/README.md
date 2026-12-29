@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M1.5 — Desktop experience](01.5-desktop-experience.md#handoff) — open the handoff for the next task.
+[M2 — Compare blooms over time](02-bloom-photos.md#handoff) · Paused before planning.
 
 ## M1 — A usable orchid collection · Done
 
@@ -16,7 +16,7 @@ The collector can start with just the name on a tag, tell two plants with the sa
 
 The [M1 plan](01-collection-management.md) records completed stories, acceptance checks and verification results.
 
-## M1.5 — Desktop experience · In progress
+## M1.5 — Desktop experience · Done
 
 The collector can record a completed activity once for one or several orchids, review each plant’s history and edit several details together without losing her place.
 
@@ -50,9 +50,11 @@ The [stacked profile](01.5-desktop-experience.md#m15-v06-verification) now fills
 
 [Pest control](01.5-desktop-experience.md#m15-20-verification) is the sixth event type. Record a treatment for one orchid or several selected orchids.
 
-[History icons](01.5-desktop-experience.md#m15-v07-verification) now distinguish all eight event categories by shape and color in both themes. All 34 in-scope stories are complete. Next is the [milestone review](01.5-desktop-experience.md#milestone-review).
+[History icons](01.5-desktop-experience.md#m15-v07-verification) now distinguish all eight event categories by shape and color in both themes. All 34 in-scope stories and the [milestone review](01.5-desktop-experience.md#milestone-review) are complete. The collector accepted the [Linux Close limitation during file replacement](01.5-desktop-experience.md#native-review-after-d105-and-d106) (D109).
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
+
+**Deferred Linux accessibility checks.** [Verify spoken feedback with a listener (D110)](01.5-desktop-experience.md#deferred-linux-spoken-feedback), including [the collapsed Event type list (D108)](01.5-desktop-experience.md#deferred-linux-event-type-selection). The saved selection was correct. Both listening checks remain open beyond M1.5 and do not block M2.
 
 ## M2 — Compare blooms over time · Photos planned, scope open
 

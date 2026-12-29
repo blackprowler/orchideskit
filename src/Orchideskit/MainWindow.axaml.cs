@@ -275,7 +275,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Message.Text = "Couldn’t open your collection. Check access to the data folder, then restart Orchideskit.";
+            Message.Text = OrchidStore.GetCollectionProblem(ex) switch
+            {
+                CollectionProblem.UnsupportedVersion =>
+                    "This collection version isn’t supported. Open it with a compatible version of Orchideskit.",
+                CollectionProblem.InvalidData =>
+                    "Couldn’t open your collection because some data is invalid. Keep the original safe and get help checking a copy.",
+                _ => "Couldn’t open your collection. Check access to the data folder, then restart Orchideskit."
+            };
         }
     }
 

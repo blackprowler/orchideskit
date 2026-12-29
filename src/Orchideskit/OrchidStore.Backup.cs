@@ -53,7 +53,7 @@ public sealed partial class OrchidStore
                           WHERE c.name = 'id' AND c.type = 'INTEGER' AND c.pk = 1);
             """;
         if ((long)command.ExecuteScalar()! != 3)
-            throw new IOException("Unrecognized collection tables.");
+            throw CollectionError(CollectionProblem.InvalidData, "Unrecognized collection tables.");
         command.CommandText = """
             SELECT count(*) FROM pragma_table_info('events')
             WHERE name = 'id' OR (pk = 0 AND (
@@ -63,7 +63,7 @@ public sealed partial class OrchidStore
             ));
             """;
         if ((long)command.ExecuteScalar()! != 9)
-            throw new IOException("Unrecognized event columns.");
+            throw CollectionError(CollectionProblem.InvalidData, "Unrecognized event columns.");
 
         // A source can lack CHECK constraints or use a case-insensitive collation.
         // Include removed events and reject types that were illegal at the source version.
@@ -81,7 +81,7 @@ public sealed partial class OrchidStore
             """;
         command.Parameters.AddWithValue("$allowPestControl", allowPestControl);
         if (command.ExecuteScalar() is not null)
-            throw new IOException("Invalid event details.");
+            throw CollectionError(CollectionProblem.InvalidData, "Invalid event details.");
         command.Parameters.Clear();
     }
 
@@ -97,7 +97,7 @@ public sealed partial class OrchidStore
     {
         command.CommandText = "PRAGMA foreign_key_check;";
         if (command.ExecuteScalar() is not null)
-            throw new IOException("Broken plant references.");
+            throw CollectionError(CollectionProblem.InvalidData, "Broken plant references.");
         command.CommandText = """
             SELECT 1 FROM orchids LEFT JOIN events ON events.id = orchids.division_id
             WHERE orchids.division_id IS NOT NULL
@@ -105,7 +105,7 @@ public sealed partial class OrchidStore
             LIMIT 1;
             """;
         if (command.ExecuteScalar() is not null)
-            throw new IOException("Invalid division link.");
+            throw CollectionError(CollectionProblem.InvalidData, "Invalid division link.");
     }
 
     private static void ValidateBackupValues(SqliteCommand command)

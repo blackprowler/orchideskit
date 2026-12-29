@@ -130,7 +130,7 @@ public sealed partial class OrchidStore
         command.CommandText = "PRAGMA user_version;";
         var version = (long)command.ExecuteScalar()!;
         if (version is < 0 or > CurrentVersion)
-            throw new IOException($"Unsupported collection version: {version}.");
+            throw CollectionError(CollectionProblem.UnsupportedVersion, $"Unsupported collection version: {version}.");
 
         for (var step = (int)version; step < MigrationSteps.Length; step++)
         {
@@ -143,4 +143,13 @@ public sealed partial class OrchidStore
             ValidateReferences(command);
         transaction.Commit();
     }
+
+    // Keep the IOException contract for both opening a collection and checking a backup.
+    private static IOException CollectionError(CollectionProblem problem, string message) =>
+        new(message) { Data = { [typeof(CollectionProblem)] = problem } };
+
+    internal static CollectionProblem? GetCollectionProblem(Exception error) =>
+        error.Data[typeof(CollectionProblem)] as CollectionProblem?;
 }
+
+internal enum CollectionProblem { UnsupportedVersion, InvalidData }

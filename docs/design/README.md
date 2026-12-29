@@ -82,7 +82,9 @@ Stack History below Notes and align both sections inside the scrollbar. Once 62 
 - Keep navigation stable. Drag the divider or Tab from the list to **Resize orchid list**. Left and Right adjust by 16 DIPs, Home and End go to the limits. Tab continues to profile actions. Expose the width and limits to assistive technology. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
 - Preserve drafts, selected IDs, filters, scroll position and keyboard focus while resizing. On reopening, restore the normal window bounds and maximized state where the window system permits. If a display disappears or scaling changes, keep the window on an available work area.
 
-During [backup](../milestones/01.5-desktop-experience.md#final-review-correction-verification), ignore Close and explain why in a visible live status. If the collector switches to Activity, keep backup feedback separate from event feedback. Replace the explanation with the outcome and wait for a fresh Close (D106).
+During [backup](../milestones/01.5-desktop-experience.md#final-review-correction-verification), ignore each Close request the app receives and explain why in a visible live status. If the collector switches to Activity, keep backup feedback separate from event feedback. Replace the explanation with the outcome and wait for a fresh Close (D106). On Linux, [the replacement dialog can block Close](../milestones/01.5-desktop-experience.md#native-review-after-d105-and-d106) before the main window receives it. In that case the dialog stays open without an additional message (D109).
+
+When a collection cannot open, use the existing live status for [collection guidance](../milestones/01.5-desktop-experience.md#collection-open-feedback). An unsupported version calls for a compatible release. Invalid data calls for preserving the original and checking a copy. Keep Add and More disabled in both cases. Offer **More → Recover** at startup only when SQLite reports damage (D107).
 
 ### M1.5 workspace and event editor
 

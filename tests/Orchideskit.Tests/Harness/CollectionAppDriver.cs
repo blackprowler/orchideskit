@@ -97,9 +97,27 @@ public sealed partial class CollectionAppDriver
         }
     }
 
-    public async Task ReopenAsync()
+    internal void AssertCollectionOpenBlocked(string expected)
+    {
+        Assert.False(IsAddEnabled);
+        Assert.False(VisibleButton(Window, "Add orchid").IsEffectivelyEnabled);
+        Assert.False(IsMoreEnabled);
+        Assert.Empty(VisibleOrchids);
+        Assert.True(CollectionLocked());
+        Assert.Equal(expected, StatusMessage);
+        Assert.Contains(expected, VisibleAnnouncements());
+    }
+
+    public Task ReopenAsync() => ReopenAsync(null);
+
+    internal async Task ReopenAsync(Action<string>? whileClosed)
     {
         await CloseCollection(Window);
+        if (whileClosed is not null)
+        {
+            Assert.False(CollectionLocked());
+            whileClosed(DatabasePath);
+        }
         var next = new MainWindow();
         Window = next;
         await WaitForFeedback(next, next.Show);

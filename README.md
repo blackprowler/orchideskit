@@ -40,10 +40,10 @@ To inspect the same material manually, run these examples from the repository ro
 
 ```sh
 python3 scripts/brief.py
-python3 scripts/brief.py M1.5-12 checks D33 D35 D41 D95
+python3 scripts/brief.py M1-13 checks
 ```
 
-The first command follows the roadmap. The second prints the story with its state and prerequisites, the shared acceptance checks and the requested decisions. Read a prerequisite by its own ID when needed. The text comes directly from the plan, so there is no second backlog to maintain. For a different milestone, history or linked evidence, follow the source headings.
+The first command follows the roadmap. The second prints the story with its state, prerequisites and shared acceptance checks. Append decision IDs from the active plan when needed. Follow the links for earlier milestones and evidence.
 
 The coordinator records the phase, approved scope or pending decision, changed paths, last verified result and next step before a review pause. A fresh chat can resume from that handoff.
 
@@ -115,9 +115,11 @@ Open a collection in only one copy of Orchideskit at a time. If another copy has
 
 From **My orchids** or **Archive**, choose **More → Back up** to save an independent `.db` file. Keep a copy somewhere separate from the computer.
 
-If you try to close Orchideskit during a backup, the window stays open and explains why. Wait for the result, then close the window again. If the backup fails, you can choose another destination and retry.
+If you try to close Orchideskit during a backup, the window stays open and explains why. On Linux, the **Replace file?** dialog can block the close request before the explanation appears. Choose **Replace** or **Cancel** first. Wait for the result, then close the window again. If the backup fails, you can choose another destination and retry.
 
 The first time you open an older collection with Pest control support, Orchideskit upgrades it to version 12. Earlier releases cannot open the upgraded file. If you need to use an earlier release, keep a backup from before the upgrade. Recovering an older backup leaves the backup file unchanged.
+
+If Orchideskit reports an **unsupported collection version**, use a release that supports that version. If it reports **invalid data**, keep the original data folder intact and get help checking a copy. Both messages leave the collection closed. Changing folder permissions will not resolve either problem.
 
 Choose **More → Recover** to open a local backup. Recovery replaces the entire collection, including archived plants and history. It does not merge entries. If you have any plants, Orchideskit asks for confirmation, then saves and checks a safety copy in `Recovery backups` beside `collection.db` before replacing anything. To undo, choose **More → Recover** again and open the safety copy shown after recovery.
 
