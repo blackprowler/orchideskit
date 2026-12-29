@@ -42,7 +42,11 @@ The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the c
 
 [Inspect a plant and correct an entry](01.5-desktop-experience.md#m15-13-verification) lets you return to your place in Activity and preview a change to one event. The correction appears in the plant’s History and stays in the original session.
 
-**[M1.5-14 — Edit several entries](01.5-desktop-experience.md#m15-14-edit-several-entries) · Ready.**
+[Edit several entries](01.5-desktop-experience.md#m15-14-verification) lets you correct a batch. You can remove and restore [one event](01.5-desktop-experience.md#m15-15-verification) or [a selection](01.5-desktop-experience.md#m15-16-verification).
+
+[Edit a profile](01.5-desktop-experience.md#m15-17-final-verification) brings all six fields together. [Switching orchids or closing with unsaved edits](01.5-desktop-experience.md#m15-18-verification) offers Save, Discard and Cancel. A failed save keeps the draft open.
+
+Only [M1.5-03](01.5-desktop-experience.md#m15-03-resize-and-reopen-the-workspace) remains blocked on the Windows display check before the [milestone review](01.5-desktop-experience.md#milestone-review).
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
