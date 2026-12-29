@@ -14,12 +14,12 @@ internal sealed record ProfileDraft(string Name, Classification Classification, 
 
 public sealed partial class CollectionAppDriver
 {
-    private Window ProfileEditor => Window.OwnedWindows.SingleOrDefault() ?? Window;
+    private Control ProfileEditor => Assert.Single(Find<Control>("Profile").GetVisualDescendants()
+        .OfType<ProfileEditor>(), pane => pane.IsEffectivelyVisible);
 
     private T ProfileInput<T>(string label) where T : Control =>
         Assert.Single(ProfileEditor.GetVisualDescendants().OfType<T>(), field =>
-            field.IsEffectivelyVisible && !ReferenceEquals(field, Find<TextBox>("SearchInput")) &&
-            AccessibleName(field).Contains(label, StringComparison.OrdinalIgnoreCase));
+            field.IsEffectivelyVisible && AccessibleName(field).Contains(label, StringComparison.OrdinalIgnoreCase));
 
     private TextBox ProfileField(string label) => ProfileInput<TextBox>(label);
     private SelectingItemsControl ClassificationChoice => ProfileInput<SelectingItemsControl>("classification");
@@ -54,7 +54,8 @@ public sealed partial class CollectionAppDriver
         Dispatcher.UIThread.RunJobs();
         var editor = ProfileEditor;
         editor.UpdateLayout();
-        AssertPlantLabel(editor == Window ? Find<Control>("Profile") : editor, plant);
+        Assert.Empty(Window.OwnedWindows);
+        AssertPlantLabel(editor, plant);
         Assert.True(ProfileField("name").IsFocused);
         Assert.True(ProfileSave.IsEffectivelyEnabled);
         Assert.True(VisibleButton(editor, "Cancel").IsEffectivelyEnabled);
@@ -90,45 +91,42 @@ public sealed partial class CollectionAppDriver
     internal void AppendNoteLine(string text)
     {
         var field = ProfileField("notes");
-        var editor = ProfileEditor;
         var visited = new HashSet<IInputElement?>();
-        while (!field.IsFocused && visited.Add(editor.FocusManager?.GetFocusedElement()))
-            Press(editor, PhysicalKey.Tab);
+        while (!field.IsFocused && visited.Add(Window.FocusManager?.GetFocusedElement()))
+            Press(Window, PhysicalKey.Tab);
         Assert.True(field.IsFocused);
         field.CaretIndex = field.Text?.Length ?? 0;
-        Press(editor, PhysicalKey.Enter);
+        Press(Window, PhysicalKey.Enter);
         Assert.True(field.IsFocused);
-        editor.KeyTextInput(text);
-        editor.UpdateLayout();
+        Window.KeyTextInput(text);
+        Window.UpdateLayout();
     }
 
     internal async Task<string[]> PickFirstSellerAsync(string fragment)
     {
-        var editor = ProfileEditor;
         var seller = SellerChoice;
         seller.BringIntoView();
-        editor.UpdateLayout();
-        Click(editor, seller);
+        Window.UpdateLayout();
+        Click(Window, seller);
         var matches = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         seller.Populated += (_, e) => matches.TrySetResult(e.Data.Cast<string>().ToArray());
-        editor.KeyTextInput(fragment);
+        Window.KeyTextInput(fragment);
         var suggestions = await matches.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(seller.IsDropDownOpen);
         Assert.Equal(fragment, seller.Text);
-        Press(editor, PhysicalKey.ArrowDown);
-        Press(editor, PhysicalKey.Enter);
+        Press(Window, PhysicalKey.ArrowDown);
+        Press(Window, PhysicalKey.Enter);
         Assert.False(seller.IsDropDownOpen);
         return suggestions;
     }
 
     internal void MoveAcquisitionDay(bool useDate)
     {
-        var editor = ProfileEditor;
         var date = ProfileField("date");
         var typed = date.Text;
-        var button = VisibleButton(editor, "Calendar");
+        var button = VisibleButton(Window, "Calendar");
         Assert.Contains("Acquisition date", AccessibleName(button), StringComparison.OrdinalIgnoreCase);
-        ActivateAction(editor, "Calendar", byKeyboard: false);
+        ActivateAction(Window, "Calendar", byKeyboard: false);
         Dispatcher.UIThread.RunJobs();
         var flyout = Assert.IsType<Flyout>(button.Flyout);
         var content = Assert.IsAssignableFrom<Control>(flyout.Content);
@@ -145,23 +143,22 @@ public sealed partial class CollectionAppDriver
         else
         {
             popup.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
-            editor.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         }
         Assert.True(button.IsFocused);
-        Assert.Empty(editor.OwnedWindows);
+        Assert.Empty(Window.OwnedWindows);
         Assert.False(flyout.IsOpen);
     }
 
     internal async Task CancelProfileAsync(bool escape)
     {
-        var editor = ProfileEditor;
         if (escape)
         {
-            editor.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             Window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         }
         else
-            ActivateAction(editor, "Cancel", byKeyboard: false);
+            ActivateAction(Window, "Cancel", byKeyboard: false);
         await WaitForProfileReturnAsync();
         Assert.True(VisibleButton(Window, "Edit profile").IsFocused);
     }
@@ -171,10 +168,10 @@ public sealed partial class CollectionAppDriver
         var editor = ProfileEditor;
         var save = ProfileSave;
         var before = VisibleText(editor);
-        ActivateAction(editor, Assert.IsType<string>(save.Content), byKeyboard: false);
-        await WaitUntilAsync(() => !editor.IsVisible || save.IsEffectivelyEnabled);
+        ActivateAction(Window, Assert.IsType<string>(save.Content), byKeyboard: false);
+        await WaitUntilAsync(() => !editor.IsEffectivelyVisible || save.IsEffectivelyEnabled);
         editor.UpdateLayout();
-        Assert.True(editor.IsVisible);
+        Assert.True(editor.IsEffectivelyVisible);
         Assert.True(VisibleButton(editor, "Cancel").IsEffectivelyEnabled);
         Assert.True(ProfileSave.IsEffectivelyEnabled);
         var message = string.Join("\n", VisibleText(editor).Except(before));
@@ -193,9 +190,9 @@ public sealed partial class CollectionAppDriver
             using var writer = Connection(DatabasePath);
             await writer.OpenAsync();
             using var transaction = await writer.BeginTransactionAsync();
-            ActivateAction(editor, label, byKeyboard);
+            ActivateAction(Window, label, byKeyboard);
             Assert.False(save.IsEffectivelyEnabled);
-            Click(editor, save);
+            Click(Window, save);
             AssertSavedRow(original);
             await transaction.RollbackAsync();
         }
@@ -205,16 +202,14 @@ public sealed partial class CollectionAppDriver
             Assert.True(save.IsEffectivelyEnabled);
             Assert.Contains(label, AccessibleName(save), StringComparison.OrdinalIgnoreCase);
             var visited = new HashSet<IInputElement?>();
-            while (!save.IsFocused && visited.Add(editor.FocusManager?.GetFocusedElement()))
-                Press(editor, PhysicalKey.Tab);
+            while (!save.IsFocused && visited.Add(Window.FocusManager?.GetFocusedElement()))
+                Press(Window, PhysicalKey.Tab);
             Assert.True(save.IsFocused, $"Could not reach {label} by keyboard.");
 
-            // Enter closes the modal, so its owner receives the key release.
-            await SubmitDialogAsync(editor);
-            Window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Press(Window, PhysicalKey.Enter);
         }
         else
-            ActivateAction(editor, label, byKeyboard: false);
+            ActivateAction(Window, label, byKeyboard: false);
         await WaitForProfileReturnAsync();
     }
 
@@ -222,6 +217,7 @@ public sealed partial class CollectionAppDriver
     {
         await WaitUntilAsync(() => Window.OwnedWindows.Count == 0 && Window.GetVisualDescendants().OfType<Button>()
             .Any(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled && Equals(b.Content, "Edit profile")));
+        Assert.Empty(Window.GetVisualDescendants().OfType<ProfileEditor>());
         await Task.Yield();
         await WaitForTimelineLoadedAsync();
     }

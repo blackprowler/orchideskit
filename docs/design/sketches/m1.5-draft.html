@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editing Vanda #1 · Two layout sketches</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 1280px; padding: 26px; background: #f5f6fa; color: #20283a;
+         font: 14px/1.4 "Segoe UI", system-ui, sans-serif }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 495px), 1fr)); gap: 28px }
+  h2 { margin: 0 0 6px; font-size: 21px }
+  p { margin: 0 0 16px; color: #46556d }
+  .app, .float .edit, footer { background: white; border: 1px solid #c5cbda; border-radius: 10px }
+  header { padding: 10px 14px; border-bottom: 1px solid #dce1ea; font-weight: 600 }
+  header span { margin-right: 20px; color: #5d3caf; border-bottom: 3px solid; padding-bottom: 9px }
+  .workspace { display: grid; grid-template-columns: 32% 1fr; position: relative; min-height: 430px }
+  aside { border-right: 1px solid #dce1ea; padding: 14px 9px }
+  .row { padding: 10px 8px; border-radius: 6px }
+  .active { background: #f1edfb; box-shadow: inset 3px 0 #6b46c1; font-weight: 600 }
+  small { float: right; color: #46556d; font-size: 13px }
+  .field { font-size: 14px; border: 1px solid #a4adbd; border-radius: 5px; padding: 6px 8px;
+           margin: 3px 0 10px; color: #20283a; background: white }
+  .changed { border-color: #6b46c1; box-shadow: 0 0 0 1px #6b46c1 }
+  .edit, .saved { padding: 16px }
+  .edit { color: #46556d; font-size: 12px }
+  .float .edit { position: absolute; width: 61%; top: 36px; right: 12px;
+                 box-shadow: 0 9px 26px #14214136; padding: 12px 14px }
+  .bar, h3 { font-size: 16px; color: #20283a; font-weight: 600; margin: 0 0 12px }
+  .bar { background: #eff1f7; border-radius: 9px 9px 0 0; margin: -12px -14px 10px;
+         padding: 7px 12px; font-size: 13px }
+  .inline .bar, .inline .saved { display: none }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; font-size: 13px; color: #20283a }
+  .actions span { border: 1px solid #a4adbd; border-radius: 6px; padding: 6px 12px }
+  .actions span:first-child { background: #6b46c1; border-color: #6b46c1; color: white }
+  footer { margin: 24px auto 0; max-width: 535px; padding: 16px 20px }
+  footer p { margin-bottom: 6px }
+  @media (max-width: 520px) {
+    body { padding: 12px; font-size: 12px }
+    .workspace { min-height: 550px }
+    .float .edit { width: 67%; right: 3px }
+    .pair { grid-template-columns: 1fr; gap: 0 }
+    .actions span { padding: 5px }
+    .row small { display: block; float: none }
+  }
+</style>
+<main>
+  <section class="float">
+    <h2>1 · Separate window</h2>
+    <p>Move or resize the editor. It can cover part of the list.</p>
+    <div class="app">
+      <header><span>My orchids</span> Archive　 Activity</header>
+      <div class="workspace">
+        <aside>
+          <div class="field">Search</div>
+          <div class="row"><small>#2</small> Vanda</div>
+          <div class="row active"><small>#1</small> Vanda</div>
+          <div class="row"><small>#3</small> Cattleya</div>
+        </aside>
+        <div class="saved"><b>Vanda　#1</b></div>
+        <div class="edit">
+          <div class="bar"><small>×</small>Edit profile</div>
+          <h3>Vanda　#1</h3>
+          <div class="pair">
+            <div>Orchid name<div class="field changed">Vanda Blue</div></div>
+            <div>Classification<div class="field">Hybrid</div></div>
+          </div>
+          Bought from<div class="field">Léa &amp; Co.</div>
+          <div class="pair">
+            <div>Price (EUR)<div class="field">12,50</div></div>
+            <div>Acquisition date<div class="field">2023-02</div></div>
+          </div>
+          Notes<div class="field">Blue pot</div>
+          <div class="actions"><span>Save changes</span><span>Cancel</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="inline">
+    <h2>2 · In the profile pane</h2>
+    <p>The editor replaces the profile. The list stays in view.</p>
+  </section>
+</main>
+<footer>
+  <p>In either layout, selecting Vanda #2 opens this prompt.</p>
+  <h3>Save changes to Vanda #1 before opening Vanda #2?</h3>
+  <div class="actions"><span>Save</span><span>Discard</span><span>Cancel</span></div>
+</footer>
+<script>
+  document.querySelector(".inline").append(document.querySelector(".app").cloneNode(true));
+</script>
+</html>

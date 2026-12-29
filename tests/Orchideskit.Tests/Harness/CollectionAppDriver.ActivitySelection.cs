@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using Xunit;
 
 namespace Orchideskit.Tests.Harness;
@@ -17,8 +18,9 @@ public sealed partial class CollectionAppDriver
     public async Task RenameSelectedAsync(string name)
     {
         ActivateAction(Window, "Edit profile", byKeyboard: false);
-        var dialog = Assert.Single(Window.OwnedWindows);
-        dialog.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(Window.OwnedWindows);
+        ProfileEditor.UpdateLayout();
         Assert.True(ProfileField("name").IsFocused);
         ChangeProfileField("name", name);
         await SaveProfileAsync(byKeyboard: true);

@@ -15,33 +15,6 @@ public partial class MainWindow
         input.IsUndoEnabled = true;
     }
 
-    private async void EditProfile(object? sender, RoutedEventArgs e)
-    {
-        if (_store is null || OrchidList.SelectedItem is not Orchid plant)
-            return;
-
-        var editor = new ProfileEditWindow(_orchids)
-        {
-            DataContext = plant,
-            Store = _store,
-            RequestedThemeVariant = RequestedThemeVariant
-        };
-        var updated = await editor.ShowDialog<Orchid?>(this);
-        if (updated is not null)
-        {
-            _orchids[_orchids.IndexOf(plant)] = updated;
-            RefreshResults(_enteredProfile ? updated : null);
-            OrchidList.SelectedItem = updated;
-            // A rename from the list can take the row out of the current search.
-            if (!_enteredProfile && updated.Name != plant.Name)
-            {
-                FocusResult();
-                return;
-            }
-        }
-        EditProfileAction.Focus(NavigationMethod.Tab);
-    }
-
     private async void ChangeArchive(object? sender, RoutedEventArgs e)
     {
         if (_store is null || OrchidList.SelectedItem is not Orchid plant)

@@ -1,15 +1,12 @@
-using System.Data.Common;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace Orchideskit;
 
-public partial class ProfileEditWindow : Window
+public partial class ProfileEditor : UserControl
 {
-    public required OrchidStore Store { get; init; }
-
-    public ProfileEditWindow()
+    public ProfileEditor()
     {
         InitializeComponent();
         ClassificationInput.ItemsSource = Enum.GetValues<Classification>();
@@ -22,8 +19,19 @@ public partial class ProfileEditWindow : Window
         };
     }
 
-    internal ProfileEditWindow(IEnumerable<Orchid> plants) : this() =>
+    internal ProfileEditor(Orchid original, IEnumerable<Orchid> plants) : this()
+    {
+        DataContext = original;
         SellerInput.ItemsSource = Orchid.SellerNames(plants);
+    }
+
+    // The local data context stays on the saved plant even while the list selection changes.
+    internal Orchid Original => (Orchid)DataContext!;
+
+    internal bool HasChanges =>
+        NameInput.Text != Original.Name || !Equals(ClassificationInput.SelectedItem, Original.Classification) ||
+        (SellerInput.Text ?? "") != Original.Seller || (PriceInput.Text ?? "") != (Original.PurchasePriceText ?? "") ||
+        (DateInput.Text ?? "") != (Original.AcquisitionDate ?? "") || (NotesInput.Text ?? "") != Original.Notes;
 
     private void FocusName(object? sender, RoutedEventArgs e)
     {
@@ -31,7 +39,7 @@ public partial class ProfileEditWindow : Window
         NameInput.SelectAll();
     }
 
-    private Orchid? ReadDraft(Orchid plant)
+    internal Orchid? ReadDraft()
     {
         var name = NameInput.Text;
         if (string.IsNullOrWhiteSpace(name))
@@ -45,7 +53,7 @@ public partial class ProfileEditWindow : Window
         if (!Orchid.IsValidAcquisitionDate(date, DateOnly.FromDateTime(DateTime.Today)))
             return Reject(DateInput, "Enter a valid acquisition date no later than today. Use 2022, 2022-03 or 2022-03-15.");
 
-        return plant with
+        return Original with
         {
             Name = name,
             Classification = classification,
@@ -62,38 +70,4 @@ public partial class ProfileEditWindow : Window
         field.Focus(NavigationMethod.Tab);
         return null;
     }
-
-    private async void Save(object? sender, RoutedEventArgs e)
-    {
-        if (!Entry.IsEnabled || DataContext is not Orchid plant || ReadDraft(plant) is not { } draft)
-            return;
-
-        Entry.IsEnabled = false;
-        Message.Text = "Saving…";
-        Orchid? saved = null;
-        try
-        {
-            saved = await Task.Run(() => Store.SaveProfile(draft));
-            if (saved is null)
-                Message.Text = $"Orchid #{plant.Id} wasn’t found. Cancel and reopen your collection.";
-        }
-        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
-        {
-            Message.Text = $"Couldn’t save the profile for #{plant.Id}. Check access to the data folder and try again.";
-        }
-        Entry.IsEnabled = true;
-        if (saved is not null)
-            Close(saved);
-        else
-            SaveAction.Focus(NavigationMethod.Tab);
-    }
-
-    protected override void OnClosing(WindowClosingEventArgs e)
-    {
-        base.OnClosing(e);
-        if (!Entry.IsEnabled)
-            e.Cancel = true;
-    }
-
-    private void Cancel(object? sender, RoutedEventArgs e) => Close();
 }

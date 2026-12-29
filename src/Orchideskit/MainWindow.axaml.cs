@@ -108,7 +108,7 @@ public partial class MainWindow : Window
         OrchidList.GotFocus += (_, e) =>
         {
             // Shift+Tab from the heading passes through the list on the way to Back.
-            if (e.NavigationMethod != NavigationMethod.Tab)
+            if (_profileEditor is null && e.NavigationMethod != NavigationMethod.Tab)
                 EndLinkNavigation();
         };
     }
@@ -279,11 +279,17 @@ public partial class MainWindow : Window
         }
     }
 
-    protected override void OnClosing(WindowClosingEventArgs e)
+    protected override async void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
         if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))
             e.Cancel = true;
+        if (!e.Cancel && _profileEditor is { } editor && (_leavingProfile || editor.HasChanges))
+        {
+            e.Cancel = true;
+            await LeaveProfileAsync(closeApp: true);
+            return;
+        }
         // Even a superseded read can still have collection.db open.
         if (!e.Cancel && _pendingReads > 0)
         {

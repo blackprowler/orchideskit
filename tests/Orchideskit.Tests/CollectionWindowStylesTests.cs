@@ -29,10 +29,11 @@ public sealed partial class CollectionWindowTests
                 @"HKEY_CURRENT_USER\Software\Microsoft\Accessibility", "TextScaleFactor", null) is int percent
                 ? percent / 100d : 1;
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenProfileEditor(window);
+            await SelectFirstProfile(window);
             var title = window.FindControl<Panel>("ProfileHeading")!;
             var labels = title.GetVisualDescendants().OfType<TextBlock>().ToArray();
 
+            var editor = ClickEditProfile(window);
             Assert.Multiple(
                 () => Assert.Equal(14 * scale, window.FindControl<TextBlock>("SearchLabel")!.FontSize),
                 () => Assert.Equal(15 * scale, editor.FindControl<TextBox>("NotesInput")!.FontSize),
@@ -54,12 +55,16 @@ public sealed partial class CollectionWindowTests
             popup.UpdateLayout();
             var menuMode = TextOptions.GetTextRenderingMode(popup);
             Press(popup, PhysicalKey.Escape);
-            var dialog = ClickProfileButton(window, "Edit profile");
-
+            var pane = ClickEditProfile(window);
+            var paneMode = pane.GetSelfAndVisualAncestors().Select(TextOptions.GetTextRenderingMode)
+                .FirstOrDefault(mode => mode != TextRenderingMode.Unspecified, TextRenderingMode.Unspecified);
+            Click(window, VisibleButton(pane, "Cancel"));
+            var dialog = ClickProfileButton(window, "Archive orchid");
             var expected = OperatingSystem.IsLinux() ? TextRenderingMode.Antialias : TextRenderingMode.Unspecified;
             Assert.Multiple(
                 () => Assert.Equal(expected, TextOptions.GetTextRenderingMode(window)),
                 () => Assert.Equal(expected, menuMode),
+                () => Assert.Equal(expected, paneMode),
                 () => Assert.Equal(expected, TextOptions.GetTextRenderingMode(dialog)));
         }, "Phalaenopsis 'Léa'");
 
@@ -70,7 +75,7 @@ public sealed partial class CollectionWindowTests
         WithIsolatedCollection(async (window, _) =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var editor = await OpenProfileEditor(window);
+            await SelectFirstProfile(window);
             var list = window.FindControl<ListBox>("OrchidList")!;
             var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
             var profile = window.FindControl<ScrollViewer>("Profile")!;
@@ -83,6 +88,7 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(26, Text(profile, "Vanda Blue").FontSize);
             Assert.Equal(15, Text(profile, "Bought from").FontSize);
             Assert.Equal(18, Text(profile, "Notes").FontSize);
+            var editor = ClickEditProfile(window);
             Assert.Equal(18, Text(editor, "Vanda Blue").FontSize);
             Assert.Equal(FontWeight.SemiBold, Text(editor, "Vanda Blue").FontWeight);
             Assert.Equal(14, Text(editor, "Notes").FontSize);
@@ -129,7 +135,7 @@ public sealed partial class CollectionWindowTests
                 else
                     AssertContrast(normal, surface, 3);
 
-                CheckPointerStates(editor, button, normal, ReadFace);
+                CheckPointerStates(window, button, normal, ReadFace);
                 button.IsEnabled = false;
                 Assert.NotEqual(normal, ReadFace());
                 button.IsEnabled = true;
@@ -149,9 +155,9 @@ public sealed partial class CollectionWindowTests
             var editor = await OpenProfileEditor(window);
             var choices = editor.FindControl<ComboBox>("ClassificationInput")!;
             Assert.Equal(["Unspecified", "Species", "Hybrid"], choices.Items.Cast<Classification>().Select(c => c.ToString()));
-            Press(editor, PhysicalKey.Tab);
+            Press(window, PhysicalKey.Tab);
             Assert.True(choices.IsFocused);
-            Press(editor, PhysicalKey.ArrowDown);
+            Press(window, PhysicalKey.ArrowDown);
             Assert.True(choices.IsFocused);
             Assert.Equal(Classification.Species, choices.SelectedItem);
             var surface = ColorOf(editor.Background);
@@ -162,14 +168,14 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(new Thickness(2), edge.BorderThickness);
             AssertContrast(outline, fill, 3);
             AssertContrast(outline, surface, 3);
-            TabTo(editor, VisibleButton(editor, "Save changes"));
+            TabTo(window, VisibleButton(editor, "Save changes"));
             Assert.NotEqual(outline, Composite(edge.BorderBrush, fill));
             Assert.Equal(Classification.Species, choices.SelectedItem);
             var selected = Assert.Single(choices.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == "Species");
             Assert.Equal("Species", ControlAutomationPeer.CreatePeerForElement(selected)!.GetName());
             AssertReadable(ColorOf(selected.Foreground), Composite(edge.Background, surface));
-            Click(editor, VisibleButton(editor, "Cancel"));
+            Click(window, VisibleButton(editor, "Cancel"));
         }, "Vanda Blue");
 
     [Theory]
@@ -384,7 +390,7 @@ public sealed partial class CollectionWindowTests
 
             async Task SaveDate(string date)
             {
-                var editor = ClickProfileButton(window, "Edit profile");
+                var editor = ClickEditProfile(window);
                 editor.FindControl<TextBox>("DateInput")!.Text = date;
                 await SaveProfile(editor);
                 window.UpdateLayout();
@@ -562,53 +568,7 @@ public sealed partial class CollectionWindowTests
             }
         }, "Vanda");
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task FailedNotesEditKeepsDraftAndCancelReachableWithLargerText(bool dark) =>
-        WithIsolatedCollection(async (window, path) =>
-        {
-            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            Application.Current.Resources["ControlContentThemeFontSize"] = 18d;
-            Application.Current.Resources["CaptionSize"] = 18d;
-            Application.Current.Resources["SectionSize"] = 22d;
-            await WaitForFeedback(window, window.Show);
-            var store = new OrchidStore(path);
-            var editor = new ProfileEditWindow { Store = store, DataContext = Assert.Single(store.List()) };
-            editor.Width = editor.MinWidth;
-            editor.Height = editor.MinHeight;
-            var closed = editor.ShowDialog(window);
-            editor.UpdateLayout();
-            var draft = editor.FindControl<TextBox>("NotesInput")!;
-            draft.Text = "Small chip in the blue pot.";
-            TabTo(editor, draft);
-            var save = VisibleButton(editor, "Save changes");
-            await FailProfileSave(editor, save, path, true, "try again");
-            Assert.True(save.IsFocused);
-            ShiftTab(editor);
-            var feedback = editor.FindControl<TextBlock>("Message")!;
-            var label = editor.FindControl<TextBlock>("NotesLabel")!;
-            var cancel = VisibleButton(editor, "Cancel");
-            Assert.Equal(18, draft.FontSize);
-            Assert.True(draft.IsFocused);
-            Assert.Equal("Small chip in the blue pot.", draft.Text);
-            Assert.Equal("Notes", label.Text);
-            AssertFits(editor, Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "#1"));
-            AssertFits(editor, label);
-            AssertFits(editor, draft);
-            AssertFits(editor, feedback);
-            AssertFits(editor, save);
-            AssertFits(editor, cancel);
-            Assert.True(draft.Bounds.Height <= feedback.TranslatePoint(default, draft)!.Value.Y,
-                $"Draft {draft.Bounds} overlaps the error.");
-            Assert.True(feedback.Bounds.Height >= feedback.TextLayout.Height);
-            AssertReadable(ColorOf(feedback.Foreground), ColorOf(editor.Background));
-            Click(editor, cancel);
-            await closed.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.Empty(Assert.Single(store.List()).Notes);
-        }, "Cattleya José María ‘Étoile de la Méditerranée’");
-
-    private static void AssertFits(Window window, Control control)
+    private static void AssertFits(Control window, Control control)
     {
         var start = control.TranslatePoint(default, window)!.Value;
         var end = start + new Vector(control.Bounds.Width, control.Bounds.Height);
@@ -671,7 +631,7 @@ public sealed partial class CollectionWindowTests
     public Task OverflowingNotesKeepTheSlimScrollbarBesideTheText(string action, string inputName) =>
         WithIsolatedCollection(async (window, _) =>
         {
-            var editor = await OpenProfileEditor(window, action);
+            Control editor = action == "Edit profile" ? await OpenProfileEditor(window) : await OpenProfileEditor(window, action);
             var input = editor.FindControl<TextBox>(inputName)!;
             input.Text = string.Concat(Enumerable.Repeat("New roots.\n", 40));
             editor.UpdateLayout();
@@ -681,6 +641,8 @@ public sealed partial class CollectionWindowTests
             input.Text = "Short note";
             editor.UpdateLayout();
             Assert.DoesNotContain(input.GetVisualDescendants().OfType<ScrollBar>(), b => b.IsEffectivelyVisible);
+            if (editor is ProfileEditor)
+                Click(window, VisibleButton(editor, "Cancel"));
         }, "Vanda Sunset");
 
     [Fact]
@@ -692,13 +654,15 @@ public sealed partial class CollectionWindowTests
                 store.SaveSeller(plant.Id, $"Garden {plant.Id}");
             var editor = await OpenProfileEditor(window);
             var field = editor.FindControl<AutoCompleteBox>("SellerInput")!;
-            TabTo(editor, field);
-            editor.KeyTextInput("Garden");
+            TabTo(window, field);
+            window.KeyTextInput("Garden");
             await Task.Yield();
             editor.UpdateLayout();
             Assert.True(field.IsDropDownOpen);
             var popup = Assert.Single(field.GetVisualDescendants().OfType<Popup>());
             AssertSlimScrollbar(popup.Child!);
+            Press(window, PhysicalKey.Escape);
+            Click(window, VisibleButton(editor, "Cancel"));
         }, Enumerable.Repeat("Vanda Sunset", 12).ToArray());
 
     private static (ScrollBar Bar, Thumb Thumb, Border Face) AssertSlimScrollbar(Visual view)
@@ -766,7 +730,13 @@ public sealed partial class CollectionWindowTests
             var input = editor.FindControl<TextBox>("NotesInput")!;
             input.Text = string.Concat(Enumerable.Repeat("New roots.\n", 40));
             editor.UpdateLayout();
-            AssertHighContrastScrollbar(editor, input, ColorOf(input.Background));
+            AssertHighContrastScrollbar(window, input, ColorOf(input.Background));
+            Click(window, VisibleButton(editor, "Cancel"));
+            var archive = ClickProfileButton(window, "Archive orchid");
+            var note = archive.FindControl<TextBox>("NoteInput")!;
+            note.Text = input.Text;
+            archive.UpdateLayout();
+            AssertHighContrastScrollbar(archive, note, ColorOf(note.Background));
         }, "Vanda Blue");
 
     private static void AssertHighContrastScrollbar(Window window, Control view, Color surface)
@@ -1167,7 +1137,7 @@ public sealed partial class CollectionWindowTests
             finally
             {
                 entry.IsEnabled = true;
-                editor.Close();
+                Click(window, VisibleButton(editor, "Cancel"));
             }
         }, "Vanda");
 

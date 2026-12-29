@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Orchideskit.ProfileChangesWindow"
+        Classes="dialog" Title="Unsaved profile changes" Width="440" SizeToContent="Height" MaxHeight="420"
+        WindowStartupLocation="CenterOwner" CanResize="False" ShowInTaskbar="False">
+  <Grid Margin="20" RowDefinitions="*,Auto" RowSpacing="16" KeyboardNavigation.TabNavigation="Cycle">
+    <ScrollViewer>
+      <TextBlock x:Name="Question" TextWrapping="Wrap" />
+    </ScrollViewer>
+    <WrapPanel Grid.Row="1" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
+      <Button x:Name="SaveAction" Content="Save" Classes="accent" />
+      <Button x:Name="DiscardAction" Content="Discard" />
+      <Button x:Name="CancelAction" Content="Cancel" IsCancel="True" AutomationProperties.HelpText="{Binding #Question.Text}" />
+    </WrapPanel>
+  </Grid>
+</Window>

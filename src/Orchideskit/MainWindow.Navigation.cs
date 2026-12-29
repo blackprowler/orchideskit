@@ -103,8 +103,6 @@ public partial class MainWindow
         Header.InvalidateMeasure();
     }
 
-    private void SearchChanged(object? sender, TextChangingEventArgs e) => RefreshResults();
-
     private void RefreshResults(Orchid? openProfile = null)
     {
         // A new search, section or collection must not inherit the previous selection's links.
@@ -204,14 +202,18 @@ public partial class MainWindow
                     row.IsSelected = true;
                     Profile.UpdateLayout();
                 }
-                FocusProfile();
+                if (_profileEditor is null)
+                    FocusProfile();
+                else if (!_leavingProfile)
+                    _profileEditor.NameInput.Focus(NavigationMethod.Tab);
             }
         }
     }
 
     private void OnListTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Source is not Control source || source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { IsSelected: true })
+        if (_profileEditor is not null || e.Source is not Control source ||
+            source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { IsSelected: true })
             return;
 
         if (e.RoutedEvent == DoubleTappedEvent)
@@ -225,6 +227,12 @@ public partial class MainWindow
 
     private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (_profileEditor is { } editor)
+        {
+            await RequestSwitchAsync(editor);
+            return;
+        }
+
         Receipt.Clear();
         DivisionLinks.Children.Clear();
         var timelineLoad = RefreshTimeline();
@@ -244,7 +252,7 @@ public partial class MainWindow
         {
             // Finish the input gesture before replacing the list's row containers.
             await Task.Yield();
-            if (ReferenceEquals(OrchidList.SelectedItem, plant) && OrchidList.Items.Contains(previous))
+            if (_profileEditor is null && ReferenceEquals(OrchidList.SelectedItem, plant) && OrchidList.Items.Contains(previous))
             {
                 RefreshResults();
                 OrchidList.SelectedItem = plant;

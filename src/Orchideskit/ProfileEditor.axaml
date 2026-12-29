@@ -1,12 +1,12 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:Orchideskit"
-        x:Class="Orchideskit.ProfileEditWindow" x:DataType="local:Orchid"
-        Classes="dialog" Title="Edit profile" Width="560" Height="540" MinWidth="380" MinHeight="340"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="FocusName">
-  <Grid x:Name="Entry" Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <TextBlock Text="{Binding Name}" Classes="section" TextWrapping="Wrap" MaxLines="2"
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.ProfileEditor" x:DataType="local:Orchid"
+             Background="{DynamicResource ProfileSurfaceBrush}" MaxWidth="764"
+             Loaded="FocusName" AutomationProperties.Name="Edit profile">
+  <Grid x:Name="Entry" Margin="4,4,20,8" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="4,0,48,0" MinHeight="36">
+      <TextBlock Text="{Binding Name}" Classes="section" TextWrapping="Wrap" MaxLines="2" VerticalAlignment="Center"
                  TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="1" />
       <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
     </Grid>
@@ -72,10 +72,15 @@
       <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
-        <Button x:Name="SaveAction" Classes="accent" Content="Save changes" Click="Save"
+        <Button x:Name="SaveAction" Classes="accent" Content="Save changes"
                 AutomationProperties.HelpText="{Binding #Message.Text}" />
-        <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+        <Button x:Name="CancelAction" Content="Cancel" />
       </WrapPanel>
     </StackPanel>
+    <Button x:Name="CloseAction" Padding="0" Width="36" HorizontalAlignment="Right"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            AutomationProperties.Name="Close editor" ToolTip.Tip="Close editor">
+      <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M5 5L15 15 M5 15L15 5" />
+    </Button>
   </Grid>
-</Window>
+</UserControl>
