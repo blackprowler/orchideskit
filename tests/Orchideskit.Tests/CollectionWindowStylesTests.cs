@@ -212,10 +212,10 @@ public sealed partial class CollectionWindowTests
         }, "Vanda Blue", "Vanda Blue");
 
     [Theory]
-    [InlineData(1280, "Rhynchostylis Méditerranéenne", true)]
-    [InlineData(720, "Rhynchostylis Méditerranéenne", true)]
+    [InlineData(1280, "Rhynchostylis gigantea Méditerranéenne", true)]
+    [InlineData(720, "Rhynchostylis gigantea Méditerranéenne", true)]
     [InlineData(1280, "Cattleya Méditerranée", false)]
-    [InlineData(1280, "Cattleya Méditerranée ‘Léa’", true)]
+    [InlineData(1280, "Cattleya Méditerranée ‘Léopoldine’", true)]
     public Task ProfileIdAndBadgeMoveTogetherFromTheFirstLineToBelowTheName(int startWidth, string plantName, bool wrapsAtDefaultWidth) =>
         WithIsolatedCollection(async (window, path) =>
         {

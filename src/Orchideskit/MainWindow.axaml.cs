@@ -133,7 +133,7 @@ public partial class MainWindow : Window
         // The last 24 DIPs are always reserved for spacing and the scrollbar.
         var space = ReadingArea.Bounds;
         var wide = space.Width - 24 >= 62 * FontSize;
-        ReadingArea.ColumnDefinitions[0].MaxWidth = wide ? 1484 : 764;
+        ReadingArea.ColumnDefinitions[0].MaxWidth = wide ? 1484 : double.PositiveInfinity;
         ProfileContent.ColumnDefinitions[0].Width = new GridLength(wide ? 2 : 1, GridUnitType.Star);
         ProfileContent.ColumnDefinitions[1].Width = wide ? new GridLength(3, GridUnitType.Star) : new GridLength(0);
         Grid.SetRow(HistorySection, wide ? 0 : 1);

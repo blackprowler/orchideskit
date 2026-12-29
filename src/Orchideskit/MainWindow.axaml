@@ -305,10 +305,7 @@
       <local:SelectionReview x:Name="Review" IsVisible="False" />
       <Border x:Name="ProfileSurface" IsVisible="{Binding !#Review.IsVisible}"
               Background="{DynamicResource ProfileSurfaceBrush}">
-        <Grid x:Name="ReadingArea">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="764" />
-          </Grid.ColumnDefinitions>
+        <Grid x:Name="ReadingArea" ColumnDefinitions="*">
           <TextBlock Text="Select an orchid to see its details." TextWrapping="Wrap"
                      Foreground="{DynamicResource SecondaryTextBrush}">
             <TextBlock.IsVisible>
@@ -326,7 +323,7 @@
                     Classes.fits="{Binding !#Profile.ScrollBarMaximum.Y}">
                 <ScrollViewer x:Name="Details" VerticalAlignment="Top" TabIndex="3" Focusable="True"
                               IsTabStop="{Binding !!$self.ScrollBarMaximum.Y}" AutomationProperties.Name="Orchid profile">
-                  <StackPanel x:Name="ProfileFields" Classes.fits="{Binding !#Details.ScrollBarMaximum.Y}">
+                  <StackPanel x:Name="ProfileFields" MaxWidth="{Binding #Details.Viewport.Width}" Classes.fits="{Binding !#Details.ScrollBarMaximum.Y}">
                     <local:ProfileTitle x:Name="ProfileHeading" VerticalAlignment="Center" KeyDown="OnHeadingKeyDown" />
                     <Grid x:Name="Facts" RowDefinitions="Auto,Auto,Auto">
                       <Grid.ColumnDefinitions>
