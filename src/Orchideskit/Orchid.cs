@@ -12,7 +12,8 @@ public enum Classification
 
 public sealed record HistoryEntry(long? EventId, string Kind, string? Date, string Note, string Fertilizer = "")
 {
-    public static IReadOnlyList<string> Kinds { get; } = ["Bloom", "Repotting", "Division", "General note", "Fertilizing"];
+    public static IReadOnlyList<string> Kinds { get; } =
+        ["Bloom", "Repotting", "Division", "General note", "Fertilizing", "Pest control"];
 
     public string DateText => Orchid.FormatDate(Date) ?? "Date unknown";
     public string Description => string.Join(", ", new[] { Kind, DateText, Fertilizer, Note }.Where(s => s.Length > 0));

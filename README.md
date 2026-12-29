@@ -10,6 +10,8 @@ To record one event for several plants, check their IDs and choose **Add event t
 
 Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **Edit** beside an event to correct it.
 
+Choose **Pest control** to record a treatment for one orchid or a selection. You can add a note about what you used. Only **Fertilizing** has a separate fertilizer field.
+
 Open **Activity** to find entries by recording time, newest first. **Review entries** takes you straight to a save. Expand a group with **Show entries** or Enter. Click an entry, or press Tab from the group and use the arrow keys to select a plant by name and ID. Choose **View orchid** to inspect its profile and History. Choose **Activity** again to return to the same entry.
 
 To correct one entry in Activity, choose **Edit**, then **Preview changes**. Use **Back** to revise the draft, **Cancel** to discard it or **Apply changes** to update the same event in History. Changing its date moves it in History and keeps it with the original save in Activity. If the change was saved but the list couldn’t refresh, choose **Reload Activity**.
@@ -112,6 +114,8 @@ Before milestone or release sign-off also build with `-c Release`. Run [security
 Open a collection in only one copy of Orchideskit at a time. If another copy has it open, close that copy and restart. The `collection.db-lock` file can remain in the data folder after closing; do not delete it.
 
 From **My orchids** or **Archive**, choose **More → Back up** to save an independent `.db` file. Keep a copy somewhere separate from the computer.
+
+The first time you open an older collection with Pest control support, Orchideskit upgrades it to version 12. Earlier releases cannot open the upgraded file. If you need to use an earlier release, keep a backup from before the upgrade. Recovering an older backup leaves the backup file unchanged.
 
 Choose **More → Recover** to open a local backup. Recovery replaces the entire collection, including archived plants and history. It does not merge entries. If you have any plants, Orchideskit asks for confirmation, then saves and checks a safety copy in `Recovery backups` beside `collection.db` before replacing anything. To undo, choose **More → Recover** again and open the safety copy shown after recovery.
 

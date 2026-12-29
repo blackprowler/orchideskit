@@ -60,7 +60,7 @@ public sealed class EventRemovalMigrationSpecs : IDisposable
     }
 
     [Fact]
-    public void FreshCollectionStartsAtElevenAndNewEntriesStayActiveAcrossReopen()
+    public void FreshCollectionStartsAtTwelveAndNewEntriesStayActiveAcrossReopen()
     {
         var store = new OrchidStore(Database);
         var plant = store.Add("Vanda");
@@ -95,7 +95,7 @@ public sealed class EventRemovalMigrationSpecs : IDisposable
     {
         var source = Database + ".newer";
         CreateCollection(source, 11);
-        Sql(source, "PRAGMA user_version = 12;");
+        Sql(source, "PRAGMA user_version = 13;");
         var original = File.ReadAllBytes(source);
         Assert.Throws<IOException>(() => new OrchidStore(source));
         Assert.Equal(original, File.ReadAllBytes(source));
@@ -187,7 +187,7 @@ public sealed class EventRemovalMigrationSpecs : IDisposable
 
     private void AssertSchema()
     {
-        Assert.Equal(11L, Sql(Database, "PRAGMA user_version;"));
+        Assert.Equal(12L, Sql(Database, "PRAGMA user_version;"));
         Assert.Equal(1L, Sql(Database, """
             SELECT count(*) FROM pragma_table_info('events')
             WHERE name = 'removed_at' AND type = 'TEXT' AND "notnull" = 0;

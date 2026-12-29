@@ -4,7 +4,7 @@ namespace Orchideskit;
 
 public sealed partial class OrchidStore
 {
-    private const long CurrentVersion = 11;
+    private const long CurrentVersion = 12;
 
     // Ordered schema steps: index i migrates from version i to version i + 1.
     private static readonly string[] MigrationSteps =
@@ -81,10 +81,48 @@ public sealed partial class OrchidStore
         """
         ALTER TABLE events ADD COLUMN removed_at TEXT;
         PRAGMA user_version = 11;
+        """,
+        """
+        CREATE TABLE events_v12 (
+            id INTEGER PRIMARY KEY,
+            orchid_id INTEGER NOT NULL REFERENCES orchids(id),
+            kind TEXT NOT NULL CHECK (kind IN ('Bloom', 'Repotting', 'Division', 'General note', 'Fertilizing', 'Pest control')),
+            event_date TEXT,
+            note TEXT NOT NULL,
+            fertilizer TEXT NOT NULL CHECK (kind = 'Fertilizing' OR fertilizer = ''),
+            recorded_at TEXT,
+            session_id TEXT,
+            removed_at TEXT
+        );
+        INSERT INTO events_v12 (id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id, removed_at)
+            SELECT id, orchid_id, kind, event_date, note, fertilizer, recorded_at, session_id, removed_at FROM events;
+        DROP TABLE events;
+        ALTER TABLE events_v12 RENAME TO events;
+        CREATE INDEX plant_events ON events(orchid_id, event_date);
+        CREATE UNIQUE INDEX event_session_plant ON events(session_id, orchid_id) WHERE session_id IS NOT NULL;
+        PRAGMA user_version = 12;
         """
     ];
 
     private static void Migrate(SqliteConnection connection)
+    {
+        // DROP TABLE implicitly deletes events referenced by orchids.division_id. SQLite
+        // requires changing enforcement outside the transaction. Check links before commit.
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_keys = OFF;";
+        command.ExecuteNonQuery();
+        try
+        {
+            ApplyMigrations(connection);
+        }
+        finally
+        {
+            command.CommandText = "PRAGMA foreign_keys = ON;";
+            command.ExecuteNonQuery();
+        }
+    }
+
+    private static void ApplyMigrations(SqliteConnection connection)
     {
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
@@ -96,9 +134,13 @@ public sealed partial class OrchidStore
 
         for (var step = (int)version; step < MigrationSteps.Length; step++)
         {
+            if (step == 11)
+                ValidateCollectionTables(command, allowPestControl: false);
             command.CommandText = MigrationSteps[step];
             command.ExecuteNonQuery();
         }
+        if (version < CurrentVersion)
+            ValidateReferences(command);
         transaction.Commit();
     }
 }

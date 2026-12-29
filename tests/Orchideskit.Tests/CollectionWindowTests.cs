@@ -3485,7 +3485,7 @@ public sealed partial class CollectionWindowTests
             var kind = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>());
             Assert.True(kind.IsKeyboardFocusWithin);
             Assert.Equal("Event type", ControlAutomationPeer.CreatePeerForElement(kind)!.GetName());
-            Assert.Equal(["Bloom", "Repotting", "Division", "General note", "Fertilizing"], kind.Items.Cast<string>());
+            Assert.Equal(["Bloom", "Repotting", "Division", "General note", "Fertilizing", "Pest control"], kind.Items.Cast<string>());
             Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == plant.Name);
             Assert.Contains(editor.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#{plant.Id}");
             var product = editor.FindControl<TextBox>("FertilizerInput")!;

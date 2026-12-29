@@ -40,6 +40,11 @@ public sealed partial class OrchidStore
 
         // Only migrate the private snapshot. Version zero must not turn a blank file into a backup.
         Migrate(snapshot);
+        ValidateCollectionTables(command, allowPestControl: true);
+    }
+
+    private static void ValidateCollectionTables(SqliteCommand command, bool allowPestControl)
+    {
         command.CommandText = """
             SELECT count(*) FROM pragma_table_list AS t
             WHERE t.schema = 'main' AND t.type = 'table'
@@ -51,11 +56,33 @@ public sealed partial class OrchidStore
             throw new IOException("Unrecognized collection tables.");
         command.CommandText = """
             SELECT count(*) FROM pragma_table_info('events')
-            WHERE name IN ('id', 'orchid_id', 'kind', 'event_date', 'note', 'fertilizer', 'recorded_at', 'session_id')
-               OR (name = 'removed_at' AND type = 'TEXT' AND "notnull" = 0);
+            WHERE name = 'id' OR (pk = 0 AND (
+                (name = 'orchid_id' AND type = 'INTEGER')
+                OR (name IN ('kind', 'note', 'fertilizer') AND type = 'TEXT')
+                OR (name IN ('event_date', 'recorded_at', 'session_id', 'removed_at') AND type = 'TEXT' AND "notnull" = 0)
+            ));
             """;
         if ((long)command.ExecuteScalar()! != 9)
             throw new IOException("Unrecognized event columns.");
+
+        // A source can lack CHECK constraints or use a case-insensitive collation.
+        // Include removed events and reject types that were illegal at the source version.
+        command.CommandText = """
+            SELECT 1 FROM events
+            WHERE typeof(id) <> 'integer' OR typeof(orchid_id) <> 'integer' OR typeof(note) <> 'text'
+               OR typeof(kind) <> 'text' OR typeof(fertilizer) <> 'text'
+               OR typeof(event_date) NOT IN ('text', 'null') OR typeof(recorded_at) NOT IN ('text', 'null')
+               OR typeof(session_id) NOT IN ('text', 'null') OR typeof(removed_at) NOT IN ('text', 'null')
+               OR (kind COLLATE BINARY NOT IN ('Bloom', 'Repotting', 'Division', 'General note', 'Fertilizing')
+                   AND NOT ($allowPestControl AND kind COLLATE BINARY = 'Pest control'))
+               OR (kind COLLATE BINARY <> 'Fertilizing' AND fertilizer COLLATE BINARY <> '')
+               OR NOT EXISTS (SELECT 1 FROM orchids WHERE orchids.id = events.orchid_id)
+            LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$allowPestControl", allowPestControl);
+        if (command.ExecuteScalar() is not null)
+            throw new IOException("Invalid event details.");
+        command.Parameters.Clear();
     }
 
     private static void ValidateBackupIntegrity(SqliteCommand command)
@@ -63,6 +90,11 @@ public sealed partial class OrchidStore
         command.CommandText = "PRAGMA integrity_check;";
         if (command.ExecuteScalar() as string != "ok")
             throw new IOException("Damaged collection.");
+        ValidateReferences(command);
+    }
+
+    private static void ValidateReferences(SqliteCommand command)
+    {
         command.CommandText = "PRAGMA foreign_key_check;";
         if (command.ExecuteScalar() is not null)
             throw new IOException("Broken plant references.");

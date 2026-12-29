@@ -48,7 +48,9 @@ The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the c
 
 The [stacked profile](01.5-desktop-experience.md#m15-v06-verification) now fills the available width. On wide windows, History stays beside the profile in the existing 40/60 split.
 
-Before the [milestone review](01.5-desktop-experience.md#milestone-review), [add Pest control as the sixth event type](01.5-desktop-experience.md#m15-20-record-pest-control) and [color History icons by event type](01.5-desktop-experience.md#m15-v07-color-icons-by-event-type) as in the original workspace mockup.
+[Pest control](01.5-desktop-experience.md#m15-20-verification) is the sixth event type. Record a treatment for one orchid or several selected orchids.
+
+Next, [color History icons by event type](01.5-desktop-experience.md#m15-v07-color-icons-by-event-type) as in the original workspace mockup before the [milestone review](01.5-desktop-experience.md#milestone-review).
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
