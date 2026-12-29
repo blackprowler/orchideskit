@@ -46,7 +46,7 @@ The [plant timeline](01.5-desktop-experience.md#m15-06-verification) keeps the c
 
 [Edit a profile](01.5-desktop-experience.md#m15-17-final-verification) brings all six fields together. [Switching orchids or closing with unsaved edits](01.5-desktop-experience.md#m15-18-verification) offers Save, Discard and Cancel. A failed save keeps the draft open.
 
-Only [M1.5-03](01.5-desktop-experience.md#m15-03-resize-and-reopen-the-workspace) remains blocked on the Windows display check before the [milestone review](01.5-desktop-experience.md#milestone-review).
+Before the [milestone review](01.5-desktop-experience.md#milestone-review), [use the full profile width](01.5-desktop-experience.md#m15-v06-use-the-full-profile-width) in the default window, [add Pest control as the sixth event type](01.5-desktop-experience.md#m15-20-record-pest-control) and [color History icons by event type](01.5-desktop-experience.md#m15-v07-color-icons-by-event-type) as in the original workspace mockup.
 
 [A — Table](../design/sketches/a-native.webp) is an optional comparison view for **after M1.5**; its target milestone is still open.
 
