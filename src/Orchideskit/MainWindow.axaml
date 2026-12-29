@@ -389,7 +389,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                       <TextBlock Text="History" Classes="section" AutomationProperties.HeadingLevel="2" VerticalAlignment="Center" TextWrapping="Wrap" />
                       <Button Grid.Column="1" x:Name="AddEventAction" Content="Add event" Classes="accent timelineAction" Click="OpenEvent" TabIndex="5"
-                              AutomationProperties.HelpText="{Binding #TimelineMessage.Text}"
+                              IsEnabled="{Binding #Entry.IsEnabled}" AutomationProperties.HelpText="{Binding #TimelineMessage.Text}"
                               ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}" />
                     </Grid>
                     <WrapPanel x:Name="EventFeedback" ItemSpacing="8">
@@ -401,7 +401,7 @@
                     <Button x:Name="ReloadHistoryAction" Content="Reload History" Classes="timelineAction"
                             Margin="0,8,0,0" IsVisible="False" Focusable="{Binding $self.IsVisible}" TabIndex="6"
                             Click="ReloadHistory" AutomationProperties.HelpText="{Binding #TimelineMessage.Text}" />
-                    <ItemsControl x:Name="Timeline">
+                    <ItemsControl x:Name="Timeline" IsEnabled="{Binding #Entry.IsEnabled}">
                       <AutomationProperties.Name>
                         <MultiBinding StringFormat="Events for {0}, ID {1}">
                           <Binding Path="Name" />

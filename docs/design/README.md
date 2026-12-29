@@ -58,6 +58,8 @@ In [History](../milestones/01.5-desktop-experience.md#m15-v07-verification), pai
 
 Place the primary **Add event** action beside the timeline’s History heading. Tab reaches it after the reading area. On return, keep the button focused and show the [save confirmation](../milestones/01.5-desktop-experience.md#m15-07-verification) directly below it. Bring the confirmation into view when space is tight. Keep the same focus outline as the dialog buttons if the platform restores focus without a keyboard adorner.
 
+While **Add orchid** is saving, disable **Add event**, **Edit** and **Add child** in History. Enable them again after success or failure. A draft name alone leaves these actions available. Show event feedback and **Review entries** only when the selected orchid still has the saved ID. This also applies if History cannot reload ([D105](../milestones/01.5-desktop-experience.md#final-review-correction-verification)).
+
 Use the shared **Calendar** beside acquisition, archive and event dates. On Windows, open a [borderless window owned by the editor](../milestones/01.5-windows-validation.md#calendar-focus-in-orchideskit) so UI Automation follows the focused grid. Align it below the button, flip above near the taskbar and keep it inside the work area. Linux uses a native flyout. Return focus to **Calendar** on dismissal. Escape, Cancel and an outside press preserve the typed date, including its precision. Consume that press before it can activate an editor command. Only **Use date** changes the draft.
 
 Give each manually recorded event a quiet **Edit** button on the right. Include the event type and date in its accessible name. Tab from **Add event** through these buttons in timeline order. Leave automatic archive and restoration entries read-only. Cancel returns focus to the same button. After a [correction](../milestones/01.5-desktop-experience.md#m15-08-verification), follow the event by ID to its new position and keep **Edit** visibly focused, even when the note is taller than the window.
@@ -79,6 +81,8 @@ Stack History below Notes and align both sections inside the scrollbar. Once 62 
 - Use normal system resizing, snapping, maximizing and restoring. No fixed aspect ratio or app-imposed maximum. A snap region must accommodate the minimum width: half of a 1280-DIP desktop is only 640 DIPs.
 - Keep navigation stable. Drag the divider or Tab from the list to **Resize orchid list**. Left and Right adjust by 16 DIPs, Home and End go to the limits. Tab continues to profile actions. Expose the width and limits to assistive technology. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
 - Preserve drafts, selected IDs, filters, scroll position and keyboard focus while resizing. On reopening, restore the normal window bounds and maximized state where the window system permits. If a display disappears or scaling changes, keep the window on an available work area.
+
+During [backup](../milestones/01.5-desktop-experience.md#final-review-correction-verification), ignore Close and explain why in a visible live status. If the collector switches to Activity, keep backup feedback separate from event feedback. Replace the explanation with the outcome and wait for a fresh Close (D106).
 
 ### M1.5 workspace and event editor
 

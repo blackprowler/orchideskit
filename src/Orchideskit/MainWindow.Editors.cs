@@ -75,7 +75,7 @@ public partial class MainWindow
     private void CloseAdd(object? sender, RoutedEventArgs e)
     {
         DiscardAddDraft();
-        Message.Text = FirstOrchidHint;
+        Message.Text = _backupProgress ?? FirstOrchidHint;
         _addOpen = false;
         UpdateCollectionActions();
         OpenAddAction.Focus(NavigationMethod.Tab);

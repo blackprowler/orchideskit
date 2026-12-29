@@ -115,6 +115,8 @@ Open a collection in only one copy of Orchideskit at a time. If another copy has
 
 From **My orchids** or **Archive**, choose **More → Back up** to save an independent `.db` file. Keep a copy somewhere separate from the computer.
 
+If you try to close Orchideskit during a backup, the window stays open and explains why. Wait for the result, then close the window again. If the backup fails, you can choose another destination and retry.
+
 The first time you open an older collection with Pest control support, Orchideskit upgrades it to version 12. Earlier releases cannot open the upgraded file. If you need to use an earlier release, keep a backup from before the upgrade. Recovering an older backup leaves the backup file unchanged.
 
 Choose **More → Recover** to open a local backup. Recovery replaces the entire collection, including archived plants and history. It does not merge entries. If you have any plants, Orchideskit asks for confirmation, then saves and checks a safety copy in `Recovery backups` beside `collection.db` before replacing anything. To undo, choose **More → Recover** again and open the safety copy shown after recovery.

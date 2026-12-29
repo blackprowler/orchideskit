@@ -7,8 +7,18 @@ namespace Orchideskit;
 
 public partial class MainWindow
 {
+    private string? _backupProgress;
+
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
+
+    private void ShowBackupMessage(string message)
+    {
+        _backupProgress = message;
+        if (Activity.IsVisible)
+            Activity.BackupStatus.Text = message;
+        Message.Text = message;
+    }
 
     private async Task<string?> SaveAs(FilePickerSaveOptions options)
     {
@@ -35,22 +45,26 @@ public partial class MainWindow
             var exists = path is not null && await Task.Run(() => File.Exists(path));
             if (path is null || (exists && !await new ReplaceBackupWindow().Confirm(this, path)))
             {
-                Message.Text = "Backup cancelled.";
+                ShowBackupMessage("Backup cancelled.");
                 return;
             }
 
-            Message.Text = "Backing up collection…";
+            // Keep the explanation if Close was already requested in the picker or confirmation.
+            if (_backupProgress is null)
+                ShowBackupMessage("Backing up collection…");
             await Task.Run(() => _store.Backup(path, overwrite: exists));
-            Message.Text = "Backup saved.";
+            ShowBackupMessage("Backup saved.");
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            Message.Text = "Couldn’t back up the collection. Choose another file or check folder access.";
+            ShowBackupMessage("Couldn’t back up the collection. Choose another file or check folder access.");
         }
         finally
         {
+            _backupProgress = null;
             BackupAction.IsEnabled = true;
-            MoreAction.Focus(NavigationMethod.Tab);
+            if (MoreAction.IsEffectivelyVisible)
+                MoreAction.Focus(NavigationMethod.Tab);
         }
     }
 

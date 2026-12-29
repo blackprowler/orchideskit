@@ -282,6 +282,13 @@ public partial class MainWindow : Window
     protected override async void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
+        if (_store is not null && !BackupAction.IsEnabled)
+        {
+            // Don't queue a close behind pending reads or start a draft prompt during backup.
+            e.Cancel = true;
+            ShowBackupMessage("Backup in progress. Please close Orchideskit again when it finishes.");
+            return;
+        }
         if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))
             e.Cancel = true;
         if (!e.Cancel && _profileEditor is { } editor && (_leavingProfile || editor.HasChanges))

@@ -21,6 +21,8 @@
         <Button Grid.Column="1" x:Name="SwitchList" Content="Recently removed"
                 IsEnabled="{Binding !#SelectionActions.IsVisible}" AutomationProperties.HelpText="{Binding #Empty.Text}" />
       </Grid>
+      <TextBlock x:Name="BackupStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Focusable="True" IsTabStop="False"
                  IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <TextBlock x:Name="Empty" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"

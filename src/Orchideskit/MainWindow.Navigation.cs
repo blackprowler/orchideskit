@@ -78,7 +78,7 @@ public partial class MainWindow
         _showArchive = archive;
         UpdateHeader();
         UpdateCollectionActions();
-        Message.Text = FirstOrchidHint;
+        Message.Text = _backupProgress ?? FirstOrchidHint;
     }
 
     private void UpdateHeader()

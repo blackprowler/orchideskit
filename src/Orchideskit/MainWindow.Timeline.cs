@@ -32,6 +32,8 @@ public partial class MainWindow
 
         var request = ++_activityRequest;
         bool StillCurrent() => request == _activityRequest && !_closeAfterReads;
+        if (!Activity.IsVisible)
+            Activity.BackupStatus.Text = _backupProgress;
         Activity.IsVisible = true;
         Entry.IsVisible = false;
         UpdateHeader();
@@ -253,7 +255,7 @@ public partial class MainWindow
     {
         var correction = sender == Activity.Edit;
         var plant = correction ? ActivityOrchid() : OrchidList.SelectedItem as Orchid;
-        if (_store is null || plant is null || e.Source is not Button action)
+        if (_store is null || !Entry.IsEnabled || plant is null || e.Source is not Button action)
             return;
 
         var entry = correction ? Activity.SelectedEntry?.Event : action.DataContext as HistoryEntry;
@@ -297,6 +299,10 @@ public partial class MainWindow
             await refresh;
             return;
         }
+        // A different selection already started its own History read.
+        if (!current)
+            return;
+
         if (entry is null)
             Receipt.Confirm(saved);
         AddEventAction.Focus(NavigationMethod.Tab);
