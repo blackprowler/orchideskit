@@ -40,10 +40,13 @@ To inspect the same material manually, run these examples from the repository ro
 
 ```sh
 python3 scripts/brief.py
-python3 scripts/brief.py M1-13 checks
+python3 scripts/brief.py M2-00a context
+python3 scripts/brief.py M2-00a checks D117 D129
 ```
 
-The first command follows the roadmap. The second prints the story with its state, prerequisites and shared acceptance checks. Append decision IDs from the active plan when needed. Follow the links for earlier milestones and evidence.
+The first command follows the roadmap to the live handoff. Use `STORY context` for one development story. It prints the backlog row with state and prerequisites, acceptance criteria, selected shared checks, decisions and a separate active milestone handoff. That handoff may concern another story. Follow the links for the design, source and related specs as needed.
+
+The last command shows how to request excerpts explicitly. `checks` includes **all** shared checks. Use individual IDs for a group overview or specific decisions.
 
 The coordinator records the phase, approved scope or pending decision, changed paths, last verified result and next step before a review pause. A fresh chat can resume from that handoff.
 
@@ -193,6 +196,8 @@ Start Codex, Google Antigravity or Pi at the repository root. See [AGENTS.md](AG
 ### Milestone maintenance
 
 Keep one plan per milestone under [docs/milestones](docs/milestones/). Include scope, backlog with stable story IDs and dependencies, observable acceptance checks, Done criteria, completion review, decision log, session log and handoff. Link earlier decisions by ID. Preserve deferred IDs and completed history.
+
+For `context`, give each shared check a stable ID on its own bullet, such as `- C01 Keep keyboard focus.` Within each story, start separate lines with `Decisions D117, D129.` and `Checks C01, C02.` Use `none.` for an empty list. List only applicable IDs in reading order. An optional line such as `References [Design](../design/README.md), [Source](../../src/Orchideskit/App.axaml.cs).` lists local files relative to the plan. The command checks that files exist and leaves their contents and anchors for the reader. Fix missing or ambiguous references before relying on the brief.
 
 At integration the coordinator updates story state, verified outcomes, decisions and the session log. Keep evidence under a separate heading with the story ID. Record spec names, observed Red and Green, exact final build, passed/failed/skipped counts, coverage when measured, native checks and outstanding gaps. Link to it once. Keep `## Handoff` last and reserve it for the next action, relevant IDs, approval state and blockers. Keep it independent of the number of completed stories.
 

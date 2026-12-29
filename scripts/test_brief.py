@@ -87,6 +87,71 @@ Old notes.
 Archived evidence.
 """
 
+FILTER_ROW = '| Browse | [M8.2-V03a Filter](#filter) | Backlog | M8.2-12, [M7-01](old.md#start) |'
+FILTER = """#### M8.2-V03a Filter
+
+Decisions D95, D33, D95. Keep the existing layout.
+Checks C03, C01, C03.
+References [Design](../design/README.md#filters), [Source](../../src/Filter.cs#L12-L18), [Spec](../../tests/FilterTests.cs).
+
+- [ ] One match."""
+FOCUS = '- C01 Keep keyboard focus.'
+RETRY = '- C03 Retry after a failed save.'
+LIVE_HANDOFF = """## Handoff
+
+**M8.2 scope approved · Planning only.** Next → review M8.2-12.
+Implementation requires separate spec approval."""
+CONTEXT_PLAN = f"""# Workspace
+
+## Backlog
+
+| Phase | Story | State | Needs |
+| --- | --- | --- | --- |
+{ROW}
+{FILTER_ROW}
+
+## Stories and acceptance checks
+
+Shared across views.
+
+{FOCUS}
+- C010 Check both themes.
+{RETRY}
+
+{STORY}
+
+Decisions D330.
+Checks none.
+
+{DETAIL}
+
+### M8.2-V03 Filter group
+
+{FILTER}
+
+## Decision log
+
+| ID | Applies to | Decision and reason |
+| --- | --- | --- |
+{DECISION}
+| D330 | M8.2-V03a | Old layout. |
+{LINKED}
+
+## Session log
+
+### M8.2-V03a review
+
+{FILTER_ROW}
+{FOCUS}
+{DECISION}
+
+{LIVE_HANDOFF}
+
+### M8.2-12 verification
+
+Archived evidence.
+"""
+
 
 class BriefTests(unittest.TestCase):
     def setUp(self):
@@ -170,3 +235,68 @@ class BriefTests(unittest.TestCase):
                 with self.subTest(key=key, block=block, replacement=replacement):
                     self.plan.write_text(PLAN.replace(block, replacement, 1), encoding='utf-8')
                     self.assert_error(key, key)
+
+    def write_context(self):
+        self.plan.write_text(CONTEXT_PLAN, encoding='utf-8')
+        for name in ('docs/design/README.md', 'src/Filter.cs', 'tests/FilterTests.cs'):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'\xffNot UTF-8. Only the link belongs in the brief.')
+
+    def test_context_prints_only_declared_checks_and_decisions_once_in_first_use_order(self):
+        self.write_context()
+        result = self.brief('M8.2-V03a', 'context', encoding='ascii')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = ['docs/milestones/current.md', FILTER_ROW, FILTER, RETRY + '\n' + FOCUS,
+                    LINKED, DETAIL, DECISION, LIVE_HANDOFF.replace('## Handoff', '## Active milestone handoff')]
+        self.assertEqual(result.stdout, '\n\n'.join(expected) + '\n')
+
+    def test_context_checks_none_keeps_the_story_decision_and_current_next_action(self):
+        self.write_context()
+        result = self.brief('M8.2-12', 'context')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(ROW, result.stdout)
+        self.assertIn(STORY, result.stdout)
+        self.assertIn('| D330 | M8.2-V03a | Old layout. |', result.stdout)
+        self.assertIn('Next → review M8.2-12.', result.stdout)
+        self.assertNotIn('- C0', result.stdout)
+        self.assertNotIn(DECISION, result.stdout)
+        self.assertNotIn(DETAIL, result.stdout)
+
+    def test_context_requires_complete_check_and_decision_declarations(self):
+        self.write_context()
+        for declaration, malformed in (('Checks C03, C01, C03.', 'Checks C03, broken.'),
+                                       ('Decisions D95, D33, D95.', 'Decisions D95, broken.')):
+            for replacement in ('', malformed):
+                with self.subTest(declaration=declaration, replacement=replacement):
+                    self.plan.write_text(CONTEXT_PLAN.replace(declaration, replacement), encoding='utf-8')
+                    self.assert_error(declaration.split()[0], 'M8.2-V03a', 'context')
+
+    def test_context_rejects_missing_or_ambiguous_live_targets_without_partial_output(self):
+        self.write_context()
+        for label, block in (('C01', FOCUS), ('D33', DECISION), ('D95', DETAIL),
+                             ('M8.2-V03a', FILTER_ROW), ('Handoff', LIVE_HANDOFF)):
+            for replacement in ('', block + '\n' + block):
+                with self.subTest(label=label, replacement=replacement):
+                    self.plan.write_text(CONTEXT_PLAN.replace(block, replacement, 1), encoding='utf-8')
+                    self.assert_error(label, 'M8.2-V03a', 'context')
+
+    def test_context_identifies_missing_reference_files_and_recovers_after_repair(self):
+        self.write_context()
+        for name in ('docs/design/README.md', 'src/Filter.cs', 'tests/FilterTests.cs'):
+            with self.subTest(name=name):
+                path = self.root / name
+                path.unlink()
+                try:
+                    self.assert_error(path.name, 'M8.2-V03a', 'context')
+                finally:
+                    path.touch()
+        result = self.brief('M8.2-V03a', 'context')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(FILTER, result.stdout)
+
+    def test_context_requires_exactly_one_story_before_it(self):
+        self.write_context()
+        for args in (('context',), ('D33', 'context'), ('M8.2-12', 'context', 'checks')):
+            with self.subTest(args=args):
+                self.assert_error('STORY context', *args)

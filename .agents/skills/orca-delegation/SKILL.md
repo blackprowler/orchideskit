@@ -50,7 +50,7 @@ Share the checkout for sequential Linux work, including pending edits. This Tier
 orca-ide orchestration worker-start --environment local --agent codex --worktree current \
   --model gpt-6.3-astra --effort high \
   --task-title "📋 Specs — $story" \
-  --spec "Name your terminal 📋 Specs — $story. Clean $revision. Run python3 scripts/brief.py for the handoff, then python3 scripts/brief.py $story checks. Read dependencies and decisions by ID. Return proposed cases without edits. On a passing baseline follow-up, write only specs and harness. Return test filters for Terra.
+  --spec "Name your terminal 📋 Specs — $story. Clean $revision. Run python3 scripts/brief.py $story context for the story and active handoff. Read dependencies by ID. Return proposed cases without edits. On a passing baseline follow-up, write only specs and harness. Return test filters for Terra.
 Placement: this machine (local), Linux spec work."
 ```
 

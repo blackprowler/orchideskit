@@ -149,14 +149,14 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 
 Keep the [original photo story](01-collection-management.md#m1-13-keep-bloom-photos) under its existing ID. The following checks apply to both entry points.
 
-- Use a [backup with photos](#backup-choices-and-safeguards) for photo recovery checks unless the check explicitly calls for a backup without photos.
-- Identify the orchid by ID. For an event photo, also identify the exact event on that orchid. Follow the [photo date rules](#photo-dates) and keep partial and unknown event dates intact ([M1 D23](01-collection-management.md#decision-log)).
-- In both albums, [select several files](#adding-photos) including an unreadable one. Identify the problem file. Cancel once, then continue with the valid files and verify each is saved once. With no valid files, keep the draft and collection unchanged.
-- Select the same original under a different name in the same album. Verify the warning, try skipping it and then allow a second copy. Different files sharing a name must not trigger the warning. Check that the other album and a same-name orchid are independent.
-- Leave one photo uncaptioned. Add, edit and clear a caption on another. Verify the change after reopening and check that other captions, dates, profile notes and event notes stay unchanged.
-- Keep keyboard and pointer access in both themes at [720×600 and 1280×800](../design/README.md#desktop-window-sizing), including larger text. Check focus and reading position on return.
-- On cancellation or failed save, leave the collection unchanged. Explain how to retry. If only the display refresh fails after a save, reload without adding a second copy ([M1.5 D40](01.5-desktop-experience.md#decision-log)).
-- In each album, try [Remove photo](#removing-a-photo). Cancel once, then confirm. Reopen and check the photo is gone from the album and diary, with no entry in Recently removed. Preserve other pictures, the source file on disk and any underlying event, even when removing its last picture.
+- C01 Use a [backup with photos](#backup-choices-and-safeguards) for photo recovery checks unless the check explicitly calls for a backup without photos.
+- C02 Identify the orchid by ID. For an event photo, also identify the exact event on that orchid. Follow the [photo date rules](#photo-dates) and keep partial and unknown event dates intact ([M1 D23](01-collection-management.md#decision-log)).
+- C03 In both albums, [select several files](#adding-photos) including an unreadable one. Identify the problem file. Cancel once, then continue with the valid files and verify each is saved once. With no valid files, keep the draft and collection unchanged.
+- C04 Select the same original under a different name in the same album. Verify the warning, try skipping it and then allow a second copy. Different files sharing a name must not trigger the warning. Check that the other album and a same-name orchid are independent.
+- C05 Leave one photo uncaptioned. Add, edit and clear a caption on another. Verify the change after reopening and check that other captions, dates, profile notes and event notes stay unchanged.
+- C06 Keep keyboard and pointer access in both themes at [720×600 and 1280×800](../design/README.md#desktop-window-sizing), including larger text. Check focus and reading position on return.
+- C07 On cancellation or failed save, leave the collection unchanged. Explain how to retry. If only the display refresh fails after a save, reload without adding a second copy ([M1.5 D40](01.5-desktop-experience.md#decision-log)).
+- C08 In each album, try [Remove photo](#removing-a-photo). Cancel once, then confirm. Reopen and check the photo is gone from the album and diary, with no entry in Recently removed. Preserve other pictures, the source file on disk and any underlying event, even when removing its last picture.
 
 ### M2-00 Keep and recover original photos
 
@@ -166,6 +166,10 @@ Start with one Tier 3 proposal for storage and recovery. Verify each story separ
 
 Decisions D113, D116, D117, D124, D127, D129, D130, D133. Begin with the [backup safeguards](#backup-choices-and-safeguards) and [storage layout](#originals-and-optimized-copies). Cover migration and rollback here. M2-00b through M2-00d exercise import, backup and recovery.
 
+Checks C02.
+
+References [Migrations](../../src/Orchideskit/OrchidStore.Migrations.cs), [Upgrade specs](../../tests/Orchideskit.Tests/Specs/Persistence/PestControlMigrationSpecs.cs).
+
 - [ ] Upgrade a collection without photos. Check active and archived orchids, History and Recently removed. Start with empty albums and keep older backup files unchanged.
 - [ ] In a fresh collection and an upgraded one, reopen prepared photo records for two same-name orchids and two same-date events. Verify each photo’s identity, album, orchid ID and applicable event ID. Check dates, captions, main picture and saved edits.
 - [ ] Interrupt the upgrade. Reopen the previous collection intact, then retry and verify the same records without duplicates.
@@ -173,6 +177,10 @@ Decisions D113, D116, D117, D124, D127, D129, D130, D133. Begin with the [backup
 #### M2-00b Import originals and rebuild previews
 
 Decisions D117, D130, D133. Use local files and prepared records. Check the [resize proposal](#originals-and-optimized-copies) on both platforms before choosing a preview size.
+
+Checks C02, C07.
+
+References [Data directory](../../src/Orchideskit/App.axaml.cs), [File boundary specs](../../tests/Orchideskit.Tests/Specs/Persistence/FilesystemAndPlacementBoundarySpecs.cs).
 
 - [ ] Import JPEG, PNG and WebP on Linux and Windows 11. Reopen offline and check each original, preview and caption. Repeat after recovery in M2-00d.
 - [ ] Import two different files with the same name. Remove the downloads and reopen offline. Each photo has its own unchanged original and a separate optimized copy.
@@ -183,6 +191,10 @@ Decisions D117, D130, D133. Use local files and prepared records. Check the [res
 
 Decisions D117, D124, D127, D129. Use [More → Back up](#backup-choices-and-safeguards) with prepared records for both albums, an archived plant and a removed event.
 
+Checks C01, C02, C06, C07.
+
+References [Backup store](../../src/Orchideskit/OrchidStore.Backup.cs), [Backup specs](../../tests/Orchideskit.Tests/Specs/Persistence/BackupRecoveryEdgeCaseSpecs.cs).
+
 - [ ] Include photos by default. Verify the backup contains all required originals byte for byte, including those for the archived plant and removed event. Check the completion message and unchanged live diary.
 - [ ] Make a backup without photos. Check the warning, completion message and unchanged live diary. Start another backup and check that **Include photos** is selected again.
 - [ ] Distinguish a deliberate omission from damage. A missing required original must never produce a successful full backup. Report the failure and offer a retry.
@@ -191,6 +203,10 @@ Decisions D117, D124, D127, D129. Use [More → Back up](#backup-choices-and-saf
 #### M2-00d Recover records and photos together
 
 Decisions D117, D127, D129, D130, D133. Use [More → Recover](#backup-choices-and-safeguards) on prepared collections with both albums, main choices, edits and matching IDs. Verify stored state and files here. M1-13 repeats the checks on screen, including sprouts and stale thumbnails.
+
+Checks C01, C02, C06, C07.
+
+References [Recovery UI](../../src/Orchideskit/MainWindow.BackupRecovery.cs), [Backup store](../../src/Orchideskit/OrchidStore.Backup.cs), [Recovery specs](../../tests/Orchideskit.Tests/Specs/Workflows/BackupAndRecoveryWorkflowSpecs.cs).
 
 - [ ] Recover JPEG, PNG and WebP on a second computer without downloads or previews. Verify each original byte for byte, rebuild previews and check associations, edits and captions offline.
 - [ ] Open the intentional photo-free backup over a collection with photos. Check the warning and cancel once. Confirm on retry. Verify plants and history, empty albums and no main picture. Recover the automatic safety copy and verify both albums, edits and main pictures return.
@@ -207,6 +223,10 @@ Start on the profile. Check the main picture there before exercising the same ch
 
 Decisions D111, D112, D113, D116, D117, D131, D132, D133. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
 
+Checks C02, C03, C04, C05, C06, C07.
+
+References [Diary design](../design/README.md#m2-photo-diary), [Profile](../../src/Orchideskit/MainWindow.Profile.cs), [Profile specs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileEditWorkflowSpecs.cs).
+
 - [ ] Start with two same-name orchids and no events. Choose a file from disk on one profile. Reopen offline without the source file. Only that orchid shows the photo and both histories remain empty.
 - [ ] Accept an EXIF capture date, override another and manually date a picture with no usable EXIF. Leave a fourth undated. After reopening, each photo shows the chosen date or **Date unknown**.
 - [ ] Add a second photo after recording a Bloom. The first photo remains available and neither profile photo is automatically attached to the Bloom.
@@ -215,6 +235,10 @@ Decisions D111, D112, D113, D116, D117, D131, D132, D133. Apply the shared check
 #### M2-01b Choose and remove the main photo
 
 Decisions D113, D119, D121, D124, D125, D128, D136. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
+
+Checks C01, C02, C06, C07, C08.
+
+References [Diary design](../design/README.md#m2-photo-diary), [Profile heading](../../src/Orchideskit/ProfileTitle.axaml), [Layout specs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileWidthSpecs.cs).
 
 - [ ] The first profile photo becomes the main photo automatically. Adding more pictures leaves the current choice in place.
 - [ ] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
@@ -225,6 +249,10 @@ Decisions D113, D119, D121, D124, D125, D128, D136. Check [removal](#removing-a-
 #### M2-01c Show sidebar thumbnails
 
 Decisions D118, D119, D125, D128, D136. Use a prepared event photo until M2-02a supports attachments. Check the [sidebar design](#sidebar-thumbnails) as previews load.
+
+Checks C02, C06.
+
+References [Row design](../design/README.md#m2-sidebar-thumbnails), [Rows](../../src/Orchideskit/OrchidResults.axaml), [Selection specs](../../tests/Orchideskit.Tests/Specs/Workflows/OrchidSelectionWorkflowSpecs.cs).
 
 - [ ] Add an event photo first. The sidebar still shows the sprout. Add the first profile photo and verify it becomes the main photo automatically. Adding more pictures leaves the current choice in place.
 - [ ] Give two same-name orchids different main photos. Change one and verify that only its profile and sidebar thumbnail update, including after restart. An orchid without a main photo shows the sprout even if it has event photos.
@@ -240,6 +268,10 @@ Attach photos to individual events before testing corrections, sessions and fami
 
 Decisions D112, D113, D114, D116, D126, D131, D132, D133, D135, D136. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Event photos. Show the selected pictures in the draft and follow the [History layout](#history-and-diary-entries).
 
+Checks C02, C03, C04, C05, C06, C07.
+
+References [Diary design](../design/README.md#m2-photo-diary), [Editor](../../src/Orchideskit/EventWindow.axaml), [History row](../../src/Orchideskit/TimelineRow.axaml), [History specs](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs).
+
 - [ ] Attach photos to Bloom, Repotting, Division, General note, Fertilizing and Pest control. Verify each set under its event in Event photos and from the corresponding History row. Leave automatic archive and restoration entries read-only.
 - [ ] Give two Blooms the same date and distinct notes. Add six pictures to the first. Verify that every preview wraps below its own note at narrow width, then widen again. Also check a photo on an event with no note.
 - [ ] Save a new event with a photo. Add a second photo later from History. Reopen and verify both pictures belong to the same single event. Recording without photos still works.
@@ -249,6 +281,10 @@ Decisions D112, D113, D114, D116, D126, D131, D132, D133, D135, D136. Apply the 
 
 Decisions D115, D116, D121, D124. Check [permanent photo removal](#removing-a-photo) separately from reversible event removal.
 
+Checks C01, C02, C06, C07, C08.
+
+References [History](../../src/Orchideskit/MainWindow.Timeline.cs), [Removal specs](../../tests/Orchideskit.Tests/Specs/Workflows/EventRemovalWorkflowSpecs.cs).
+
 - [ ] Move a photo to the correct event on that plant. Verify only that photo moves and takes the destination date. Try a conflicting EXIF date, partial event date and unknown event date. Neither event changes date.
 - [ ] Replace one photo and remove another. Cancel first, then save. Unrelated pictures and original files stay untouched. A failed replacement leaves the old picture available.
 - [ ] Correct the date or event type. Photos follow the event. Permanently remove one photo, then remove and restore the event through [Activity](../design/README.md#activity-and-corrections). Only the remaining pictures return, including after backup and recovery.
@@ -256,6 +292,10 @@ Decisions D115, D116, D121, D124. Check [permanent photo removal](#removing-a-ph
 #### M2-02c Keep photos separate across sessions and divisions
 
 Decisions D113, D122, D126. Show each recipient’s name and ID beside its own selection in the [event editor](#history-and-diary-entries).
+
+Checks C01, C02, C06, C07.
+
+References [Event sessions](../../src/Orchideskit/OrchidStore.cs), [Session specs](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionWorkflowSpecs.cs).
 
 - [ ] During a shared session, assign different pictures to two same-name orchids and leave a third without photos. After reopening, verify each event has exactly the pictures chosen for its orchid ID.
 - [ ] Record one event for two same-name plants. Add a photo to just one entry. Only the intended event and orchid show it. Both profile albums and main photos remain unchanged.
@@ -269,6 +309,10 @@ As a collector, I want to find an older picture and inspect the details I rememb
 
 Decisions D116, D120, D122, D123, D135. Follow the [diary layout](#diary-layout) and [History text styles](#history-and-diary-entries).
 
+Checks C02, C06.
+
+References [Diary design](../design/README.md#m2-photo-diary), [History](../../src/Orchideskit/MainWindow.Timeline.cs), [History specs](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs).
+
 - [ ] With no Blooms recorded, open the selected plant’s photos. Find an older whole-plant view in Profile photos and a picture of the roots in Event photos. Keep the plant’s name and ID visible.
 - [ ] Add photos out of order. Browse each album by its [photo dates](#photo-dates), newest first, with undated entries last. Keep partial dates as entered. Identify each event by its type, date and available note. Two events on the same day remain separate.
 - [ ] Correct a date and find the same photo at its new position. Verify a same-name plant, mother or child never contributes pictures to this diary.
@@ -279,6 +323,10 @@ Decisions D116, D120, D122, D123, D135. Follow the [diary layout](#diary-layout)
 
 Decisions D117, D123, D133, D134, D136, D137. Use a photo with prepared edits to check [viewer controls](#diary-layout). M2-03 repeats the check with edits saved in the app.
 
+Checks C02, C06.
+
+References [Diary design](../design/README.md#m2-photo-diary), [Viewer sketch](../design/sketches/m2-photo-diary.html).
+
 - [ ] Browse optimized copies. Choose **Open original** on the main photo, then return to the same album selection.
 - [ ] Resize the workspace with a landscape photo, then a portrait. Keep the main picture and sidebar thumbnail square. Open the diary and verify the saved framing is unchanged.
 - [ ] Try the [diary layout](#diary-layout) wide, narrow and wide again with the second picture selected. Open a detail at full resolution, then return to the same album, picture and reading position. Enter from History and return to the same event. Keep the search and selected orchid intact.
@@ -288,6 +336,10 @@ Decisions D117, D123, D133, D134, D136, D137. Use a photo with prepared edits to
 
 Decisions D134, D135, D137. Check [full-screen navigation](#diary-layout) on both platforms.
 
+Checks C02, C06.
+
+References [Diary design](../design/README.md#m2-photo-diary), [Focus restoration](../../src/Orchideskit/MainWindow.Navigation.cs), [Focus specs](../../tests/Orchideskit.Tests/Specs/AccessibilityAndLayout/EventSessionFocusSpecs.cs).
+
 - [ ] Open the sixth History preview on the first of two same-date Blooms. Check the date, note and photo position. Enter full screen, step back and forward, and stay within that Bloom. Exit to the same picture, then close the diary and check focus on the sixth preview.
 - [ ] Repeat by keyboard and pointer. Verify the caption and position follow the selected photo. Exit full screen and check focus on the full-screen control before closing the diary.
 - [ ] Return to the same History position, search and selected orchid after closing the diary.
@@ -295,6 +347,10 @@ Decisions D134, D135, D137. Check [full-screen navigation](#diary-layout) on bot
 ### M2-03 Crop and rotate photos
 
 Decisions D115, D117, D136. Check the saved result in the [viewer](#m2-04b-inspect-previews-and-originals) and in both albums.
+
+Checks C01, C02, C06, C07.
+
+References [Diary design](../design/README.md#m2-photo-diary), [Preview storage](#originals-and-optimized-copies), [Viewer sketch](../design/sketches/m2-photo-diary.html).
 
 - [ ] Open a phone photo with orientation metadata. Rotate and crop it. Cancel to see the previous framing. Save and reopen to verify the chosen orientation and crop in the album and viewer.
 - [ ] Edit the main photo and check the profile and sidebar together. Edit a Bloom photo and check the event. In each case only the chosen picture changes. The date, main photo choice, event and original file remain intact.
@@ -304,6 +360,10 @@ Decisions D115, D117, D136. Check the saved result in the [viewer](#m2-04b-inspe
 ### M1-13 Keep bloom photos
 
 Decisions D111, D112, D114, D116, D117, D120, D123, D126. Exercise the [collector walkthrough](#collector-walkthrough) with both albums. Repeat [M2-00d](#m2-00d-recover-records-and-photos-together) with the finished screens, including the archived plant and restored event.
+
+Checks C01, C02, C06, C07.
+
+References [History](../../src/Orchideskit/MainWindow.Timeline.cs), [History specs](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs), [Recovery specs](../../tests/Orchideskit.Tests/Specs/Workflows/BackupAndRecoveryWorkflowSpecs.cs).
 
 - [ ] Save a Bloom with no photo. Add a photo later, then move or delete the downloaded file. Reopen offline and verify the photo belongs to that bloom and orchid, even with two same-name plants and two same-date blooms.
 - [ ] Change the photos on a saved Bloom. Cancel once and verify the previous set. Save and reopen to verify the change. General profile photos and other events keep their photos.
@@ -375,7 +435,16 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 - 2026-12-29 · The collector confirmed that JPEG, PNG and WebP cover current needs. Left HEIC out of M2 (D130).
 - 2026-12-29 · Approved the [scope](#scope) and [collector walkthrough](#collector-walkthrough). Recorded the square photo design and full-screen controls (D136–D137). Preserved the [reviewed sketch](../design/sketches/m2-photo-diary.html) and [browser checks](../design/README.md#m2-photo-diary). Native verification remains due during delivery.
 - 2026-12-29 · Split the [backlog](#backlog) into 15 stories under the approved scope. Preserved the original IDs and decisions. M2-04b supplies the viewer for M2-03. M1-13 repeats recovery with the finished albums.
+- 2026-12-29 · Approved and delivered [selective story briefs](#story-context-retrieval-review) for all 15 stories. The shared checks retain their wording and now have stable IDs.
+
+### Story context retrieval review
+
+Tooling only · `19f8c2b`. The Linux baseline passed 826 .NET and 33 Python tests. The [six approved CLI specs](../../scripts/test_brief.py#L246-L302) cover `brief.py STORY context`, selective checks and decisions, direct file links, a separate active handoff and recovery from broken references. Focused Red (`scripts.test_brief -k test_context`) affected all six methods, with 21 failures including subtests. The old CLI rejected `context`.
+
+Green · All six new cases and all 15 [brief tests](../../scripts/test_brief.py) passed. Every live story returned a shorter brief. Mean length fell from 651 to 508 words compared with the earlier story, full checks and decision excerpts. M2-00a fell from 688 to 466 words. Linked file contents and historical evidence stay outside the brief.
+
+Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings treated as errors, 39 Python tests and 826 .NET tests with 0 failed and 0 skipped. Line coverage was 94.7% overall, 100% for Orchid and 98.7% for OrchidStore. Formatting, health and security checks passed. The change touches developer tooling and documentation only.
 
 ## Handoff
 
-**M2 scope approved · Planning only.** [M2-00a](#m2-00a-store-photo-identities-and-upgrade-collections) is ready. Await authorization for the Tier 3 storage and recovery proposal and M2-00a failing specs. Start with [backup safeguards](#backup-choices-and-safeguards) and [photo storage](#originals-and-optimized-copies) (D113, D116, D117, D124, D127, D129, D130, D133). Implementation requires separate human spec approval.
+**M2 scope approved.** [M2-00a](#m2-00a-store-photo-identities-and-upgrade-collections) is ready. Await authorization for its Tier 3 [storage and recovery proposal](#backup-choices-and-safeguards) and failing specs. Implementation requires separate human spec approval.

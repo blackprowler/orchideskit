@@ -18,7 +18,7 @@ Start with the assigned scope. Search for paths, IDs and symbols, then read the 
 
 On starting or resuming milestone work, including “continue”, automatically run `python3 scripts/brief.py` (`python` on Windows) for the [active milestone](docs/milestones/README.md#active-milestone) and handoff. Ask if missing or ambiguous. Without an ID resume In progress, then first Ready, otherwise plan only. Planning and plan approval never authorize implementation. “Continue” stays within the authorized phase and never substitutes for spec approval.
 
-Derive IDs from the plan and run `python3 scripts/brief.py <story> checks <decisions…>` yourself. Read [dependencies](README.md#start-a-story) before coding. Resolve open product choices with the user. Consult history only for specific gaps. At [integration](README.md#milestone-maintenance) or a review pause, leave a short handoff with the next action, approval state and evidence links. At story boundaries suggest a fresh session. Never require the user to switch chats, run commands or supply a recap.
+Derive the story ID from the plan and run `python3 scripts/brief.py <story> context` yourself. For older plans without check IDs use `python3 scripts/brief.py <story> checks <decisions…>`. Read [dependencies](README.md#start-a-story) before coding. Resolve open product choices with the user. Consult history only for specific gaps. At [integration](README.md#milestone-maintenance) or a review pause, leave a short handoff with the next action, approval state and evidence links. At story boundaries suggest a fresh session. Never require the user to switch chats, run commands or supply a recap.
 
 ## Simple Made Easy
 
