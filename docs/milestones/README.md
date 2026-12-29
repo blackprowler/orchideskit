@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Scope approved. [M2-00a](02-bloom-photos.md#m2-00a-store-photo-identities-and-upgrade-collections) is ready for specification planning.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Scope refinements, [D145, the M2-00a specs and version updates](02-bloom-photos.md#m2-00a-spec-review) approved. Implementation is paused at the collector’s request.
 
 ## M1 — A usable orchid collection · Done
 
@@ -91,5 +91,7 @@ The collector can find a physical plant and see which orchids share a spot, such
 - **Builds on:** M1 profiles and search. The deferred stories retain their IDs: [M1-05 Record location](01-collection-management.md#m1-05-record-location) and [M1-08 Filter by location](01-collection-management.md#m1-08-filter-by-location).
 
 ## Later ideas
+
+**Correcting the wrong orchid · Unscheduled.** Consider moving a photo to another plant or saving the original to disk when the download is gone. M2 allows moves between events on the same orchid.
 
 **Plant passport · Unscheduled.** Consider including selected [profile photos](02-bloom-photos.md#m2-01-add-photos-to-an-orchid-profile) of the individual orchid in a PDF passport. Decide the contents and export workflow when planning that feature.
