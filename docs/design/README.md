@@ -14,7 +14,7 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 | --- | --- | --- |
 | [B — Workspace](sketches/b-workspace.webp) | Everyday browsing, editing and history for one plant | M1.5, default |
 | [A — Table](sketches/a-native.webp) | Optional view for comparing details across plants | After M1.5, not yet scheduled |
-| [C — Gallery](sketches/c-gallery.webp) | Browse one orchid’s dated photos one at a time | [M2 photo diary](../milestones/02-bloom-photos.md#m2-04-browse-an-orchids-photo-diary), alongside the workspace. Omit the sketch’s **Compare blooms** action (D123). |
+| [C — Gallery](sketches/c-gallery.webp) | Early study of dated photos | Follow the [M2 photo diary](#m2-photo-diary) for the current design. Side-by-side comparison is deferred (D123). |
 
 [Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
 
@@ -134,6 +134,28 @@ The collector chose **B** in the [sidebar study](sketches/m2-sidebar.html) ([sti
 Keep the row a single selection target. Clicking the picture selects the orchid. Arrows move through the list. Enter or double-click still focuses the profile heading. Announce the name and ID once, with no extra Tab stop for the image. Keep keyboard focus distinct from selection.
 
 Show the same saved photo and edits as the profile. A square thumbnail must leave the saved crop untouched. Reserve its space while the preview loads. Filtering, scrolling or switching plants must never show a previous row’s picture. Event photos never fill this space. Follow the [main photo removal rule](../milestones/02-bloom-photos.md#removing-a-photo) in both places.
+
+### M2 photo diary
+
+[Open the offline sketch](sketches/m2-photo-diary.html) in a browser. Use the numbered scenes and switch between **1280 × 800** and **720 × 600**. The [approved walkthrough](../milestones/02-bloom-photos.md#collector-walkthrough) covers the whole task, including recovery.
+
+- **Profile.** Give the main photo a large square beside the name and ID. The sketch uses 384 × 384 at regular width and 228 × 228 at narrow width. These are reference sizes. Keep the [sidebar square](#m2-sidebar-thumbnails) at 32 DIPs. Try **Start without photo** to see the compact sprout.
+- **History.** Show all previews below the note, each in a 64 × 64 DIP square. Wrap the pictures as the pane narrows. Selecting a picture opens it directly. The photo count opens that event. A square display frame leaves the saved crop and original untouched.
+- **Event identity.** In History, the diary list and the photo heading, place a smaller, muted date beside the event type and the note on its own line in regular body text. Match the event list’s type labels to the sidebar names. Try the two Blooms dated 12 May 2026 on Vanda Blue #124.
+- **Adding photos.** Review readable files, duplicates and failures before saving. Keep each shared event recipient’s pictures beside that orchid’s name and ID, separate from the shared event fields.
+- **Viewer.** Keep one picture in focus with its caption and position. Move the dated list below the viewer when space runs out. Keep the picture selected across resizes and full-screen transitions. Restore focus and reading position on return.
+
+| Viewer action | Pointer | Keyboard in the sketch |
+| --- | --- | --- |
+| Browse the current event | Left and right arrows on the image | Left and Right |
+| Zoom and pan | **−** or **+**, then drag | **−** or **+**, then Shift with the arrow keys |
+| Recenter the whole photo | **Fit to window** beside the read-only zoom indicator | **0** |
+| Enter or leave full screen | Expand or restore icon | **F** to toggle, Escape to leave |
+| Inspect the unedited copy | **Open original**, then **Back to preview** | Tab to the action and activate it |
+
+The six-picture gallery grid is an optional idea in the sketch. The [approved viewer](../milestones/02-bloom-photos.md#diary-layout) shows one photo at a time. The sketch uses fictional records and sample crops. File selection, saves and opening the original are simulated. The native viewer must load the stored full-resolution original.
+
+**Sketch checks.** Linux Chromium at both sizes covered the six previews, same-date events, navigation, zoom, fit and focus when leaving full screen and returning to History. The sketch provides design evidence only. Native Windows 11 and Linux checks remain part of the [milestone plan](../milestones/02-bloom-photos.md#done-criteria).
 
 ## Color by role
 

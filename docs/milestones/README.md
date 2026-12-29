@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Planning.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Scope approved. [M2-00](02-bloom-photos.md#m2-00-keep-and-recover-original-photos) is ready for specification planning.
 
 ## M1 — A usable orchid collection · Done
 
@@ -56,7 +56,7 @@ The [stacked profile](01.5-desktop-experience.md#m15-v06-verification) now fills
 
 **Deferred Linux accessibility checks.** [Verify spoken feedback with a listener (D110)](01.5-desktop-experience.md#deferred-linux-spoken-feedback), including [the collapsed Event type list (D108)](01.5-desktop-experience.md#deferred-linux-event-type-selection). The saved selection was correct. Both listening checks remain open beyond M1.5 and do not block M2.
 
-## M2 — Orchid photo diary · Planning
+## M2 — Orchid photo diary · Scope approved
 
 The collector can browse one orchid’s [photo diary](02-bloom-photos.md#m2-04-browse-an-orchids-photo-diary) by date, one photo at a time, to inspect its roots at repotting or revisit a flowering. Each child from a division starts with its own empty albums.
 
@@ -64,7 +64,7 @@ The collector can browse one orchid’s [photo diary](02-bloom-photos.md#m2-04-b
 - **Why next:** A picture of the whole plant can help identify it. Dated photos let the collector look back at details she may have missed in her notes.
 - **Builds on:** The M1.5 workspace, M1’s [dated history](01-collection-management.md#m1-12-record-plant-history) and [backup and recovery](01-collection-management.md#m1-09-back-up-the-collection). Correcting a bloom’s date should not detach its photos.
 
-The [M2 backlog](02-bloom-photos.md#backlog) retains the original bloom story (M1-13). The collector can select files downloaded from Google Photos. No account connection is needed ([M2 decisions](02-bloom-photos.md#decision-log)).
+The collector can select JPEG, PNG and WebP files from disk, including downloads from Google Photos. No account connection is needed. See the [approved walkthrough](02-bloom-photos.md#collector-walkthrough), [offline design sketch](../design/sketches/m2-photo-diary.html) and [M2 decisions](02-bloom-photos.md#decision-log). The [backlog](02-bloom-photos.md#backlog) retains the original bloom story (M1-13).
 
 ## M3 — Care management · Planned
 
