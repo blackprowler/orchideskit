@@ -117,20 +117,33 @@ Keep the two versions in separate folders (D117). The proposed layout below uses
 
 Keep the existing [recovery routes](../../README.md#back-up-and-recover) for older photo-free `.db` backups and damaged collections. Keep automatic safety copies independent of the manual choice. Before replacing a working collection, verify that its safety copy can restore the previous records **and** photos. Stop if that fails. At damaged startup, preserve the damaged database and associated files together for possible repair. Only a verified safety copy offers undo.
 
-**For the M2-00 Tier 3 proposal**, address how to distinguish an intentional omission from a damaged backup, validate originals, upgrade existing collections and complete or roll back an interrupted replacement of both records and files.
+**In the Tier 3 proposal that opens [M2-00a](#m2-00a-store-photo-identities-and-upgrade-collections)**, address how to distinguish an intentional omission from a damaged backup, validate originals, upgrade existing collections and complete or roll back an interrupted replacement of both records and files.
 
 ## Backlog
 
-M2-00 is ready for a Tier 3 proposal once specification work is authorized. Start with offline storage and recovery. Use the same-name plants to check the profile and sidebar (M2-01), then attach pictures to individual events (M2-02). Once both albums work, exercise editing (M2-03) and dated browsing (M2-04) together in the original Bloom story (M1-13).
+**15 stories.** The four group rows preserve the original IDs and links. Work through the individual stories in dependency order. Use the viewer in M2-04b to check crops in M2-03. Finish with M1-13 across both albums.
 
 | Story | State | Needs |
 | --- | --- | --- |
-| [M2-00 Keep and recover original photos](#m2-00-keep-and-recover-original-photos) | Ready | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
-| [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Backlog | M2-00, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
-| [M2-02 Manage event photos](#m2-02-manage-event-photos) | Backlog | [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event), [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), M2-01 |
-| [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-01, M2-02 |
-| [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Backlog | M2-01, M2-02 |
-| [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | [M1-12](01-collection-management.md#m1-12-record-plant-history), M2-03, M2-04 |
+| [M2-00 Keep and recover original photos](#m2-00-keep-and-recover-original-photos) | Group | M2-00a–M2-00d |
+| [M2-00a Store photo identities and upgrade collections](#m2-00a-store-photo-identities-and-upgrade-collections) | Ready | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
+| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | Backlog | M2-00a |
+| [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Backlog | M2-00b |
+| [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Backlog | M2-00c |
+| [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
+| [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Backlog | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
+| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Backlog | M2-01a |
+| [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Backlog | M2-01b |
+| [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
+| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Backlog | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
+| [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Backlog | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
+| [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Backlog | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
+| [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
+| [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Backlog | M2-02b, M2-02c |
+| [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Backlog | M2-04a |
+| [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Backlog | M2-04b |
+| [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
+| [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
 ## Stories and acceptance checks
 
@@ -147,73 +160,157 @@ Keep the [original photo story](01-collection-management.md#m1-13-keep-bloom-pho
 
 ### M2-00 Keep and recover original photos
 
-- [ ] Import JPEG, PNG and WebP on Linux and Windows 11. Verify each preview and original offline after recovery, including any saved caption.
+Start with one Tier 3 proposal for storage and recovery. Verify each story separately, using prepared collections for features whose screens come later. Repeat the visible recovery checks with the finished albums in [M1-13](#m1-13-keep-bloom-photos).
+
+#### M2-00a Store photo identities and upgrade collections
+
+Decisions D113, D116, D117, D124, D127, D129, D130, D133. Begin with the [backup safeguards](#backup-choices-and-safeguards) and [storage layout](#originals-and-optimized-copies). Cover migration and rollback here. M2-00b through M2-00d exercise import, backup and recovery.
+
+- [ ] Upgrade a collection without photos. Check active and archived orchids, History and Recently removed. Start with empty albums and keep older backup files unchanged.
+- [ ] In a fresh collection and an upgraded one, reopen prepared photo records for two same-name orchids and two same-date events. Verify each photo’s identity, album, orchid ID and applicable event ID. Check dates, captions, main picture and saved edits.
+- [ ] Interrupt the upgrade. Reopen the previous collection intact, then retry and verify the same records without duplicates.
+
+#### M2-00b Import originals and rebuild previews
+
+Decisions D117, D130, D133. Use local files and prepared records. Check the [resize proposal](#originals-and-optimized-copies) on both platforms before choosing a preview size.
+
+- [ ] Import JPEG, PNG and WebP on Linux and Windows 11. Reopen offline and check each original, preview and caption. Repeat after recovery in M2-00d.
 - [ ] Import two different files with the same name. Remove the downloads and reopen offline. Each photo has its own unchanged original and a separate optimized copy.
 - [ ] Reuse an existing preview. Lose a preview and rebuild it without reimporting. If resizing fails, keep the original available and offer a retry. If the original is missing, report that clearly and never present the preview as the original.
-- [ ] Recover on a second computer without the downloads or previews. Verify each original byte for byte, regenerate previews and check the photo associations and edits. A missing required original must never produce a successful full backup.
+- [ ] Interrupt import, including a full disk. Reopen with a consistent collection and a usable previous backup. Retry without duplicates.
+
+#### M2-00c Create and validate backups
+
+Decisions D117, D124, D127, D129. Use [More → Back up](#backup-choices-and-safeguards) with prepared records for both albums, an archived plant and a removed event.
+
+- [ ] Include photos by default. Verify the backup contains all required originals byte for byte, including those for the archived plant and removed event. Check the completion message and unchanged live diary.
 - [ ] Make a backup without photos. Check the warning, completion message and unchanged live diary. Start another backup and check that **Include photos** is selected again.
-- [ ] Open the intentional photo-free backup over a collection with photos. Check the warning and cancel once. Confirm on retry. Verify plants and history, empty albums and sprouts. Recover the automatic safety copy and verify both albums, edits and main pictures return.
-- [ ] After confirmed photo removal, verify the stored original, preview and edits are gone. Recover a new backup and verify they stay gone. Earlier backups remain unchanged.
-- [ ] Upgrade a collection without photos. Check active and archived orchids, History and Recently removed. Start with empty albums and keep older backup files unchanged.
+- [ ] Distinguish a deliberate omission from damage. A missing required original must never produce a successful full backup. Report the failure and offer a retry.
+- [ ] Interrupt backup, including a full disk. Reopen with a consistent collection and a usable previous backup. Retry without duplicates.
+
+#### M2-00d Recover records and photos together
+
+Decisions D117, D127, D129, D130, D133. Use [More → Recover](#backup-choices-and-safeguards) on prepared collections with both albums, main choices, edits and matching IDs. Verify stored state and files here. M1-13 repeats the checks on screen, including sprouts and stale thumbnails.
+
+- [ ] Recover JPEG, PNG and WebP on a second computer without downloads or previews. Verify each original byte for byte, rebuild previews and check associations, edits and captions offline.
+- [ ] Open the intentional photo-free backup over a collection with photos. Check the warning and cancel once. Confirm on retry. Verify plants and history, empty albums and no main picture. Recover the automatic safety copy and verify both albums, edits and main pictures return.
 - [ ] Back up from **More** with an archived orchid and a removed event. Recover offline, restore the event and verify its original pictures. Check the archived orchid’s main photo.
-- [ ] Recover an older photo-free backup over a collection with matching IDs. Verify empty albums and no stale thumbnails. Use **More → Recover** on the displayed safety copy to bring the previous records, originals, edits and main photos back together.
-- [ ] Cancel replacement, then try an incomplete backup and a failed safety copy. Keep the current collection intact. Interrupt import, backup and replacement, including a full disk. Reopen and verify a consistent collection and a usable previous backup. Retry without duplicates.
+- [ ] Recover an older photo-free backup over a collection with matching IDs. Verify empty albums and no references to previous pictures. Use **More → Recover** on the displayed safety copy to bring the previous records, originals, edits and main photos back together.
+- [ ] Cancel replacement, then try an incomplete backup and a failed safety copy. Keep the current collection intact. Interrupt replacement, including a full disk. Reopen and verify a consistent collection and a usable previous backup. Retry without duplicates.
 - [ ] Exercise [damaged startup recovery](../../README.md#back-up-and-recover). Reject an invalid backup before replacing anything. Recover a valid one and verify that the damaged database and its photos remain available separately for repair.
 
 ### M2-01 Add photos to an orchid profile
 
+Start on the profile. Check the main picture there before exercising the same choice in the sidebar.
+
+#### M2-01a Add and date profile photos
+
+Decisions D111, D112, D113, D116, D117, D131, D132, D133. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
+
 - [ ] Start with two same-name orchids and no events. Choose a file from disk on one profile. Reopen offline without the source file. Only that orchid shows the photo and both histories remain empty.
-- [ ] Add an event photo first. The sidebar still shows the sprout. Add the first profile photo and verify it becomes the main photo automatically. Adding more pictures leaves the current choice in place.
 - [ ] Accept an EXIF capture date, override another and manually date a picture with no usable EXIF. Leave a fourth undated. After reopening, each photo shows the chosen date or **Date unknown**.
 - [ ] Add a second photo after recording a Bloom. The first photo remains available and neither profile photo is automatically attached to the Bloom.
-- [ ] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
-- [ ] Give two same-name orchids different main photos. Change one and verify that only its profile and sidebar thumbnail update, including after restart. An orchid without a main photo shows the sprout even if it has event photos.
-- [ ] Add profile photos out of date order. With May, April and March displayed and April set as main, cancel removal and keep April. Confirm removal and verify March on the profile and sidebar after restart. Remove March to wrap to May, then May to see both sprouts. Removing a different picture never changes the main photo.
-- [ ] Resize the workspace with a landscape photo, then a portrait. Keep the main picture and sidebar thumbnail square. Open the diary and verify the saved framing is unchanged.
-- [ ] Check [option B](#sidebar-thumbnails) at regular width, at the 240 DIP minimum and back. Keep the 40 DIP minimum row height, wrap long names and keep IDs aligned. Verify a single accessible name with plant name and ID, visible selection and distinct keyboard focus. Clicking the image selects the row.
-- [ ] Filter, scroll and switch #124 → #123 → #124 while previews load. Verify each photo stays with its own ID, the list keeps its position and Enter still focuses the profile heading.
-- [ ] Browse optimized copies. Choose **Open original** on the main photo, then return to the same album selection.
 - [ ] Cancel the picker and try an unreadable file. Neither attempt changes the collection or the source files. Retry with a valid file.
+
+#### M2-01b Choose and remove the main photo
+
+Decisions D113, D119, D121, D124, D125, D128, D136. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
+
+- [ ] The first profile photo becomes the main photo automatically. Adding more pictures leaves the current choice in place.
+- [ ] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
+- [ ] With May, April and March in diary order, cancel removal of the main photo in April. Confirm on retry. Verify March after restart, then May when March is removed, then the sprout when the album is empty.
+- [ ] After confirmed photo removal, verify the stored original, preview and edits are gone. Recover a new backup and verify they stay gone. Earlier backups remain unchanged.
 - [ ] Archive the orchid, back up and recover without the original files. The archived profile retains its photos and main photo choice. Restoring the orchid preserves both.
 
+#### M2-01c Show sidebar thumbnails
+
+Decisions D118, D119, D125, D128, D136. Use a prepared event photo until M2-02a supports attachments. Check the [sidebar design](#sidebar-thumbnails) as previews load.
+
+- [ ] Add an event photo first. The sidebar still shows the sprout. Add the first profile photo and verify it becomes the main photo automatically. Adding more pictures leaves the current choice in place.
+- [ ] Give two same-name orchids different main photos. Change one and verify that only its profile and sidebar thumbnail update, including after restart. An orchid without a main photo shows the sprout even if it has event photos.
+- [ ] Add profile photos out of date order. With May, April and March displayed and April set as main, cancel removal and keep April. Confirm removal and verify March on the profile and sidebar after restart. Remove March to wrap to May, then May to see both sprouts. Removing a different picture never changes the main photo.
+- [ ] Check [option B](#sidebar-thumbnails) at regular width, at the 240 DIP minimum and back. Keep the 40 DIP minimum row height, wrap long names and keep IDs aligned. Verify a single accessible name with plant name and ID, visible selection and distinct keyboard focus. Clicking the image selects the row.
+- [ ] Filter, scroll and switch #124 → #123 → #124 while previews load. Verify each photo stays with its own ID, the list keeps its position and Enter still focuses the profile heading.
+
 ### M2-02 Manage event photos
+
+Attach photos to individual events before testing corrections, sessions and family links.
+
+#### M2-02a Attach photos in the editor and History
+
+Decisions D112, D113, D114, D116, D126, D131, D132, D133, D135, D136. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Event photos. Show the selected pictures in the draft and follow the [History layout](#history-and-diary-entries).
 
 - [ ] Attach photos to Bloom, Repotting, Division, General note, Fertilizing and Pest control. Verify each set under its event in Event photos and from the corresponding History row. Leave automatic archive and restoration entries read-only.
 - [ ] Give two Blooms the same date and distinct notes. Add six pictures to the first. Verify that every preview wraps below its own note at narrow width, then widen again. Also check a photo on an event with no note.
 - [ ] Save a new event with a photo. Add a second photo later from History. Reopen and verify both pictures belong to the same single event. Recording without photos still works.
 - [ ] Cancel the picker and keep the event draft intact. Cancel the draft and verify no event or photos were saved. If saving fails, keep the draft and assignments for retry without partial entries or duplicates.
-- [ ] During a shared session, assign different pictures to two same-name orchids and leave a third without photos. After reopening, verify each event has exactly the pictures chosen for its orchid ID.
-- [ ] Record one event for two same-name plants. Add a photo to just one entry. Only the intended event and orchid show it. Both profile albums and main photos remain unchanged.
-- [ ] Give a mother profile and event photos, including one on a Division. Add two children, then another later. Each starts with empty albums and no main photo. Add a photo to just one child. Follow the family links and verify the mother and siblings are unchanged, including after backup and recovery.
+
+#### M2-02b Correct event photos
+
+Decisions D115, D116, D121, D124. Check [permanent photo removal](#removing-a-photo) separately from reversible event removal.
+
 - [ ] Move a photo to the correct event on that plant. Verify only that photo moves and takes the destination date. Try a conflicting EXIF date, partial event date and unknown event date. Neither event changes date.
 - [ ] Replace one photo and remove another. Cancel first, then save. Unrelated pictures and original files stay untouched. A failed replacement leaves the old picture available.
 - [ ] Correct the date or event type. Photos follow the event. Permanently remove one photo, then remove and restore the event through [Activity](../design/README.md#activity-and-corrections). Only the remaining pictures return, including after backup and recovery.
 
+#### M2-02c Keep photos separate across sessions and divisions
+
+Decisions D113, D122, D126. Show each recipient’s name and ID beside its own selection in the [event editor](#history-and-diary-entries).
+
+- [ ] During a shared session, assign different pictures to two same-name orchids and leave a third without photos. After reopening, verify each event has exactly the pictures chosen for its orchid ID.
+- [ ] Record one event for two same-name plants. Add a photo to just one entry. Only the intended event and orchid show it. Both profile albums and main photos remain unchanged.
+- [ ] Give a mother profile and event photos, including one on a Division. Add two children, then another later. Each starts with empty albums and no main photo. Add a photo to just one child. Follow the family links and verify the mother and siblings are unchanged, including after backup and recovery.
+
+### M2-04 Browse an orchid’s photo diary
+
+As a collector, I want to find an older picture and inspect the details I remember, even if I added the file much later.
+
+#### M2-04a Browse both albums by date
+
+Decisions D116, D120, D122, D123, D135. Follow the [diary layout](#diary-layout) and [History text styles](#history-and-diary-entries).
+
+- [ ] With no Blooms recorded, open the selected plant’s photos. Find an older whole-plant view in Profile photos and a picture of the roots in Event photos. Keep the plant’s name and ID visible.
+- [ ] Add photos out of order. Browse each album by its [photo dates](#photo-dates), newest first, with undated entries last. Keep partial dates as entered. Identify each event by its type, date and available note. Two events on the same day remain separate.
+- [ ] Correct a date and find the same photo at its new position. Verify a same-name plant, mother or child never contributes pictures to this diary.
+- [ ] Verify that photos removed from either album stay out of the diary.
+- [ ] Enter from History. Keep the selected entry visible beside the viewer at regular width and below it at narrow width. Return to the same event, search and orchid.
+
+#### M2-04b Inspect previews and originals
+
+Decisions D117, D123, D133, D134, D136, D137. Use a photo with prepared edits to check [viewer controls](#diary-layout). M2-03 repeats the check with edits saved in the app.
+
+- [ ] Browse optimized copies. Choose **Open original** on the main photo, then return to the same album selection.
+- [ ] Resize the workspace with a landscape photo, then a portrait. Keep the main picture and sidebar thumbnail square. Open the diary and verify the saved framing is unchanged.
+- [ ] Try the [diary layout](#diary-layout) wide, narrow and wide again with the second picture selected. Open a detail at full resolution, then return to the same album, picture and reading position. Enter from History and return to the same event. Keep the search and selected orchid intact.
+- [ ] Using only the keyboard, step between pictures, zoom in, pan to an edge, zoom out and fit the whole picture again. Check that the view recenters and the zoom indicator returns to **Fit**. Repeat by pointer. Check the caption follows the selected photo and that inspecting a detail leaves the saved crop, rotation and original untouched.
+
+#### M2-04c View full screen and return to History
+
+Decisions D134, D135, D137. Check [full-screen navigation](#diary-layout) on both platforms.
+
+- [ ] Open the sixth History preview on the first of two same-date Blooms. Check the date, note and photo position. Enter full screen, step back and forward, and stay within that Bloom. Exit to the same picture, then close the diary and check focus on the sixth preview.
+- [ ] Repeat by keyboard and pointer. Verify the caption and position follow the selected photo. Exit full screen and check focus on the full-screen control before closing the diary.
+- [ ] Return to the same History position, search and selected orchid after closing the diary.
+
 ### M2-03 Crop and rotate photos
+
+Decisions D115, D117, D136. Check the saved result in the [viewer](#m2-04b-inspect-previews-and-originals) and in both albums.
 
 - [ ] Open a phone photo with orientation metadata. Rotate and crop it. Cancel to see the previous framing. Save and reopen to verify the chosen orientation and crop in the album and viewer.
 - [ ] Edit the main photo and check the profile and sidebar together. Edit a Bloom photo and check the event. In each case only the chosen picture changes. The date, main photo choice, event and original file remain intact.
 - [ ] After a crop and rotation, **Open original** shows the full unedited picture. Returning shows the edited preview. Rebuilding the preview preserves those edits.
 - [ ] Recover the collection without the downloads and verify the saved edits. A failed edit leaves the previous version available.
 
-### M2-04 Browse an orchid’s photo diary
-
-As a collector, I want to find an older picture and inspect the details I remember, even if I added the file much later.
-
-- [ ] With no Blooms recorded, open the selected plant’s photos. Find an older whole-plant view in Profile photos and a picture of the roots in Event photos. Keep the plant’s name and ID visible.
-- [ ] Add photos out of order. Browse each album by its [photo dates](#photo-dates), newest first, with undated entries last. Keep partial dates as entered. Identify each event by its type, date and available note. Two events on the same day remain separate.
-- [ ] Try the [diary layout](#diary-layout) wide, narrow and wide again with the second picture selected. Open a detail at full resolution, then return to the same album, picture and reading position. Enter from History and return to the same event. Keep the search and selected orchid intact.
-- [ ] Open the sixth History preview on the first of two same-date Blooms. Check the date, note and photo position. Enter full screen, step back and forward, and stay within that Bloom. Exit to the same picture, then close the diary and check focus on the sixth preview.
-- [ ] Using only the keyboard, step between pictures, zoom in, pan to an edge, zoom out and fit the whole picture again. Check that the view recenters and the zoom indicator returns to **Fit**. Repeat by pointer. Check the caption follows the selected photo and that inspecting a detail leaves the saved crop, rotation and original untouched.
-- [ ] Correct a date and find the same photo at its new position. Verify a same-name plant, mother or child never contributes pictures to this diary.
-
 ### M1-13 Keep bloom photos
+
+Decisions D111, D112, D114, D116, D117, D120, D123, D126. Exercise the [collector walkthrough](#collector-walkthrough) with both albums. Repeat [M2-00d](#m2-00d-recover-records-and-photos-together) with the finished screens, including the archived plant and restored event.
 
 - [ ] Save a Bloom with no photo. Add a photo later, then move or delete the downloaded file. Reopen offline and verify the photo belongs to that bloom and orchid, even with two same-name plants and two same-date blooms.
 - [ ] Change the photos on a saved Bloom. Cancel once and verify the previous set. Save and reopen to verify the change. General profile photos and other events keep their photos.
 - [ ] Visit two Blooms on the same orchid one at a time. Each shows its own date, note and pictures with saved crops and rotations. Correct one date in History or Activity and find that Bloom again without changing the other.
 - [ ] Recover the collection with its photos when the original image files are unavailable.
-- [ ] Recover an older backup without photos over a different collection that reuses IDs. No previous image appears. Recover the safety copy and find the previous photos again.
+- [ ] Recover an older backup without photos over a different collection that reuses IDs. Verify empty albums and sprouts on the profile and sidebar, with no stale thumbnails or previous images. Recover the safety copy and find the previous photos again.
+- [ ] Open the intentional photo-free backup over a collection with photos. Check the warning and cancel once. Confirm on retry. Verify plants and history, empty albums and sprouts. Recover the automatic safety copy and verify both albums, edits and main pictures return.
 
 ## Done criteria
 
@@ -277,7 +374,8 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 - 2026-12-29 · The collector approved the [History previews and diary typography](#history-and-diary-entries) (D135). Checked the offline sketch in Chromium at 720×600 and 1280×800 with six photos and two same-date Blooms.
 - 2026-12-29 · The collector confirmed that JPEG, PNG and WebP cover current needs. Left HEIC out of M2 (D130).
 - 2026-12-29 · Approved the [scope](#scope) and [collector walkthrough](#collector-walkthrough). Recorded the square photo design and full-screen controls (D136–D137). Preserved the [reviewed sketch](../design/sketches/m2-photo-diary.html) and [browser checks](../design/README.md#m2-photo-diary). Native verification remains due during delivery.
+- 2026-12-29 · Split the [backlog](#backlog) into 15 stories under the approved scope. Preserved the original IDs and decisions. M2-04b supplies the viewer for M2-03. M1-13 repeats recovery with the finished albums.
 
 ## Handoff
 
-**M2 scope approved · 2026-12-29.** The [collector walkthrough](#collector-walkthrough) and [design reference](../design/README.md#m2-photo-diary) are recorded. [M2-00](#m2-00-keep-and-recover-original-photos) is ready. Await authorization for its Tier 3 proposal and failing specifications, starting with [backup and recovery](#backup-choices-and-safeguards) (D117, D127, D129–D130). Implementation requires separate human spec approval.
+**M2 scope approved · Planning only.** [M2-00a](#m2-00a-store-photo-identities-and-upgrade-collections) is ready. Await authorization for the Tier 3 storage and recovery proposal and M2-00a failing specs. Start with [backup safeguards](#backup-choices-and-safeguards) and [photo storage](#originals-and-optimized-copies) (D113, D116, D117, D124, D127, D129, D130, D133). Implementation requires separate human spec approval.

@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Scope approved. [M2-00](02-bloom-photos.md#m2-00-keep-and-recover-original-photos) is ready for specification planning.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Scope approved. [M2-00a](02-bloom-photos.md#m2-00a-store-photo-identities-and-upgrade-collections) is ready for specification planning.
 
 ## M1 — A usable orchid collection · Done
 
