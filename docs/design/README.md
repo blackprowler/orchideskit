@@ -120,6 +120,21 @@ In **Select entries**, Space checks an entry or group. Enter expands a group and
 - **Resizing:** Center the [six-dot grip](../milestones/01.5-desktop-experience.md#m15-v02b-verification) on the 1-DIP pane boundary. Keep the whole 12-DIP drag target clear of the scrollbar. On hover, drag or keyboard focus, replace the grip with a continuous 2-DIP accent line. Keep the horizontal resize cursor and keyboard focus outline.
 - **Rhythm:** use device-independent pixels (DIPs). Start with 4 for tight label spacing, 8 between related controls, 12 between groups and 24 at the window edge. Preserve Fluent control padding, hit areas and focus outlines. Let content grow with text size.
 
+### M2 sidebar thumbnails
+
+The collector chose **B** in the [sidebar study](sketches/m2-sidebar.html) ([still image](sketches/m2-sidebar.png), [D118](../milestones/02-bloom-photos.md#sidebar-thumbnails)). This is the target for [M2-01](../milestones/02-bloom-photos.md#m2-01-add-photos-to-an-orchid-profile). The [current collection row](../../src/Orchideskit/OrchidResults.axaml) still shows text alone.
+
+| From left to right | Regular list | Narrow list or larger text |
+| --- | --- | --- |
+| Selection marker | Reserve its existing space on every row. | Keep it clear of the picture and focus outline. |
+| Main profile photo | Use a 32 × 32 DIP square with softly rounded corners. Center a small sprout in the same space when there is no profile photo. | Keep the square the same size and center it vertically. |
+| Orchid name | Give the name the remaining width. | Wrap the full name and grow the row beyond its 40 DIP minimum. |
+| ID | Align `#ID` at the trailing edge. | Keep it on one line beside the wrapped name. |
+
+Keep the row a single selection target. Clicking the picture selects the orchid. Arrows move through the list. Enter or double-click still focuses the profile heading. Announce the name and ID once, with no extra Tab stop for the image. Keep keyboard focus distinct from selection.
+
+Show the same saved photo and edits as the profile. A square thumbnail must leave the saved crop untouched. Reserve its space while the preview loads. Filtering, scrolling or switching plants must never show a previous row’s picture. Event photos never fill this space. Follow the [main photo removal rule](../milestones/02-bloom-photos.md#removing-a-photo) in both places.
+
 ## Color by role
 
 These are **opaque reference pairs** from the Orchinest palette and its dark mark. Ratios use WCAG relative luminance, rounded to two decimals. The first color is the foreground.
