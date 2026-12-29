@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Compare blooms over time](02-bloom-photos.md#handoff) · Paused before planning.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Planning.
 
 ## M1 — A usable orchid collection · Done
 
@@ -56,15 +56,15 @@ The [stacked profile](01.5-desktop-experience.md#m15-v06-verification) now fills
 
 **Deferred Linux accessibility checks.** [Verify spoken feedback with a listener (D110)](01.5-desktop-experience.md#deferred-linux-spoken-feedback), including [the collapsed Event type list (D108)](01.5-desktop-experience.md#deferred-linux-event-type-selection). The saved selection was correct. Both listening checks remain open beyond M1.5 and do not block M2.
 
-## M2 — Compare blooms over time · Photos planned, scope open
+## M2 — Orchid photo diary · Planning
 
-The collector can look back at two flowerings of the same orchid and see which photos belong to each one.
+The collector can browse one orchid’s [photo diary](02-bloom-photos.md#m2-04-browse-an-orchids-photo-diary) by date, one photo at a time, to inspect its roots at repotting or revisit a flowering. Each child from a division starts with its own empty albums.
 
-- **Scope:** Attach photos to a dated bloom, including after the event was recorded. Use [C — Gallery](../design/sketches/c-gallery.webp) to browse and compare flowerings alongside the default workspace. Recover the photos with the collection even if the original files are gone.
-- **Why next:** The collector already photographs blooms. Linking a photo to a specific flowering gives it context that a plant name alone cannot provide.
+- **Scope:** Add files from disk to **Profile photos**. Attach [event photos](02-bloom-photos.md#m2-02-manage-event-photos) while recording an event or later from History. The first profile photo becomes the main picture and [sidebar thumbnail](02-bloom-photos.md#sidebar-thumbnails). Change it later or [confirm removal](02-bloom-photos.md#removing-a-photo) of a mistaken upload. Show [optimized copies](02-bloom-photos.md#originals-and-optimized-copies) first and open originals on request. Recover both albums, originals, edits and the main photo choice even if the downloads are gone.
+- **Why next:** A picture of the whole plant can help identify it. Dated photos let the collector look back at details she may have missed in her notes.
 - **Builds on:** The M1.5 workspace, M1’s [dated history](01-collection-management.md#m1-12-record-plant-history) and [backup and recovery](01-collection-management.md#m1-09-back-up-the-collection). Correcting a bloom’s date should not detach its photos.
 
-[The deferred photo story](01-collection-management.md#m1-13-keep-bloom-photos) retains its original ID, M1-13. Before expanding M2, ask whether attaching images downloaded from Google Photos is practical. Account integration is not assumed.
+The [M2 backlog](02-bloom-photos.md#backlog) retains the original bloom story (M1-13). The collector can select files downloaded from Google Photos. No account connection is needed ([M2 decisions](02-bloom-photos.md#decision-log)).
 
 ## M3 — Care management · Planned
 
@@ -89,3 +89,7 @@ The collector can find a physical plant and see which orchids share a spot, such
 - **Scope:** Record, change or clear a plant’s location. Combine a location filter with name search and find plants with no location recorded.
 - **Why later:** Name search meets the current need. Grouping by location comes after care management and distribution.
 - **Builds on:** M1 profiles and search. The deferred stories retain their IDs: [M1-05 Record location](01-collection-management.md#m1-05-record-location) and [M1-08 Filter by location](01-collection-management.md#m1-08-filter-by-location).
+
+## Later ideas
+
+**Plant passport · Unscheduled.** Consider including selected [profile photos](02-bloom-photos.md#m2-01-add-photos-to-an-orchid-profile) of the individual orchid in a PDF passport. Decide the contents and export workflow when planning that feature.

@@ -14,7 +14,7 @@ Make the collection as easy to scan as a plant register. Lead with the orchid’
 | --- | --- | --- |
 | [B — Workspace](sketches/b-workspace.webp) | Everyday browsing, editing and history for one plant | M1.5, default |
 | [A — Table](sketches/a-native.webp) | Optional view for comparing details across plants | After M1.5, not yet scheduled |
-| [C — Gallery](sketches/c-gallery.webp) | Browse bloom photos and compare different flowerings | M2, alongside the workspace |
+| [C — Gallery](sketches/c-gallery.webp) | Browse one orchid’s dated photos one at a time | [M2 photo diary](../milestones/02-bloom-photos.md#m2-04-browse-an-orchids-photo-diary), alongside the workspace. Omit the sketch’s **Compare blooms** action (D123). |
 
 [Open the self-contained comparison viewer](sketches/index.html) in a browser to switch between all three sketches offline. They use fictional records and illustrate future features. Follow the hierarchy and workflows, not every pixel, shortcut or control shown. In particular, the photos in B are **not** an M1.5 requirement.
 
