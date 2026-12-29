@@ -74,7 +74,7 @@ Stack History below Notes and align both sections inside the scrollbar. Once 62 
 | --- | --- |
 | Smallest desktop to design for | **1280×720** before subtracting the taskbar or desktop panels. |
 | First launch | **1280×800** where it fits. Reduce width and height independently so the whole window, including its frame, fits the available work area. |
-| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 on Linux and [Windows 11](../milestones/01.5-windows-validation.md#w02b-evidence) at 1× and 1.5×, including 125% Windows text. **More** keeps Back up and Recover accessible from either list without selecting an orchid. [Snap and reopen](../milestones/01.5-windows-validation.md#w02c-evidence) passed in Debug and the published Windows app. [Moving between displays and disconnecting one](../milestones/01.5-windows-validation.md#w02d-evidence) remains open for M1.5-03. |
+| Minimum window | **720 DIPs** wide. **600 DIPs** high. Both panes and actions fit at 720×600 on Linux and [Windows 11](../milestones/01.5-windows-validation.md#w02b-evidence) at 1× and 1.5×, including 125% Windows text. **More** keeps Back up and Recover accessible from either list without selecting an orchid. [Snap and reopen](../milestones/01.5-windows-validation.md#w02c-evidence) passed in Debug and the published Windows app. [Moving between displays and disconnecting one](../milestones/01.5-windows-validation.md#w02d-evidence) is deferred beyond M1.5 (D104). |
 
 - Use normal system resizing, snapping, maximizing and restoring. No fixed aspect ratio or app-imposed maximum. A snap region must accommodate the minimum width: half of a 1280-DIP desktop is only 640 DIPs.
 - Keep navigation stable. Drag the divider or Tab from the list to **Resize orchid list**. Left and Right adjust by 16 DIPs, Home and End go to the limits. Tab continues to profile actions. Expose the width and limits to assistive technology. Remember the split, but keep both panes usable when space changes. Give extra space to the workspace and timeline without stretching form fields across the window.
@@ -91,6 +91,14 @@ Stack History below Notes and align both sections inside the scrollbar. Once 62 
 - **Edit profile** keeps the saved orchid in the list. Change the seller and euro price together, then select another plant to try **Save**, **Discard** or **Cancel**. Change size, text or theme with a draft open. **Fail next save** simulates an event or profile failure; for an Activity change, check it before opening the dialog.
 
 The sketch shows what the collector tried. See the [review feedback](../milestones/01.5-desktop-experience.md#m15-p03--collector-review), [decisions D33–D42](../milestones/01.5-desktop-experience.md#decision-log) and [follow-up checks](../milestones/01.5-desktop-experience.md#follow-up-review-checks) for approved changes and remaining native checks.
+
+### Activity and corrections
+
+[Activity](../milestones/01.5-desktop-experience.md#m15-12-verification) orders entries by when the collector saved them. History uses the event date. Show local recording time to the minute and keep separate saves in separate rows, even when both display the same time. Show **Recording time unknown** for older entries without a timestamp. Expand a group to review each plant by name and ID. Use **View orchid** to inspect one plant and return through **Activity** to the same entry.
+
+In **Select entries**, Space checks an entry or group. Enter expands a group and End reaches the actions after a check. Keep the count visible. In the [batch editor](../milestones/01.5-desktop-experience.md#m15-14-verification), **Multiple values** means each entry keeps its own value until the collector supplies a replacement or explicitly chooses Clear. Offer fertilizer only for a selection made entirely of Fertilizing entries. Use **Preview changes**, then **Apply changes**. Keep **Back** and **Cancel** available before applying.
+
+[Removal](../milestones/01.5-desktop-experience.md#m15-16-verification) hides entries in Activity and History. Identify any children that block a division removal and say that the entire selection stayed unchanged. **Recently removed** lists the latest removals first. Restoring an entry returns it to its original group and leaves the plant’s archive status alone.
 
 ## Collection layout
 
