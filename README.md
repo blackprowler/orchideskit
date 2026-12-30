@@ -78,11 +78,11 @@ The app creates `collection.db` in `%LOCALAPPDATA%\Orchideskit` on Windows or `$
 
 ### Disposable checks
 
-From the repository root, use Bash on Linux or Git Bash on Windows. The first command runs the full test suite. The second runs a focused check.
+From the repository root, use Bash on Linux or Git Bash on Windows. The first command runs the full test suite. The second combines related filters in one build and test run. Keep the filter quoted and confirm each group ran. Separate cases that need different environments or isolation.
 
 ```bash
 bash scripts/scratch.sh
-bash scripts/scratch.sh ./.dotnet/dotnet test --filter 'FullyQualifiedName~SmokeCheckTests'
+bash scripts/scratch.sh ./.dotnet/dotnet test --filter 'FullyQualifiedName~SmokeCheckTests|FullyQualifiedName~ArchitectureTests'
 ```
 
 From PowerShell with a standard Git for Windows installation, run `& "$env:ProgramFiles\Git\bin\bash.exe" scripts/scratch.sh`.
@@ -99,7 +99,7 @@ On Linux with the [security tools](#local-security-checks) installed, run the co
 bash scripts/scratch.sh verify
 ```
 
-This stops at the first failing step and returns its status. The short report includes test totals and line coverage using the same discovery, skip and coverage checks as CI. For full diagnostics rerun `bash scripts/scratch.sh verify --verbose`. A focused test is useful for iteration only. Zero matches, a failed build or a setup error never demonstrate Red.
+This stops at the first failing step and returns its status. The short report includes test totals and line coverage using the same discovery, skip and coverage checks as CI. Use `bash scripts/scratch.sh verify --verbose` when you need full diagnostics. Focused runs establish Red and guide iteration. Final Green requires full verification. Zero matches, a failed build or a setup error never demonstrate Red.
 
 For the manual checks in Git Bash on Windows, use the following sequence. On Linux replace `python` with `python3`. The [Linux command](scripts/verify.sh) also collects coverage and validates the reports.
 
@@ -180,6 +180,8 @@ python3 scripts/security.py --full           # before release and periodically, 
 | Workflow changes | Offline zizmor analysis |
 | Scanner scripts, hooks, Semgrep rules or `--full` | All checks plus Gitleaks on local Git history |
 
+During [full verification](#full-verification), ordinary code scans [reuse the build](docs/verification.md) from the same run after tests and coverage pass. Standalone and pre-push scans still build when code checks apply. A forced restore always requires a new build.
+
 Install [Gitleaks 8](https://github.com/gitleaks/gitleaks/releases) on `PATH`. After reviewing `.githooks/pre-commit`, enable the fast staged-only check once per clone with `git config --local core.hooksPath .githooks` (check for existing hooks first). This hook does not run network scans or replace the commands above.
 
 For the remaining checks, install [OSV-Scanner 2.7.1](https://github.com/google/osv-scanner/releases/tag/v2.7.1), [zizmor 1.33.1](https://github.com/zizmorcore/zizmor/releases/tag/v1.33.1) and [Semgrep CE 1.189.0](https://pypi.org/project/semgrep/1.189.0/) on `PATH`. Verify release checksums before installation. Alternatively put verified executables in ignored `artifacts/security-tools/` and install Semgrep in an isolated environment there:
@@ -231,7 +233,7 @@ The Linux coordinator [resumes work automatically](#start-a-story) when asked to
 
 The coordinator brings in [specialists](AGENTS.md#specialist-roles) when a decision needs their expertise, including during initial scoping and proofs of concept. The **Architect** explains how the pieces fit together and what could go wrong. The **UI/UX Designer** shows how a task will work and checks significant changes against the running app. You get one recommendation that explains any important disagreement.
 
-For an authorized Tier 2/3 story, 📋 Specs starts first and incorporates relevant specialist advice. Terra runs the baseline before edits and checks the new tests for the expected failures. The coordinator checks that these failures match agreed behavior and dispatches 🔨 Implementation. Terra verifies the fix. Workers use the same checkout sequentially, return concise results and keep logs local.
+For an authorized Tier 2/3 story, 📋 Specs starts first and incorporates relevant specialist advice. The coordinator [reuses a matching full Green](AGENTS.md#required-tdd-loop) or asks Terra to establish the baseline before edits. Terra runs focused Red. The coordinator checks the failures against agreed behavior and dispatches 🔨 Implementation. Terra verifies the integrated fix. Workers share the checkout sequentially, report concise results and keep logs local.
 
 Pi on Linux independently reviews every Tier 3 change and other work on request. Windows verification runs through Codex on a [paired Windows 11 VM](https://orca.dev/docs/remote-servers) with its own checkout of the same Git project. Linux workers need only the local setup.
 

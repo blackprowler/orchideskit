@@ -63,4 +63,7 @@ fi
 (( test_status == 0 )) || exit "$test_status"
 (( totals_status == 0 )) || exit "$totals_status"
 step reports python3 .github/check_results.py "${trx[@]}" "$results"/*/*.cobertura.xml
-step security python3 scripts/security.py
+
+# Only the first security invocation can remove this empty directory.
+mkdir -- "${ArtifactsPath:?}/.verified-build"
+ORCHIDESKIT_VERIFY_RUN="$ArtifactsPath" step security python3 scripts/security.py </dev/null

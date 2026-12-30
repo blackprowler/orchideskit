@@ -53,7 +53,9 @@ Derive the story ID from the plan and run `python3 scripts/brief.py <story> cont
 
 ## Agentic Specification Workflow (Uncertainty-Tiered)
 
-Establish a green baseline with `bash scripts/scratch.sh` before editing code. Classify risk before changes. Every behavior needs a running test that fails for the intended gap. Build errors, setup failures and zero matches never count as Red.
+Classify risk before changes. Before editing code, [reuse](#reuse-verification) the last passing full suite as the baseline if it covers the same inputs, including tests, SDK and dependencies. Otherwise run `bash scripts/scratch.sh`. A focused pass cannot establish the baseline.
+
+Use focused Red by default. [Batch related filters](README.md#disposable-checks) and confirm every intended case ran. Each new behavior needs a test that fails for the expected gap. Widen Red when shared changes could affect other tests or the evidence is unclear. Build errors, setup failures and zero matches never count as Red. Iterate with focused checks as needed. Run full verification on the integrated fix for Green.
 
 1. **Tier 1** — mechanical, docs, guardrails, isolated reproduced bug or single pure rule. Focused domain or boundary test, Red → Green, full verification, single review. For prose-only edits, review the diff, check whitespace and validate affected links or examples. Keep pre-commit checks. No application baseline or suite is needed.
 2. **Tier 2** — standard story, view, query or workflow. Write readable boundary specs under `tests/Orchideskit.Tests/Specs/` (domain, persistence or workflows via `CollectionAppDriver`). Cover success, negative cases, recovery and invariants. The coordinator approves specs at Red. Implement to Green, verify fully including applicable native checks and review the risks.

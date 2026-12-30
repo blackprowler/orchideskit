@@ -42,9 +42,9 @@ Reuse a worker for follow-ups in the same role and phase. Serialize writes, chec
 | --- | --- |
 | 🏛️ Architect | Compare the simplest viable approaches, risks and recovery options. Recommend one in plain language with a diagram when helpful. |
 | 🎨 UI/UX Designer | Use the design and review guidance in [orchideskit-ui](../orchideskit-ui/SKILL.md). Show the flow and key states with a sketch or prototype where useful. For significant changes, compare native screenshots and interaction results from the desktop checks with the approved design. |
-| 📋 Specs | Dispatch first on Tier 2/3 authorization. Read dependencies while Terra runs the baseline. After it passes, write the Tier 3 proposal if needed, specs, tests and harness only. |
+| 📋 Specs | Dispatch first on Tier 2/3 authorization. Read dependencies while the coordinator confirms the baseline. After it passes, write the Tier 3 proposal if needed, specs, tests and harness only. |
 | 🔨 Implementation | Coordinator-approved specs, Red evidence and assigned files. Return changes and focused test filters. |
-| 🧪 Focused checks | Run the baseline immediately after Specs starts. For Red and Green use the editor's test filters. Return totals and decisive failures. |
+| 🧪 Focused checks | Run a baseline only if needed. Batch compatible filters for focused Red or iteration. Confirm every requested group ran. Use full verification for final Green. |
 | 🧪 Linux verification | Stable integrated diff, [full checks](../../../README.md#full-verification) or requested subset. Report without edits. |
 | 🖥️ Linux smoke | [Desktop checks](../desktop-smoke-test/SKILL.md), relevant tasks, observations and gaps. |
 | 🪟 Windows verification | [Windows 11 Codex CLI](references/windows.md) for requested host or native checks. A mention alone needs no worker. |
@@ -62,7 +62,7 @@ orca-ide orchestration worker-start --environment local --agent codex --worktree
 Placement: this machine (local), Linux spec work."
 ```
 
-Send the passing baseline to Specs to begin edits. Return unexpected failures to the same editor for diagnosis.
+After Specs starts, [match the last full Green](../../../AGENTS.md#required-tdd-loop) to the current checkout. Send Specs the evidence directly on a match. Otherwise dispatch Terra for the baseline before edits. Return unexpected failures to the same editor for diagnosis.
 
 Record Run and Dispatch IDs, host, distinct terminal receipt, workspace identity, starting revision and any disposable checkout created here. Use `--keep-open` when requested. If Orca is unavailable and no worker may still be writing, use a fresh local Codex subagent with the same model, effort and brief unless the user required Orca. Report the route or blocker.
 
@@ -72,7 +72,7 @@ Record Run and Dispatch IDs, host, distinct terminal receipt, workspace identity
 - Send the goal, revision and pending changes, allowed actions/files, relevant IDs, skills, checks and stop condition. A fixed command needs only the target diff and check instructions. Reference shared sources by ID or path. Supply missing rules for older revisions. Only Specs and Implementation edit source files.
 - Pass the verified revision or diff reference and a short result between phases. For Git-only work, reuse matching evidence without dispatching verification or smoke workers. Report any mismatch to the coordinator. Keep sync reports to branch, commit and clean status unless blocked.
 - Require [scratch](../../../README.md#disposable-checks) in every test brief, even for older revisions. Without it use a unique temporary directory for all outputs and remove just that directory in an exit trap or PowerShell `finally`. Fresh absolute temporary data directory per UI run. Never link an SDK across checkouts.
-- Ask for **one short result per phase**. Include host, agent, revision, changed paths, commands, passed/failed/skipped counts, coverage if measured, decisive failure lines and blockers. Keep logs with the worker. Use `worker_done` matched by Dispatch ID, request only missing evidence and inspect the relevant diff once. Successful dispatch alone proves no check passed.
+- Ask for **one short result per phase** with totals (passed, failed, skipped), measured coverage, decisive failures, blockers and an evidence reference. Keep logs local. Use the brief and launch receipt for host, agent, revision, paths and commands. Report deviations. Match `worker_done` by Dispatch ID, request only missing evidence and inspect the relevant diff once.
 - Check Red against agreed behavior. Return corrections to Specs or proceed to Implementation. Take unresolved product and design choices to the user. Pause edits during verification and review. Record findings and results by platform.
 
 ## Finish the assignment

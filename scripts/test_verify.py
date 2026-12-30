@@ -13,7 +13,7 @@ from test_scratch import BASH
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class VerifyTests(unittest.TestCase):
+class VerifyCheckout(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(dir=os.environ.get('ArtifactsPath'))
         self.addCleanup(tmp.cleanup)
@@ -60,15 +60,21 @@ class VerifyTests(unittest.TestCase):
                                 not_executed=skipped, overall_rate=coverage)
         trx.write_text('<TestRun>' if malformed else
                        trx.read_text().replace('<Counters ', f'<Counters failed="{failed}" '))
+        return self.scratch('verify', *args, fail=fail)
+
+    def scratch(self, *args, fail=''):
         (self.root / 'calls').write_text('')
         result = subprocess.run(
-            [BASH, '-c', 'PATH="$PWD/tools:$PATH" bash scripts/scratch.sh verify "$@"', 'test', *args],
-            cwd=self.root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            [BASH, '-c', 'PATH="$PWD/tools:$PATH" bash scripts/scratch.sh "$@"', 'test', *args],
+            cwd=self.root, text=True, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             env=dict(os.environ, REAL_PYTHON=Path(sys.executable).as_posix(), FAIL_STEP=fail))
         self.calls = (self.root / 'calls').read_text().splitlines()
         self.assertEqual(list((self.root / 'artifacts').iterdir()), [])
         return result
 
+
+class VerifyTests(VerifyCheckout):
     def test_runs_complete_checks_once_and_reports_counts_and_coverage_concisely(self):
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stdout)
