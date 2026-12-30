@@ -51,6 +51,8 @@ Use [desktop-smoke-test](../desktop-smoke-test/SKILL.md) for UI changes. Run the
 
 Compare the running app with the approved reference during the story, not only at the final checkpoint. If a native check reveals a defect, reproduce it in a focused regression test before fixing it. If automation cannot capture the defect, explain why and record how to repeat the native check before and after the fix.
 
+For significant UI/UX changes, show the user a sketch or flow for open decisions. Group related results into one walkthrough for acceptance. Use native before/after screenshots at relevant widths and themes, or a live demonstration. Show what happens on cancel or failure where it matters. Handle routine fixes to an agreed design independently.
+
 For a review, put data risks and accessibility blockers before visual polish. Give the location, user impact, smallest fix and how to verify it. Distinguish code or screenshot observations from runtime checks. Report OS, theme, scale and unverified cases; a build cannot verify focus or screen reader output.
 
 ## Sources of the approach

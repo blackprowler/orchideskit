@@ -38,7 +38,9 @@ The [desktop design guide](docs/design/README.md#desktop-direction) records the 
 
 ### Start a story
 
-Tell the agent **“Continue”** to resume milestone work. It finds the story and decisions, runs the checks for each phase and updates the handoff. It pauses for [required approvals](AGENTS.md#required-tdd-loop). Full verification runs automatically after implementation. Say **“Verify”** for a separate check.
+Say **“Implement”** to start an agreed story or **“Continue”** to resume authorized work. The coordinator handles tests, implementation, technical review, verification and the handoff. **“Plan”** and plan approval alone stop before implementation. Say **“Verify”** for a separate check.
+
+You decide new product behavior, significant architecture, data protection and UI/UX choices. The coordinator groups open questions, shows meaningful interface changes in the running app and brings you the milestone for acceptance. [Reviewed changes are committed locally](AGENTS.md#decisions-and-commits) once checks pass. **“Commit and sync”** also authorizes the push and synchronization of the paired Windows checkout.
 
 To inspect the same material manually, run these examples from the repository root. On Windows use `python`.
 
@@ -223,14 +225,17 @@ The Linux coordinator [resumes work automatically](#start-a-story) when asked to
 
 | Model | Work |
 | --- | --- |
-| Astra 6.3 High, Extra High for complex or high-risk work | Architecture, spec design, writing tests, implementation and diagnosis |
+| Astra 6.3 High, Extra High for complex design or Tier 3 | Spec design, writing tests, implementation and diagnosis |
+| Astra 6.3 Extra High | On-demand Architect and UI/UX Designer |
 | Terra 6.1 High | Finding documentation, summarizing logs, running builds, tests and desktop smoke checks, authorized Git commits, pushes and syncs |
 
-For an authorized Tier 2/3 story, 📋 Specs starts first. Terra runs the baseline before edits and checks the new tests for the expected failures. The coordinator shows you the specs and failures for approval before dispatching 🔨 Implementation. Terra checks the fix. Workers use the same checkout sequentially, return concise results and keep logs local.
+The coordinator brings in [specialists](AGENTS.md#specialist-roles) when a decision needs their expertise, including during initial scoping and proofs of concept. The **Architect** explains how the pieces fit together and what could go wrong. The **UI/UX Designer** shows how a task will work and checks significant changes against the running app. You get one recommendation that explains any important disagreement.
 
-Requested independent reviews go to Pi on Linux. Windows verification runs through Codex on a [paired Windows 11 VM](https://orca.dev/docs/remote-servers) with its own checkout of the same Git project. Linux workers need only the local setup.
+For an authorized Tier 2/3 story, 📋 Specs starts first and incorporates relevant specialist advice. Terra runs the baseline before edits and checks the new tests for the expected failures. The coordinator checks that these failures match agreed behavior and dispatches 🔨 Implementation. Terra verifies the fix. Workers use the same checkout sequentially, return concise results and keep logs local.
 
-**On both trusted hosts**, use **Settings → Agents → Agent permissions → Yolo**. This disables Codex's sandbox and approval prompts. The [permission preset](https://orca.dev/docs/settings) can affect other agents and leaves custom launch arguments intact. Verify each fresh Codex launch. The [spec approval and review requirements](AGENTS.md#required-tdd-loop) still apply.
+Pi on Linux independently reviews every Tier 3 change and other work on request. Windows verification runs through Codex on a [paired Windows 11 VM](https://orca.dev/docs/remote-servers) with its own checkout of the same Git project. Linux workers need only the local setup.
+
+**On both trusted hosts**, use **Settings → Agents → Agent permissions → Yolo**. This disables Codex's sandbox and approval prompts. The [permission preset](https://orca.dev/docs/settings) can affect other agents and leaves custom launch arguments intact. Verify each fresh Codex launch. The [project review requirements](AGENTS.md#required-tdd-loop) still apply.
 
 **On Linux**, check the checkout and installed agents from the repository root.
 

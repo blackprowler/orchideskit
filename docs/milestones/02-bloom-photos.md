@@ -403,7 +403,7 @@ References [History](../../src/Orchideskit/MainWindow.Timeline.cs), [History spe
 
 ## Done criteria
 
-Follow the [specification workflow](../../AGENTS.md#required-tdd-loop) for each approved story. Migration, recovery, native full-screen windowing and asynchronous UI lifecycle work are Tier 3. Require a decision proposal, approved failing specs, line-by-line human inspection and native checks on both platforms. Record verification and remaining gaps by story.
+Follow the [specification workflow](../../AGENTS.md#required-tdd-loop) for each authorized story. Migration, recovery, native full-screen windowing and asynchronous UI lifecycle work are Tier 3. Record technical review, verification and remaining gaps by story.
 
 Before sign-off, update [Back up and recover](../../README.md#back-up-and-recover) for the upgrade, compatibility with older releases, portable formats, inclusion choices, recovery and repair. Review any conflicts with existing picker, filename, status message and SQLite backup tests before changing them.
 
@@ -552,12 +552,13 @@ Keep the collection lock and block conflicting actions and repeated Close while 
 - 2026-12-30 · The collector approved D150, all 35 workflows and the four keyboard test updates. Stop after committing and syncing the specs.
 - 2026-12-30 · Implemented D150. The collector approved checking the spacing of each adjacent action pair. All 35 workflows passed on both hosts. [Windows verification and Tier 3 inspection](#m2-01a-implementation-review) remain open.
 - 2026-12-30 · The collector approved the M2-01a changes for commit and sync, including the backup driver wait. Full Linux verification passed again. Stop after syncing main.
+- 2026-12-30 · Adopted [project review rules](../../AGENTS.md#decisions-and-commits) for open and future work. The coordinator reviews specs and an independent agent reviews Tier 3 changes. Earlier approval records stand.
 
 ### M2-01a implementation review
 
 **Approved for commit on Linux main based on `61a7867`.** [D150](#d150-review-and-edit-profile-photos) covers active and archived profiles. No schema or dependency changes. The [approved workflows and harness](#m2-01a-spec-review) stayed unchanged. Linux went from 0/35 to 35/35, with no skips. All 35 also passed in the Windows Release suite.
 
-| Area | Inspect line by line |
+| Area | Independent review focus |
 | --- | --- |
 | Profile | [Action order and album](../../src/Orchideskit/MainWindow.axaml#L346), [selection](../../src/Orchideskit/MainWindow.Navigation.cs#L238), [picker and focus return](../../src/Orchideskit/MainWindow.Photos.cs#L16), [refresh and retry](../../src/Orchideskit/MainWindow.Photos.cs#L128) and [cleanup](../../src/Orchideskit/MainWindow.axaml.cs#L107). Check rapid switching, stale reads and the lease through Close. |
 | Review and edit | [Dialog](../../src/Orchideskit/ProfilePhotoWindow.axaml) and [save and dismissal](../../src/Orchideskit/ProfilePhotoWindow.axaml.cs), [draft fields](../../src/Orchideskit/PhotoDraftRow.axaml) and [duplicate choices](../../src/Orchideskit/PhotoDraftRow.axaml.cs), [saved row](../../src/Orchideskit/ProfilePhotoRow.axaml) and [photo identity](../../src/Orchideskit/ProfilePhotoRow.axaml.cs). |
@@ -824,4 +825,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a approved for commit and sync.** Stop after syncing main. The approved backup driver wait passed full Linux verification. Before sign-off, investigate the [pre-existing Windows journal failure](#m2-01a-implementation-review) under D146 and D149, verify the driver change on Windows and complete interactive Windows checks. Confirm Tier 3 line-by-line inspection. Preserve D148 and prior gaps.
+**M2-01a remains in progress.** Commit and sync were approved. The backup driver wait passed full Linux verification. On resumption, obtain independent Tier 3 review of `6891187..18dc798` against D150. Investigate the [pre-existing Windows journal failure](#m2-01a-implementation-review) under D146 and D149, verify the driver change on Windows and complete interactive Windows checks before sign-off. Preserve D148 and prior gaps.

@@ -4,21 +4,36 @@ Local-first orchid collection for Windows 11 and Linux. C# / .NET 10, Avalonia, 
 
 Start with the assigned scope. Search for paths, IDs and symbols, then read the relevant sections. Reuse unchanged evidence. Keep logs local. Return totals, decisive errors, file/line references and blockers. Expand when needed for diagnosis or required inspection.
 
+## Decisions and commits
+
+- **Reuse agreed decisions.** Ask the user about new scope, product behavior, data protection or significant architecture and UI/UX choices. Group related questions and explain the recommendation and consequences. Show significant UI changes in the running app for acceptance. The user signs off milestones.
+- **Own the engineering.** Once authorized, take the work through specs, implementation, review and verification. Resolve technical issues independently. Report outcomes and gaps in plain language. Keep code, test and log details in the evidence.
+- **Commit locally** when review and checks pass. Group each change with its tests, decisions, documentation and handoff. Respect explicit stops and leave unrelated edits alone. A commit never closes outstanding acceptance or verification. Get explicit permission to push, sync other checkouts, release, rewrite history or discard work.
+
 ## Delegation
 
 - Dispatched workers follow only their brief, report evidence and stop. Never delegate or edit milestone handoffs.
-- Use `gpt-6.3-astra` at `high` for development, architecture, spec design, test writing and diagnosis. Raise Astra to `xhigh` for complex design or Tier 3 work. Small Tier 1 edits can stay with an Astra coordinator.
+- Use `gpt-6.3-astra` at `high` for development, spec design, test writing and diagnosis. Use `xhigh` for complex design, Tier 3 work and both [specialist roles](#specialist-roles). Small Tier 1 edits can stay with an Astra coordinator.
 - Use `gpt-6.1-terra` at `high` for documentation lookup, broad searches, log summaries, builds, running tests (baseline, Red, Green and full verification), desktop smoke and authorized Git commits, pushes and syncs.
 - Use built-in subagents for searches, independent investigations and long logs. Specify model, effort, a focused question and paths with `fork_turns="none"`.
-- Linux Orca coordinators use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) on both hosts. Use YOLO for all Codex sessions. Verify launches, report mismatches and never change host permissions or expand scope. Send Windows-native work to Windows 11 Codex CLI and requested independent review to Linux Pi.
-- In Linux Orca dispatch fresh local Specs **immediately on Tier 2/3 authorization, before baseline or design**. Specs owns the proposal, specs, tests and harness. The coordinator routes checks to Terra without further permission and returns failures to the editor. Review the diff and reported Red without rerunning tests. **Wait for human spec approval before dispatching implementation.**
-- Use fresh workers for substantial implementation, full Linux verification and desktop smoke, one per phase. One writer per checkout, edits paused during checks. The coordinator owns decisions, approvals, integration, milestone updates and acceptance.
+- Linux Orca coordinators use [orca-delegation](.agents/skills/orca-delegation/SKILL.md) on both hosts. Use YOLO for all Codex sessions. Verify launches, report mismatches and never change host permissions or expand scope. Send Windows-native work to Windows 11 Codex CLI and independent reviews to Linux Pi.
+- In Linux Orca dispatch fresh local Specs **immediately on Tier 2/3 authorization, before baseline or design**. Specs owns the proposal, specs, tests and harness. The coordinator routes checks to Terra and failures to the editor. Review the diff and reported Red against agreed behavior without rerunning tests, then dispatch implementation.
+- Use fresh workers for substantial implementation, full Linux verification and desktop smoke, one per phase. One writer per checkout, edits paused during checks. The coordinator owns technical decisions, integration and milestone updates.
+
+### Specialist roles
+
+At initial scoping, proof of concept, milestone planning or review, and whenever a significant design choice arises (including Tier 3), assess each role independently. Dispatch only for a relevant question. Reuse settled decisions for routine work.
+
+- **Architect** advises on system boundaries, storage, dependencies, data integrity and recovery. Challenge unnecessary complexity and explain the simplest viable option, trade-offs and failure modes.
+- **UI/UX Designer** advises on new or changed workflows, layouts, interaction and accessibility. Challenge unnecessary steps. For significant UI changes, show the proposed design early and compare the running app with it during review.
+
+Both use `gpt-6.3-astra` at `xhigh`. They advise within scope. The coordinator combines their advice and flags material disagreements. Specialists cannot override decisions or sign off their own work.
 
 ## Milestone work
 
-On starting or resuming milestone work, including “continue”, automatically run `python3 scripts/brief.py` (`python` on Windows) for the [active milestone](docs/milestones/README.md#active-milestone) and handoff. Ask if missing or ambiguous. Without an ID resume In progress, then first Ready, otherwise plan only. Planning and plan approval never authorize implementation. “Continue” stays within the authorized phase and never substitutes for spec approval.
+On starting or resuming milestone work, automatically run `python3 scripts/brief.py` (`python` on Windows) for the [active milestone](docs/milestones/README.md#active-milestone) and handoff. Without an ID resume In progress, then first Ready, otherwise plan only. Ask if the scope remains unclear. “Continue” resumes authorized work across engineering phases. Planning and plan approval alone never authorize implementation.
 
-Derive the story ID from the plan and run `python3 scripts/brief.py <story> context` yourself. For older plans without check IDs use `python3 scripts/brief.py <story> checks <decisions…>`. Read [dependencies](README.md#start-a-story) before coding. Resolve open product choices with the user. Consult history only for specific gaps. At [integration](README.md#milestone-maintenance) or a review pause, leave a short handoff with the next action, approval state and evidence links. At story boundaries suggest a fresh session. Never require the user to switch chats, run commands or supply a recap.
+Derive the story ID from the plan and run `python3 scripts/brief.py <story> context` yourself. For older plans without check IDs use `python3 scripts/brief.py <story> checks <decisions…>`. Read [dependencies](README.md#start-a-story) before coding. Consult history only for specific gaps. At [integration](README.md#milestone-maintenance) or a review pause, leave a short handoff with the next action, approval state and evidence links. Never require the user to switch chats, run commands or supply a recap.
 
 ## Simple Made Easy
 
@@ -33,8 +48,8 @@ Derive the story ID from the plan and run `python3 scripts/brief.py <story> cont
 Establish a green baseline with `bash scripts/scratch.sh` before editing code. Classify risk before changes. Every behavior needs a running test that fails for the intended gap. Build errors, setup failures and zero matches never count as Red.
 
 1. **Tier 1** — mechanical, docs, guardrails, isolated reproduced bug or single pure rule. Focused domain or boundary test, Red → Green, full verification, single review.
-2. **Tier 2** — standard story, view, query or workflow. Write readable boundary specs under `tests/Orchideskit.Tests/Specs/` (domain, persistence or workflows via `CollectionAppDriver`). Cover success, negative cases, recovery and invariants. Show Red and pause for human spec approval. Then implement to Green, verify fully including applicable native checks and submit for risk-focused review.
-3. **Tier 3** — migrations, backup/recovery, locking, OS focus/accessibility/windowing, async UI lifecycle, Native AOT, dependencies, CI or security. Propose a short Dxx first. Follow Tier 2 including migration, rollback and failure modes. Require line-by-line human inspection and native verification on both platforms.
+2. **Tier 2** — standard story, view, query or workflow. Write readable boundary specs under `tests/Orchideskit.Tests/Specs/` (domain, persistence or workflows via `CollectionAppDriver`). Cover success, negative cases, recovery and invariants. The coordinator approves specs at Red. Implement to Green, verify fully including applicable native checks and review the risks.
+3. **Tier 3** — migrations, backup/recovery, locking, OS focus/accessibility/windowing, async UI lifecycle, Native AOT, dependencies, CI or security. Record a short Dxx proposal first. Follow Tier 2 including migration, rollback and failure modes. Require independent technical review of the final changes by a separate agent and native verification on both platforms. Resolve findings before acceptance.
 
 Freeze approved specs and tests already passing on main. Never delete, skip, weaken, widen tolerances, hard-code fixture answers or bypass tested code or guardrails. Diagnose failures. Confirm requirement conflicts with the user before changing tests and preserve valid assertions. No suppressions, coverage exclusions or hook/lock bypasses without explicit recorded human approval and reason. Follow [review safeguards](README.md#review-safeguards) for recurring defects and legacy test retirement.
 

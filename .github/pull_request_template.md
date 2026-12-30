@@ -1,11 +1,12 @@
 ## Behavior, tier, and acceptance criteria
 
-<!-- Uncertainty tier: Tier 1 (mechanical) / Tier 2 (standard feature — Spec Gate) / Tier 3 (high risk — full review). -->
+<!-- Tier 1 (routine) / Tier 2 (standard feature) / Tier 3 (high risk, independent technical review and both platforms). -->
 <!-- For milestone work, link the story and note whether the coordinator will update the plan on integration. -->
 <!-- What should the user observe? What must stay unchanged? -->
 - Tier:
 - Story / scope:
 - Observable behavior & unchanged invariants:
+<!-- Link any product or design decisions and significant UI walkthroughs here. -->
 
 ## Specification & verification
 
@@ -14,6 +15,7 @@
 - Spec tests (Green, unchanged):
 - Full verification (`dotnet format`, `code_health.py`, `dotnet build -warnaserror`, `dotnet test` passed/failed/skipped, `scripts/security.py`):
 - Native AOT `--smoke-check`, desktop checks, and anything not verified:
+<!-- For Tier 3, record the independent reviewer, reviewed revision or diff, findings and resolution. -->
 
 ## Review of safeguards
 

@@ -1,6 +1,6 @@
 ---
 name: orca-delegation
-description: Route Orchideskit work from Linux Orca to Astra for design and development, Terra for lookups, checks and Git, or Linux Pi for requested reviews.
+description: Route Orchideskit work from Linux Orca to Astra for design and development, Terra for lookups, checks and Git, or Linux Pi for independent review.
 ---
 
 # Delegate from Linux
@@ -22,11 +22,17 @@ Pass both flags on every Codex `worker-start`, including Windows and retries. Ch
 
 | Assignment | Orca flags |
 | --- | --- |
-| Architecture, Specs, Implementation, diagnosis | `--model gpt-6.3-astra --effort high` |
-| Complex design and Tier 3 Astra assignments | `--model gpt-6.3-astra --effort xhigh` |
+| Specs, Implementation, diagnosis by default | `--model gpt-6.3-astra --effort high` |
+| Architect, UI/UX Designer, complex design and all Tier 3 Astra assignments | `--model gpt-6.3-astra --effort xhigh` |
 | Documentation lookup, search, log summaries, builds, tests, smoke, Git | `--model gpt-6.1-terra --effort high` |
 
 Use the trusted hosts' YOLO preset. Verify `permissions: YOLO mode` in the live terminal or the matching Codex launch flag `--dangerously-bypass-approvals-and-sandbox`. Report missing evidence or a mismatch. Never silently substitute defaults or change host settings.
+
+## Bring in specialists when relevant
+
+Follow [specialist roles](../../../AGENTS.md#specialist-roles). During scoping or a proof of concept, brief relevant specialists directly. For authorized Tier 2/3 stories, start Specs first and share any specialist advice before Specs finalizes the tests. Give each specialist a specific question, constraints, agreed decisions and relevant references. Request advice without checkout edits. Use separate workers when both are needed.
+
+For example, ask the Architect about database recovery after an interrupted write. Ask the UI/UX Designer about simplifying a new photo picker. A full-screen viewer may need both to resolve native window ownership and how keyboard users return to History. Skip both for routine work covered by an approved design.
 
 ## Choose the workspace
 
@@ -34,15 +40,17 @@ Reuse a worker for follow-ups in the same role and phase. Serialize writes, chec
 
 | Role | Scope to send |
 | --- | --- |
+| 🏛️ Architect | Compare the simplest viable approaches, risks and recovery options. Recommend one in plain language with a diagram when helpful. |
+| 🎨 UI/UX Designer | Use the design and review guidance in [orchideskit-ui](../orchideskit-ui/SKILL.md). Show the flow and key states with a sketch or prototype where useful. For significant changes, compare native screenshots and interaction results from the desktop checks with the approved design. |
 | 📋 Specs | Dispatch first on Tier 2/3 authorization. Read dependencies while Terra runs the baseline. After it passes, write the Tier 3 proposal if needed, specs, tests and harness only. |
-| 🔨 Implementation | Approved specs, Red evidence and assigned files. Return changes and focused test filters. |
+| 🔨 Implementation | Coordinator-approved specs, Red evidence and assigned files. Return changes and focused test filters. |
 | 🧪 Focused checks | Run the baseline immediately after Specs starts. For Red and Green use the editor's test filters. Return totals and decisive failures. |
 | 🧪 Linux verification | Stable integrated diff, [full checks](../../../README.md#full-verification) or requested subset. Report without edits. |
 | 🖥️ Linux smoke | [Desktop checks](../desktop-smoke-test/SKILL.md), relevant tasks, observations and gaps. |
 | 🪟 Windows verification | [Windows 11 Codex CLI](references/windows.md) for requested host or native checks. A mention alone needs no worker. |
 | 🔎 Lookup | Use a built-in subagent for docs, broad searches or long logs. Return paths, lines or links and a short answer. |
-| 📦 Git | Only authorized commit, push or sync steps. Supply paths, branch, remote and expected revision. Run [pre-push checks](../../../README.md#local-security-checks) before pushing. Stop on conflicts or unexpected changes. |
-| 🔍 Independent review | Only on request. Linux `--agent pi`, exact stable diff or range and review question. Read only. |
+| 📦 Git | Follow [commit rules](../../../AGENTS.md#decisions-and-commits). Supply paths, branch and expected revision. For an authorized push include the remote and run [pre-push checks](../../../README.md#local-security-checks). Stop on conflicts or unexpected changes. |
+| 🔍 Independent review | Required for Tier 3, otherwise on request. Give a separate Linux `--agent pi` reviewer the stable diff or range, relevant decisions and risks. Read only. Recheck fixes with the reviewer. |
 
 Share the checkout for sequential Linux work, including pending edits. This Tier 2 example assumes an authorized `story` ID and clean HEAD at `revision`.
 
@@ -64,7 +72,7 @@ Record Run and Dispatch IDs, host, distinct terminal receipt, workspace identity
 - Send the goal, revision and pending changes, allowed actions/files, relevant IDs, skills, checks and stop condition. A fixed command needs only the target diff and check instructions. Reference shared sources by ID or path. Supply missing rules for older revisions. Only Specs and Implementation edit source files.
 - Require [scratch](../../../README.md#disposable-checks) in every test brief, even for older revisions. Without it use a unique temporary directory for all outputs and remove just that directory in an exit trap or PowerShell `finally`. Fresh absolute temporary data directory per UI run. Never link an SDK across checkouts.
 - Ask for **one short result per phase**. Include host, agent, revision, changed paths, commands, passed/failed/skipped counts, coverage if measured, decisive failure lines and blockers. Keep logs with the worker. Use `worker_done` matched by Dispatch ID, request only missing evidence and inspect the relevant diff once. Successful dispatch alone proves no check passed.
-- Record proposals and send spec corrections back to Specs. Wait for human spec approval. Keep Tier 3 inspection and both platforms. Pause edits during verification and review. Report each platform separately.
+- Check Red against agreed behavior. Return corrections to Specs or proceed to Implementation. Take unresolved product and design choices to the user. Pause edits during verification and review. Record findings and results by platform.
 
 ## Finish the assignment
 
