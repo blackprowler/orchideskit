@@ -571,6 +571,21 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 - 2026-12-30 · Adopted [project review rules](../../AGENTS.md#decisions-and-commits) for open and future work. The coordinator reviews specs and an independent agent reviews Tier 3 changes. Earlier approval records stand.
 - 2026-12-30 · [Independent review and verification](#m2-01a-review-follow-up) cleared four D150 findings under D152. Reproduced the separate [recovery failure](#d151-recovery-regression) on both hosts. The collector approved a single confirmation of journal disappearance under D151. Keep the current single-user design.
 - 2026-12-30 · The collector approved controlling the timing of the eight recovery cases. [Final verification](#d151-recovery-regression) passed on both hosts. Commit, sync main and stop.
+- 2026-12-31 · [Native file selection](#m2-01a-native-file-selection) passed on Linux and Windows 11. Updated the desktop guide’s Tab order to match D150.
+
+### M2-01a native file selection
+
+At `eba5d56`, both private desktops used the [production file picker](../../src/Orchideskit/MainWindow.Photos.cs#L19) and fictional PNGs. Locked restores and desktop builds passed. Application and .NET test files were unchanged since `d6a9cfe`. Reused the [integrated results](#d151-recovery-regression).
+
+**Linux.** On CachyOS under Xvfb, a private bus without portal services used GTK. In light at 1280×800, orchid #2 saved the picture, 17 May 2024 and “Fictional spring bloom”. The same-name #1 stayed empty. After moving the source and reopening at 720×600, #2 still showed the picture and details. Escape from the picker preserved a nonzero scroll position and returned visible focus to **Add photos**.
+
+A temporary host selected dark and 1.5× app text. Synthetic keyboard and pointer input reached the real picker and review at both sizes. Saving at 720×600 and cancelling review at 1280×800 returned visible focus to **Add photos**. Local screenshots are in `artifacts/m201a-30c1b64f/`.
+
+**Windows 11 build 26300.** The first probe could not locate .NET. After correcting the launcher, UI Automation and targeted dialog messages selected a file. Orchid #1 retained 15 June 2024 and “Fictional bloom” after moving the source and reopening. The source and stored original had identical SHA-256 hashes. Light captures at 96 DPI showed the review thumbnail and focused date field, then the saved picture, metadata and **Add photos** focus outline at 720×600 and 1280×781. Cancelling the picker preserved a scrolled position and returned focus.
+
+**Gaps.** The Linux portal path, Windows dark rendering and exact 1280×800 client area remain open. Neither host tested physical input, OS scaling, speech or network disconnection here. See [earlier desktop evidence](#m2-01a-review-follow-up) for complementary checks.
+
+**Orca** `run_30c1b64f20fd` used Linux `ctx_e2c8c2ec911c` and `ctx_f3db59e2d08d`, Windows `ctx_1f453914df52`, `ctx_bfafc9e207c4` and `ctx_5b3edf2db992`. Both Terra launches matched High and YOLO. The last Windows follow-up reused the terminal without fresh permission evidence.
 
 ### M2-01a review follow-up
 
@@ -890,4 +905,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a remains in progress.** Independent review and both full suites passed for [D152](#m2-01a-review-follow-up) and [D151](#d151-recovery-regression), including the approved timing change. The collector requested a stop after commit and sync. On resumption, review the remaining desktop checks, including successful native file selection, before sign-off. Preserve D148 and prior gaps. No further scope authorized.
+**M2-01a awaits collector review.** [Native file selection](#m2-01a-native-file-selection) passed on both hosts after the [D152 review](#m2-01a-review-follow-up) and [D151 verification](#d151-recovery-regression). Review the screenshots and remaining desktop gaps before sign-off. [M2-01b](#m2-01b-choose-and-remove-the-main-photo) follows acceptance. Preserve D148 and prior gaps.

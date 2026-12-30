@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · [M2-01a Add and date profile photos](02-bloom-photos.md#m2-01a-add-and-date-profile-photos) is in progress. See the handoff for pending review and Windows checks.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · [M2-01a Add and date profile photos](02-bloom-photos.md#m2-01a-add-and-date-profile-photos) is in progress. Both native pickers passed. See the [desktop review](02-bloom-photos.md#m2-01a-native-file-selection) for remaining gaps.
 
 ## M1 — A usable orchid collection · Done
 
