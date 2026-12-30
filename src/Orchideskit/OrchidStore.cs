@@ -5,25 +5,36 @@ namespace Orchideskit;
 
 public sealed partial class OrchidStore
 {
-    private readonly string _connectionString;
+    private readonly string _database;
+    private readonly string _files;
 
     public OrchidStore(string databasePath)
     {
-        _connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = databasePath,
-            Pooling = false
-        }.ToString();
+        _database = CollectionFiles.External(databasePath);
+        _files = _database + ".files";
+        CollectionFiles.CheckPath(_files, directory: true);
+        if (Directory.Exists(_files) && (!File.Exists(_database) || new FileInfo(_database).Length == 0))
+            throw new IOException("Keep the photo files safe. The collection database is missing or empty.");
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection(SqliteOpenMode.ReadWriteCreate);
         connection.Open();
+        CollectionFiles.RequireFile(_database);
         Migrate(connection);
+        ReconcilePhotoFiles(connection);
+    }
+
+    // Each operation opens the database again. A second name may have appeared since startup.
+    private SqliteConnection CollectionConnection(SqliteOpenMode mode = SqliteOpenMode.ReadWrite)
+    {
+        CollectionFiles.CheckPath(_database);
+        var options = new SqliteConnectionStringBuilder { DataSource = _database, Mode = mode, Pooling = false };
+        return new SqliteConnection(options.ToString());
     }
 
     public Orchid Add(string? name)
     {
         var normalized = Orchid.NormalizeName(name);
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "INSERT INTO orchids (name) VALUES ($name) RETURNING id;";
@@ -34,7 +45,7 @@ public sealed partial class OrchidStore
     public bool Rename(long id, string? name)
     {
         var normalized = Orchid.NormalizeName(name);
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE orchids SET name = $name WHERE id = $id;";
@@ -49,7 +60,7 @@ public sealed partial class OrchidStore
         if (!Orchid.IsValidAcquisitionDate(saved.AcquisitionDate, DateOnly.FromDateTime(DateTime.Today)))
             throw new ArgumentException("Expected a valid acquisition date no later than today.", nameof(draft));
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -70,7 +81,7 @@ public sealed partial class OrchidStore
 
     public bool SaveNotes(long id, string notes)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE orchids SET notes = $notes WHERE id = $id;";
@@ -81,7 +92,7 @@ public sealed partial class OrchidStore
 
     public string? SaveSeller(long id, string? seller)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE orchids SET seller = $seller WHERE id = $id RETURNING seller;";
@@ -92,7 +103,7 @@ public sealed partial class OrchidStore
 
     public bool SavePurchasePrice(long id, long? cents)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE orchids SET purchase_price_cents = $cents WHERE id = $id;";
@@ -106,7 +117,7 @@ public sealed partial class OrchidStore
         if (!Orchid.IsValidAcquisitionDate(date, DateOnly.FromDateTime(DateTime.Today)))
             throw new ArgumentException("Expected a valid acquisition date no later than today.", nameof(date));
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE orchids SET acquisition_date = $date WHERE id = $id;";
@@ -117,7 +128,7 @@ public sealed partial class OrchidStore
 
     public bool SaveClassification(long id, Classification classification)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE orchids SET classification = $classification WHERE id = $id;";
@@ -136,7 +147,7 @@ public sealed partial class OrchidStore
         if (entry.EventId is not null)
             throw new ArgumentException("A session can only add new events.", nameof(entry));
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
@@ -164,7 +175,7 @@ public sealed partial class OrchidStore
         if (changes.Fertilizer is not null && targets.Any(t => t.Event.Kind != "Fertilizing"))
             throw new ArgumentException("Only Fertilizing events share a fertilizer field.", nameof(changes));
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
@@ -207,7 +218,7 @@ public sealed partial class OrchidStore
             throw new ArgumentException("Only divisions can create child plants.", nameof(childNames));
         var names = childNames.Select(Orchid.NormalizeName).ToArray();
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
@@ -266,7 +277,7 @@ public sealed partial class OrchidStore
 
     public IReadOnlyList<HistoryEntry> History(long orchidId)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -300,7 +311,7 @@ public sealed partial class OrchidStore
         if (!Orchid.IsValidEventDate(date, today))
             throw new ArgumentException("Expected a valid archive date no later than today.", nameof(date));
 
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -318,7 +329,7 @@ public sealed partial class OrchidStore
 
     public bool Restore(long id)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -333,7 +344,7 @@ public sealed partial class OrchidStore
 
     public IReadOnlyList<Orchid> ListAll()
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         return ListAll(connection, null);
     }

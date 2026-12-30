@@ -64,9 +64,9 @@ public partial class ActivityView : UserControl
         Status.Focus(NavigationMethod.Tab);
     }
 
-    internal void ShowFailure(string? confirmation)
+    internal void ShowFailure(string? confirmation, string? guidance)
     {
-        Status.Text = confirmation + "Couldn’t open events. Check access to the data folder and choose Reload Activity.";
+        Status.Text = confirmation + (guidance ?? "Couldn’t open events. Check access to the data folder and choose Reload Activity.");
         Reload.IsVisible = true;
         if (Status.IsFocused)
             Reload.Focus(NavigationMethod.Tab);

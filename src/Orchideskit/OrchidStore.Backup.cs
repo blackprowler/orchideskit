@@ -9,14 +9,13 @@ public sealed partial class OrchidStore
     {
         var options = new SqliteConnectionStringBuilder
         {
-            DataSource = Path.GetFullPath(path),
+            DataSource = CollectionFiles.External(path),
             Mode = SqliteOpenMode.ReadOnly,
             Pooling = false
         };
         using var source = new SqliteConnection(options.ToString());
         source.Open();
-        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (source.DataSource.Equals(liveFile, pathComparison))
+        if (CollectionFiles.SamePath(source.DataSource, liveFile))
             throw new IOException("Choose a backup, not the current collection.");
         source.BackupDatabase(snapshot);
 
@@ -226,6 +225,7 @@ public sealed partial class OrchidStore
 
     private static bool IsDamaged(string path)
     {
+        CollectionFiles.RequireFile(path);
         if (File.ResolveLinkTarget(path, returnFinalTarget: false) is not null || HasJournal(path))
             return false;
 
@@ -252,6 +252,10 @@ public sealed partial class OrchidStore
 
     internal static string RecoverDamaged(string databasePath, string backup)
     {
+        databasePath = CollectionFiles.External(databasePath);
+        backup = CollectionFiles.External(backup);
+        if (Directory.Exists(databasePath + ".files"))
+            throw new IOException("Keep the damaged database and its photo files together for repair.");
         // Import into a new database first. Never publish over a healthy collection or leave
         // journals from the damaged one beside the new file.
         var directory = Path.GetDirectoryName(databasePath)!;
@@ -264,24 +268,29 @@ public sealed partial class OrchidStore
             if (!IsDamaged(databasePath) || HasJournal(databasePath))
                 throw new IOException("Cannot safely replace the current collection.");
 
-            var folder = Directory.CreateDirectory(Path.Combine(directory, "Recovery backups"));
-            var preserved = Path.Combine(folder.FullName, $"Damaged-{Guid.NewGuid():N}.db");
+            var preserved = Path.Combine(RecoveryFolder(directory), $"Damaged-{Guid.NewGuid():N}.db");
+            CollectionFiles.RequireFile(temporary);
+            CollectionFiles.CheckPath(preserved);
+            CollectionFiles.RequireFile(databasePath);
             File.Replace(temporary, databasePath, preserved);
             return preserved;
         }
         finally
         {
-            File.Delete(temporary);
+            CollectionFiles.TryDelete(temporary);
         }
     }
+
+    private static string RecoveryFolder(string directory) =>
+        Directory.CreateDirectory(CollectionFiles.External(Path.Combine(directory, "Recovery backups"), directory: true)).FullName;
 
     private static bool HasJournal(string path) =>
         File.Exists(path + "-wal") || File.Exists(path + "-shm") || File.Exists(path + "-journal");
 
     public (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path, bool replace = false)
     {
-        var options = new SqliteConnectionStringBuilder(_connectionString) { Mode = SqliteOpenMode.ReadWrite };
-        using var connection = new SqliteConnection(options.ToString());
+        path = CollectionFiles.External(path);
+        using var connection = CollectionConnection();
         connection.Open();
         using var snapshot = new SqliteConnection("Data Source=:memory:;Pooling=False");
         snapshot.Open();
@@ -302,6 +311,8 @@ public sealed partial class OrchidStore
         using var transaction = connection.BeginTransaction();
         command.Transaction = transaction;
         // Reserve the writer before checking or backing up so no edit can fall between them.
+        CollectionFiles.RequireFile(path);
+        CollectionFiles.RequireFile(_database);
         RequireEmptyAlbums(command);
         string? safety = null;
         command.CommandText = "SELECT EXISTS (SELECT 1 FROM main.orchids);";
@@ -310,9 +321,8 @@ public sealed partial class OrchidStore
             if (!replace)
                 throw new IOException("The collection is not empty.");
 
-            var directory = Path.GetDirectoryName(Path.GetFullPath(options.DataSource))!;
-            var folder = Directory.CreateDirectory(Path.Combine(directory, "Recovery backups"));
-            safety = Path.Combine(folder.FullName, $"Orchideskit-{DateTime.Now:yyyy-MM-dd-HHmmss}-{Guid.NewGuid():N}.db");
+            var folder = RecoveryFolder(Path.GetDirectoryName(_database)!);
+            safety = Path.Combine(folder, $"Orchideskit-{DateTime.Now:yyyy-MM-dd-HHmmss}-{Guid.NewGuid():N}.db");
             Backup(safety);
             using var verification = new SqliteConnection("Data Source=:memory:;Pooling=False");
             verification.Open();
@@ -320,6 +330,7 @@ public sealed partial class OrchidStore
         }
 
         // Copy data, not schema objects. Divisions reference events which reference plants.
+        CollectionFiles.RequireFile(_database);
         command.CommandText = """
             PRAGMA defer_foreign_keys = ON;
             DELETE FROM main.archives;
@@ -341,9 +352,10 @@ public sealed partial class OrchidStore
 
     public void Backup(string path, bool overwrite = false)
     {
-        path = Path.GetFullPath(path);
-        var sourceOptions = new SqliteConnectionStringBuilder(_connectionString) { Mode = SqliteOpenMode.ReadOnly };
-        using var source = new SqliteConnection(sourceOptions.ToString());
+        path = CollectionFiles.External(path);
+        if (Directory.Exists(path + ".files"))
+            throw new IOException("Choose a destination separate from an existing photo collection.");
+        using var source = CollectionConnection(SqliteOpenMode.ReadOnly);
         source.Open();
 
         // Publish only a closed, complete snapshot, on the same filesystem as the destination.
@@ -352,9 +364,8 @@ public sealed partial class OrchidStore
         try
         {
             // Looking up the unique staging file also catches aliases of the live directory.
-            var live = Path.GetFullPath(sourceOptions.DataSource);
-            var resolved = File.ResolveLinkTarget(live, returnFinalTarget: true)?.FullName ?? live;
-            if (IsLiveFile(live) || IsLiveFile(resolved) || HasJournal(path))
+            var resolved = File.ResolveLinkTarget(_database, returnFinalTarget: true)?.FullName ?? _database;
+            if (IsLiveFile(_database) || IsLiveFile(resolved) || HasJournal(path))
                 throw new IOException("Choose a destination separate from an active collection.");
 
             bool IsLiveFile(string database)
@@ -366,7 +377,8 @@ public sealed partial class OrchidStore
                     File.Exists(Path.Combine(Path.GetDirectoryName(database)!, Path.GetFileName(temporary)));
             }
 
-            var options = new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false };
+            var options = new SqliteConnectionStringBuilder { DataSource = temporary, Mode = SqliteOpenMode.ReadWrite, Pooling = false };
+            CollectionFiles.RequireFile(temporary);
             using (var copy = new SqliteConnection(options.ToString()))
             {
                 copy.Open();
@@ -375,11 +387,12 @@ public sealed partial class OrchidStore
                 using var command = copy.CreateCommand();
                 RequireEmptyAlbums(command);
             }
-            File.Move(temporary, path, overwrite);
+            CollectionFiles.RequireFile(_database);
+            CollectionFiles.Publish(temporary, path, overwrite);
         }
         finally
         {
-            File.Delete(temporary);
+            CollectionFiles.TryDelete(temporary);
         }
     }
 }

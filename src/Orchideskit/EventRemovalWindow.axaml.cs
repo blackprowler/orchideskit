@@ -80,7 +80,7 @@ public partial class EventRemovalWindow : Window
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or FormatException)
         {
-            Message.Text = "Nothing was saved. Check access to the data folder and try again.";
+            Message.Text = FileLinkException.Guidance(ex) ?? "Nothing was saved. Check access to the data folder and try again.";
         }
         Editor.IsEnabled = true;
         if (saved)

@@ -106,7 +106,7 @@ Keep the two versions in separate folders (D117). In the [collection data direct
 | `Photos/Optimized/` | Keep a reusable preview with the saved crop and rotation applied. Rebuild a missing or outdated preview from the original and saved edits. |
 | `collection.db` | Track photo identity, album, orchid, event when applicable, date rules, caption, main photo choice and edits. Files with the same name must stay distinct. |
 
-**Resize proposal.** Try a maximum long edge of 2,048 pixels, preserve proportions and never enlarge small images. Generate previews in the background on import and after edits. Reuse them when browsing. Measure processing time, peak memory, disk use and responsiveness with representative phone photos on Linux and Windows 11 before settling on a size. If processing a batch is too costly, prioritize visible photos and defer the rest.
+**Preview size.** Use a maximum long edge of 2,048 pixels, preserve proportions and never enlarge small images. Generate previews in the background on import and after edits. Reuse them when browsing. See the [M2-00b measurements](#m2-00b-implementation-review). Check larger batches with real photos in the album screens. If necessary, prioritize visible photos and defer the rest.
 
 ### Backup choices and safeguards
 
@@ -133,7 +133,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | --- | --- | --- |
 | [M2-00 Keep and recover original photos](#m2-00-keep-and-recover-original-photos) | Group | M2-00a–M2-00d |
 | [M2-00a Store photo identities and upgrade collections](#m2-00a-store-photo-identities-and-upgrade-collections) | Done | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
-| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | Ready | M2-00a |
+| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | In progress | M2-00a |
 | [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Backlog | M2-00b |
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Backlog | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
@@ -187,17 +187,18 @@ References [Migrations](../../src/Orchideskit/OrchidStore.Migrations.cs), [Backu
 
 #### M2-00b Import originals and rebuild previews
 
-Decisions D117, D130, D133, D138, D143, D144, D145. Use local files and prepared records. Check the [resize proposal](#originals-and-optimized-copies) on both platforms before choosing a preview size.
+Decisions D117, D130, D133, D138, D143, D144, D145, D146. Use local files and prepared records. Check the [preview size](#originals-and-optimized-copies) on both platforms with representative phone photos.
 
 Checks C02, C07, C09.
 
-References [Data directory](../../src/Orchideskit/App.axaml.cs), [File boundary specs](../../tests/Orchideskit.Tests/Specs/Persistence/FilesystemAndPlacementBoundarySpecs.cs).
+References [Data directory](../../src/Orchideskit/App.axaml.cs), [File boundary specs](../../tests/Orchideskit.Tests/Specs/Persistence/FilesystemAndPlacementBoundarySpecs.cs), [Hard-link specs](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoHardLinkSpecs.cs).
 
-- [ ] Import JPEG, PNG and WebP on Linux and Windows 11. Reopen offline and check each original, preview and caption. Repeat after recovery in M2-00d.
-- [ ] Import two different files with the same name. Remove the downloads and reopen offline. Each photo has its own unchanged original and a separate optimized copy.
-- [ ] Reuse an existing preview. Lose a preview and rebuild it without reimporting. If resizing fails, keep the original available and offer a retry. If the original is missing, report that clearly and never present the preview as the original.
-- [ ] Interrupt import, including a full disk. Reopen with a consistent collection and a usable previous backup. Retry without duplicates.
-- [ ] Check orientation before display or editing. Try large phone images, a large selection, wrong extensions, truncated data, malformed metadata and excessive dimensions. Handle failures without losing readable photos or inventing a date.
+- [x] Import JPEG, PNG and WebP on Linux and Windows 11. Reopen offline and check each original, preview and caption. Repeat after recovery in M2-00d.
+- [x] Import two different files with the same name. Remove the downloads and reopen offline. Each photo has its own unchanged original and a separate optimized copy.
+- [x] Reuse an existing preview. Lose a preview and rebuild it without reimporting. If resizing fails, keep the original available and offer a retry. If the original is missing, report that clearly and never present the preview as the original.
+- [x] Interrupt import, including a full disk. Reopen with a consistent collection and a usable previous backup. Retry without duplicates.
+- [x] Check orientation before display or editing. Try large phone images, a large selection, wrong extensions, truncated data, malformed metadata and excessive dimensions. Handle failures without losing readable photos or inventing a date.
+- [x] Reject hard-linked files at the [D146 boundaries](#d146-hard-linked-files). Preserve both names and retry after unlinking.
 
 #### M2-00c Create and validate backups
 
@@ -435,7 +436,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D127 | M2-00 | Make including the original photos in a [manual backup](#backup-choices-and-safeguards) optional. The collector can choose a portable backup with photos or a database-only backup. |
 | D128 | M2-01 | Clarify D125. When [removing the main photo](#removing-a-photo), take the next profile photo in diary order and wrap to the first at the end. |
 | D129 | M2-00 | [Include photos by default](#backup-choices-and-safeguards) on every manual backup. Warn when the collector opts out and before recovering a photo-free backup over a collection with photos. Always include photos in automatic safety copies so undo restores the whole diary. |
-| D130 | M2-00 | Support JPEG, PNG and WebP. HEIC is outside M2 because the collector does not currently use it. |
+| D130 | M2-00 | Identify JPEG, PNG and WebP by content. Accept a readable file even when its extension is wrong. HEIC is outside M2 because the collector does not currently use it. |
 | D131 | M2-01, M2-02 | Allow [multiple files per selection](#adding-photos). Flag unreadable files and let the collector continue with valid ones or cancel. |
 | D132 | M2-01, M2-02 | Warn about an identical photo in the same orchid’s album, but allow another copy. |
 | D133 | M2-00, M2-01, M2-02, M2-04 | Allow a short optional caption per photo, independent of event notes. |
@@ -451,6 +452,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D143 | M2 storage and background work | Isolate each collection and its files. Back up one consistent state. Complete or roll back interrupted changes together. Protect managed paths and keep the lock until background work finishes. Discard stale results after edits or replacement. |
 | D144 | M2-00b, M2-01c, M2-04b, M2-03, M1-13 | Check large and malformed inputs, orientation and photo-heavy collections on both platforms. Measure responsiveness, memory and disk use including previews, temporary files and safety copies. Avoid decoding full previews for every thumbnail. Transparency and animation require no special handling or tests in M2. |
 | D145 | M2-00 | **Approved · Tier 3 · 2026-12-29.** [Store photo identities in SQLite and recover one consistent collection](#d145-photo-storage-and-recovery). |
+| D146 | M2-00b | **Approved · Tier 3 · 2026-12-30.** [Reject hard-linked files](#d146-hard-linked-files) to keep each database with its own photos. |
 
 ### D145 Photo storage and recovery
 
@@ -469,6 +471,12 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 For imports and recovery, durably record the operation’s old and fresh keys, then stage and flush originals under fresh keys before committing their rows together. Keep previous files until commit. After a valid reopen reconcile the operation with the committed collection. Reclaim only proven abandoned or superseded app files. Missing, empty or damaged databases alone never authorize deletion. Rebuild previews and never match old files by photo ID.
 
 See the [M2-00a spec review](#m2-00a-spec-review) for the approved updates to passing tests. Later stories will review changes to the backup format and picker separately.
+
+### D146 Hard-linked files
+
+**Approved · Tier 3 · 2026-12-30.** A hard link gives one file two names. Opening the same database under both names can split its photo folders and bypass the collection lock. Apply D145 to existing regular files at database open, photo import, preview and original access, backup and recovery. Require exactly one link and recheck when using a file after review. If the count is unknown or greater than one, stop before mutation and explain how to retry with an independent file. Leave both names and their contents intact. Keep independent copies eligible for duplicate review.
+
+Use a small Native AOT compatible check for Linux `statx` and Windows `GetFileInformationByHandle`. Keep OS details inside the file boundary. Avoid opening and closing a live SQLite database separately on Linux because that can release process locks. Directory link counts have different semantics. A path check alone cannot prevent a concurrent file swap. Verify on both hosts and inspect the implementation line by line.
 
 ## Session log
 
@@ -497,6 +505,73 @@ See the [M2-00a spec review](#m2-00a-spec-review) for the approved updates to pa
 - 2026-12-29 · The collector approved [D145](#d145-photo-storage-and-recovery), [all 35 M2-00a cases and the listed version updates](#m2-00a-spec-review). The collector requested documentation and commit only. Implementation remains paused.
 - 2026-12-29 · The collector started implementation. M2-00a passed Linux and Windows 11 verification. Tier 3 human inspection remains open.
 - 2026-12-30 · The collector approved the [M2-00a implementation](#m2-00a-implementation-review) at `d6987c5`. Marked M2-00a done and M2-00b ready for specs.
+- 2026-12-30 · Started M2-00b under D145. The collector confirmed format detection by content (D130). Reached Red and paused for Tier 3 spec approval.
+- 2026-12-30 · The collector approved the 55 M2-00b cases and implementation began.
+- 2026-12-30 · All 55 passed on both hosts. A native probe exposed a hard-link defect. Paused at Red on 10 additional cases for approval of D146 and the regression specs.
+- 2026-12-30 · The collector approved D146 and the 10 hard-link regression cases. Started the fix with all 65 cases frozen.
+- 2026-12-30 · M2-00b passed all 65 cases and the full suite on Linux and Windows 11. Retained 2,048 pixels after the resize and dispatcher trials. Awaiting Tier 3 human inspection.
+
+### M2-00b implementation review
+
+**D146 fix.** The Linux probe originally opened three photos through a second name for the same database but looked in the wrong photo folder. [File checks](../../src/Orchideskit/CollectionFiles.cs#L19-L121) now verify one link on regular files and stop if that cannot be confirmed. Inspect the native layouts, directory handling, [database connections](../../src/Orchideskit/OrchidStore.cs#L11-L32), [publication and deletion](../../src/Orchideskit/CollectionFiles.cs#L144-L179), and [retry guidance](../../src/Orchideskit/MainWindow.axaml.cs#L235-L320) in the main window and editors. A concurrent path swap between checking and use is still possible.
+
+**Green after D146.** All 65 approved cases passed unchanged on both hosts. Linux `bash scripts/scratch.sh verify` passed locked restore, diff, 39 Python tests, code health, formatting, Debug build and security. Windows 11 Pro 26300 ran the full suite in Release. Both Release builds had 0 warnings and 0 errors. Native AOT publish and isolated `--smoke-check` passed on linux-x64 and win-x64.
+
+| Host | .NET passed / failed / skipped | Line coverage | Orchid | OrchidStore |
+| --- | --- | --- | --- | --- |
+| Linux | 926 / 0 / 0 | 93.8% | 100% | 95.8% |
+| Windows 11 | 926 / 0 / 0 | 93.6% | 100% | 95.9% |
+
+**Native checks.** The published Linux app on Xvfb showed independent-file guidance for a hard-linked database. After removing the extra link, it reopened and saved one new orchid. On Windows the published app rejected a hard-linked lock file with exit code 1 and preserved the other file. A private 12 MiB Linux filesystem ran out of space while writing an original. Reopening kept the existing photo, its original and preview, the source and the previous backup unchanged. No extra files remained. Retry added exactly one photo.
+
+**Lookup cost on Linux.** Mean warm times were 0.081 ms for [path and link checks](../../src/Orchideskit/CollectionFiles.cs#L26-L60) over 1,000 calls, 2.66 ms for original access with digest verification and 2.97 ms for cached preview access over 30 calls each. The [recovery fingerprint](../../src/Orchideskit/OrchidStore.PhotoImports.cs#L49-L73) runs once per import. With two photos, ten runs averaged 0.047 ms for one orchid and 8.85 ms for 10,000 orchids. These are local measurements with warm caches.
+
+**Dispatcher timing.** Retain the 2,048-pixel long edge for M2-00b. During a three-image import through `MainWindow.ImportPhotosAsync`, the headless Avalonia dispatcher continued processing timer events on both hosts. Linux took 1,577 ms with 140 ticks, the first at 158 ms and at most 18 ms between subsequent ticks. Windows took 932 ms with 50 ticks and a longest interval of 165 ms including startup. The Windows probe did not identify when that gap occurred. Check perceived responsiveness again in the album screens with real phone photos.
+
+**D146 verification checkout.** Applied and reversed the source and test patch at Windows `573d3d1`. Its SHA-256 was `e0666fe041a0f9d16d1a850d9b1d12351e5b25f4ef8cf38163c9fe8d88dd29ee`. All 41 file hashes matched before and after verification. Removed the clean child and kept branch `blackprowler/m200b-d146-8769`. Windows automatic approval review blocked deletion of `%TEMP%\orchideskit-m200b-d146-verification` by policy. The logs remain outside the checkout.
+
+**D146 Orca run.** `run_8769995b0f4f` used Linux main at `bf89049` for implementation `ctx_1c38c2e9f19d`, `ctx_34e05187c3c8`, focused checks `ctx_1e30fb5480d9`, `ctx_b2c71ad6ccfb`, full verification `ctx_db232940f57d` and smoke `ctx_c2a4c25de5bd`, `ctx_3c824ae6d5a8`. Windows checks used `ctx_d34c94798afb` and `ctx_1fa983d8ad19`. Models and efforts matched. YOLO was verified except on the final Linux smoke resume. All workers released.
+
+#### Evidence before D146
+
+**Review scope against `bf89049`.** Inspect [collection locking](../../src/Orchideskit/App.axaml.cs#L106), [Close during import](../../src/Orchideskit/MainWindow.axaml.cs#L290), [database open](../../src/Orchideskit/OrchidStore.cs#L11), [backup and recovery](../../src/Orchideskit/OrchidStore.Backup.cs), [selection and import](../../src/Orchideskit/OrchidStore.Photos.cs), [interrupted imports](../../src/Orchideskit/OrchidStore.PhotoImports.cs) and [preview publication](../../src/Orchideskit/OrchidStore.PhotoPreviews.cs). [Image processing](../../src/Orchideskit/PhotoImage.cs) currently limits each file to 128 MiB, 64 million pixels and 32,768 pixels per side. [Metadata](../../src/Orchideskit/PhotoMetadata.cs) reads EXIF capture dates. No package or schema changes. The picker and album screens come later.
+
+**Green before the hard-link cases.** The 55 approved cases passed unchanged on both hosts. Linux `bash scripts/scratch.sh verify` passed 39 Python tests, Debug build, health, formatting and security. All 916 .NET tests passed with 0 failed and 0 skipped. Line coverage was 94.1% overall, 100% for Orchid and 96.2% for OrchidStore. Windows 11 Pro 26300 Release passed 916/916 with 0 failures or skips and 93.7% coverage. Both Release builds had 0 warnings and 0 errors. Native AOT publish and isolated `--smoke-check` passed on linux-x64 and win-x64.
+
+**Native probes.** On Linux a subprocess killed after the import journal appeared reopened with zero rows and no staged files or originals. Retry saved three photos. Blocking staging with a regular file also left zero rows and retry succeeded. Linux rejected a symlink input and Windows rejected a junction. The suite exercised SQLite’s `SQLITE_FULL` error.
+
+**Resize trial.** Three generated 4,032 × 3,024 JPEGs produced 2,048 × 1,536 previews per host. Linux import took 1,179 ms with peak process RSS 171,343,872 bytes. Originals used 10,963,950 bytes, previews 1,721,412 bytes and sampled staging peaked at 3,654,931 bytes, then returned to zero. A 10 ms monitor saw a maximum 14 ms gap. Windows import took 1,117 ms with peak working set 326,832,128 bytes including image generation. Originals used 12,222,657 bytes, previews 2,161,732 bytes and sampled staging peaked at 4,073,684 bytes. Samples can miss short spikes. Neither worker thread measured UI responsiveness.
+
+**Additional Red.** [PhotoHardLinkSpecs](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoHardLinkSpecs.cs) adds 10 cases. Linux `FullyQualifiedName~Specs.Persistence.PhotoHardLink` ran 0 passed, 10 failed and 0 skipped. Nine expected an IOException and got none. [Review](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoHardLinkSpecs.cs#L101) returned no problem for a linked input. Combined with PhotoFile the totals were 55 passed, 10 failed and 0 skipped. Full verification passed restore, diff, 39 Python tests, health, formatting and build. Only the new cases failed with 916 passed, 10 failed and 0 skipped. Coverage validation and security did not run after Red. Windows Release reproduced all 10 hard-link failures and passed the original 55 cases with no skips. The fixture created two names for the same file on both platforms.
+
+**Windows checkout.** Applied and reversed two verified source and test patches at `573d3d1`. The initial 30-file patch had SHA-256 `0903899c146177ce52ae5683ddda6df0a414b666e0c09e802ed3967ffa5d18cd`. The 31-file patch adding PhotoHardLinkSpecs had SHA-256 `58681e8a18143f0105be15d0973a7d1623f1916550320f05df557ec3dd1544a4`. File hashes matched before and after each run. The first Windows probe used system TEMP for helpers. The follow-up ran inside scratch. Removed the clean Windows child and kept branch `blackprowler/m200b-check-3005`.
+
+**Desktop.** Linux Release on Xvfb at 1× in light mode showed zero plants and ignored blank Enter at 1280×800. Adding Phalaenopsis 'Léa' via Enter and button preserved IDs 2 then 1 across restart. At 720×600 the controls were visible and Add orchid created and selected Vanda #1. Windows interactive checks remain open.
+
+**Orca.** Run `run_3005dfad554b` on Linux main used implementation `ctx_6796e01260d7`, `ctx_6c2e49bbd0c6`, checks `ctx_be7e00df5695`, `ctx_974257b00d58`, `ctx_b4ba4aba3d43`, full verification `ctx_beb358caab0a`, smoke `ctx_ba6c877d6c72`, `ctx_facf3cdf17eb`, `ctx_675e0faa4da2` and regression specs `ctx_100c455f7943`. Windows checks used `ctx_f18da5333528`, `ctx_a88a20a6d75e` and `ctx_7e781a571305`. Fresh launches matched the requested models, efforts and YOLO. Resumed Linux sessions lacked YOLO confirmation. All workers released.
+
+### M2-00b spec review
+
+**Approved on 2026-12-30.** The 55 cases below use the [photo operations](../../tests/Orchideskit.Tests/Harness/PhotoFileDriver.cs#L11-L54), [prepared collection](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileData.cs) and [image fixtures](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileImages.cs). No production code or existing tests changed during the spec phase.
+
+| Cases | What to inspect |
+| --- | --- |
+| [17 import](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileImportSpecs.cs) | Reopen offline with original bytes, captions, exact orchid and event IDs and dates. Check same names, repeat imports, wrong extensions, malformed files and a 100-file selection. |
+| [17 preview](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFilePreviewSpecs.cs) | Check all eight EXIF orientations, proportional resizing, crop then rotation, reuse, rebuilding, retry, missing originals and stale work. |
+| [4 save](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileSaveSpecs.cs) | Cancel, lose a source, abort the second insert or trigger SQLite’s `SQLITE_FULL`. Preserve the previous backup and edits and retry once. |
+| [7 interruption](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileInterruptionSpecs.cs) | Capture staged files before commit. Reopen with either database state, preserve unrelated files and protect originals if the database is missing, empty or damaged. Check concurrent recovery. |
+| [9 filesystem](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileBoundarySpecs.cs) | Isolate database roots, reject unsafe backup destinations and prevent redirected writes. |
+| [1 lifetime](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileLifetimeSpecs.cs) | Keep the collection lock while a background import blocks Close. |
+
+**Linux at `bf89049`.** Baseline `bash scripts/scratch.sh verify` passed 39 Python tests and 861/861 .NET tests with no skips. Line coverage was 94.7% overall, 100% for Orchid and 98.1% for OrchidStore. Security passed.
+
+**Focused Red.** After fixing two analyzer errors, `FullyQualifiedName~Specs.Persistence.PhotoFile` ran 55 cases with 0 passed, 55 failed and 0 skipped. Seven [backup calls](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileBoundarySpecs.cs#L17-L61) accepted managed destinations where an IOException was expected. The other 48 reached the [driver assertion](../../tests/Orchideskit.Tests/Harness/PhotoFileDriver.cs#L51) for missing operations. These were 33 for `ImportPhotos`, 12 for `InspectPhotos` and one each for `PhotoOriginal`, `PreparePhotoPreview` and `MainWindow.ImportPhotosAsync`. Inspect the assertions beyond those calls as the operations become available.
+
+**Full Red.** `bash scripts/scratch.sh verify` passed locked restore, diff, 39 Python tests, code health, formatting and Debug build. Of 916 .NET tests, 861 passed, 55 failed and 0 skipped. Only new cases failed. Verification stopped before coverage validation and security.
+
+**Follow-up.** The implementation review records Green and the remaining native checks. Repeat recovery with photos in M2-00d.
+
+**Orca.** Linux main run `run_dc78b87f991b` used Specs `ctx_769a69589153`, `ctx_5c27051c82e9`, `ctx_8aa9742da855` and checks `ctx_d040fd1e54a9`, `ctx_78f2eb4d6fc4`, `ctx_f6d65303c12f`. Initial models, efforts and YOLO launches matched. YOLO could not be confirmed on the resumed Terra terminal. All worker terminals released. No disposable checkout.
 
 ### M2-00a implementation review
 
@@ -541,4 +616,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-00a approved and complete at `d6987c5`.** Next is [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews). Start with Tier 3 specs under [D145](#d145-photo-storage-and-recovery) and checks C02, C07 and C09. Show Red and obtain approval before implementation.
+**M2-00b awaits line-by-line human inspection of the [implementation and verification evidence](#m2-00b-implementation-review).** D145, D146 and all 65 specs are approved. Linux and Windows 11 each passed 926 tests. Review the changes since `bf89049` and record the outcome before closing M2-00b or starting M2-00c.

@@ -107,9 +107,10 @@ public partial class MainWindow
         {
             Message.Text = "Enter an orchid name.";
         }
-        catch (DbException)
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Message.Text = "Couldn’t save this orchid. Check access to the data folder and try again.";
+            Message.Text = FileLinkException.Guidance(ex) ??
+                "Couldn’t save this orchid. Check access to the data folder and try again.";
         }
         finally
         {

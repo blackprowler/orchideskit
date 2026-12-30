@@ -26,6 +26,9 @@ public partial class MainWindow
         return file is null ? null : file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
     }
 
+    private static bool IsBackupFailure(Exception error) =>
+        error is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException;
+
     private async void BackUpCollection(object? sender, RoutedEventArgs e)
     {
         if (_store is null || !BackupAction.IsEnabled)
@@ -55,9 +58,10 @@ public partial class MainWindow
             await Task.Run(() => _store.Backup(path, overwrite: exists));
             ShowBackupMessage("Backup saved.");
         }
-        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        catch (Exception ex) when (IsBackupFailure(ex))
         {
-            ShowBackupMessage("Couldn’t back up the collection. Choose another file or check folder access.");
+            ShowBackupMessage(FileLinkException.Guidance(ex) ??
+                "Couldn’t back up the collection. Choose another file or check folder access.");
         }
         finally
         {
@@ -118,9 +122,9 @@ public partial class MainWindow
             if (safety is not null)
                 await new ReplaceBackupWindow().ShowSafetyCopy(this, safety);
         }
-        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        catch (Exception ex) when (IsBackupFailure(ex))
         {
-            Message.Text = "Couldn’t recover. Check the file and folder access.";
+            Message.Text = FileLinkException.Guidance(ex) ?? "Couldn’t recover. Check the file and folder access.";
         }
         finally
         {

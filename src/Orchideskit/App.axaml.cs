@@ -105,10 +105,10 @@ public partial class App : Application
 
     internal static (string Path, FileStream Lease) LockCollection()
     {
-        var directory = DataDirectory();
+        var directory = CollectionFiles.External(DataDirectory(), directory: true);
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "collection.db");
         // Recovery can reuse IDs. Hold the handle, not a file-exists flag, for the window's lifetime.
-        return (path, File.Open(path + "-lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+        return (path, File.Open(CollectionFiles.External(path + "-lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
     }
 }

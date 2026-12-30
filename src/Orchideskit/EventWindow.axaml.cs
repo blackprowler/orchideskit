@@ -185,11 +185,11 @@ public partial class EventWindow : Window
         {
             saved = await SaveDraft(draft, names);
         }
-        catch (DbException)
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Message.Text = DataContext is Orchid plant
+            Message.Text = FileLinkException.Guidance(ex) ?? (DataContext is Orchid plant
                 ? $"Couldn’t save the event for #{plant.Id}. Check access to the data folder and try again."
-                : "No events were saved. Check access to the data folder and try again.";
+                : "No events were saved. Check access to the data folder and try again.");
         }
         catch (ArgumentException)
         {

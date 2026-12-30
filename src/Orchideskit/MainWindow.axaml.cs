@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private int _timelineRequest;
     private int _pendingReads;
     private bool _closeAfterReads;
+    private bool _importingPhotos;
     private readonly TranslateTransform _pinnedProfile = new();
 
     private WindowPlacement _placement;
@@ -239,7 +240,9 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Message.Text = "Is this collection already open? Close other copies of Orchideskit, check folder access and restart.";
+            Message.Text = ex is FileLinkException { InnerException: null }
+                ? ex.Message
+                : "Is this collection already open? Close other copies of Orchideskit, check folder access and restart.";
         }
         finally
         {
@@ -281,8 +284,43 @@ public partial class MainWindow : Window
                     "This collection version isn’t supported. Open it with a compatible version of Orchideskit.",
                 CollectionProblem.InvalidData =>
                     "Couldn’t open your collection because some data is invalid. Keep the original safe and get help checking a copy.",
-                _ => "Couldn’t open your collection. Check access to the data folder, then restart Orchideskit."
+                _ => FileLinkException.Guidance(ex) ??
+                    "Couldn’t open your collection. Check access to the data folder, then restart Orchideskit."
             };
+        }
+    }
+
+    internal async Task<long[]> ImportPhotosAsync(long orchidId, long? eventId,
+        (string Path, string? ProfileDate, string Caption)[] files, CancellationToken cancellationToken)
+    {
+        if (_store is not { } store || !IsVisible || !Workspace.IsEnabled || !Entry.IsEnabled || !BackupAction.IsEnabled)
+            throw new InvalidOperationException("Wait for the collection to be available and try again.");
+
+        _importingPhotos = true;
+        BackupAction.IsEnabled = false;
+        Message.Text = "Importing photos…";
+        try
+        {
+            var selection = files.ToArray();
+            var ids = await Task.Run(() => store.ImportPhotos(orchidId, eventId, selection, cancellationToken), cancellationToken);
+            Message.Text = "Photos saved.";
+            return ids;
+        }
+        catch (OperationCanceledException)
+        {
+            Message.Text = "Photo import cancelled.";
+            throw;
+        }
+        catch (Exception error) when (error is IOException or ArgumentException)
+        {
+            Message.Text = FileLinkException.Guidance(error) ??
+                "Couldn’t save the photos. Check the selection and available space, then try again.";
+            throw;
+        }
+        finally
+        {
+            _importingPhotos = false;
+            BackupAction.IsEnabled = true;
         }
     }
 
@@ -291,9 +329,12 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (_store is not null && !BackupAction.IsEnabled)
         {
-            // Don't queue a close behind pending reads or start a draft prompt during backup.
+            // Don't queue a close behind pending reads or start a draft prompt during a file operation.
             e.Cancel = true;
-            ShowBackupMessage("Backup in progress. Please close Orchideskit again when it finishes.");
+            if (_importingPhotos)
+                Message.Text = "Importing photos. Please close Orchideskit again when the import finishes.";
+            else
+                ShowBackupMessage("Backup in progress. Please close Orchideskit again when it finishes.");
             return;
         }
         if (!Workspace.IsEnabled || (_store is not null && !Entry.IsEnabled))

@@ -58,15 +58,14 @@ public partial class ArchiveWindow : Window
         var saved = false;
         try
         {
-            saved = await Task.Run(() => archive is null
-                ? Store.Restore(plant.Id)
-                : Store.Archive(plant.Id, archive.Reason, archive.Date, archive.Note));
+            saved = await SaveArchiveAsync(plant.Id, archive);
             if (!saved)
                 Message.Text = $"Orchid #{plant.Id} is no longer available. Cancel and reopen your collection.";
         }
-        catch (DbException)
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Message.Text = $"Couldn’t save changes to #{plant.Id}. Check access to the data folder and try again.";
+            Message.Text = FileLinkException.Guidance(ex) ??
+                $"Couldn’t save changes to #{plant.Id}. Check access to the data folder and try again.";
         }
         Entry.IsEnabled = true;
         if (saved)
@@ -74,6 +73,11 @@ public partial class ArchiveWindow : Window
         else
             FocusAction(sender, e);
     }
+
+    private Task<bool> SaveArchiveAsync(long id, ArchiveEntry? archive) =>
+        Task.Run(() => archive is null
+            ? Store.Restore(id)
+            : Store.Archive(id, archive.Reason, archive.Date, archive.Note));
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {

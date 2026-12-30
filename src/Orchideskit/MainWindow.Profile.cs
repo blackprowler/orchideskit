@@ -138,7 +138,8 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            editor.Message.Text = $"Couldn’t save the profile for #{draft.Id}. Check access to the data folder and try again.";
+            editor.Message.Text = FileLinkException.Guidance(ex) ??
+                $"Couldn’t save the profile for #{draft.Id}. Check access to the data folder and try again.";
         }
         finally
         {

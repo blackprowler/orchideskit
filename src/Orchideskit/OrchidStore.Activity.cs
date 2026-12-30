@@ -27,7 +27,7 @@ public sealed partial class OrchidStore
 
     private ActivityEntry[] ReadActivity(bool removed)
     {
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         // Canonical UTC round-trip text sorts chronologically down to the last tick, NULL last.
@@ -58,7 +58,7 @@ public sealed partial class OrchidStore
             return (false, []);
 
         var restoring = targets[0].RemovedUtc.HasValue;
-        using var connection = new SqliteConnection(_connectionString);
+        using var connection = CollectionConnection();
         connection.Open();
         // Reserve the writer until every preview and link has been checked and every update has succeeded.
         using var transaction = connection.BeginTransaction();

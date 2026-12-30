@@ -135,7 +135,7 @@ public partial class ActivityBatchWindow : Window
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Message.Text = "Nothing was saved. Check access to the data folder and try again.";
+            Message.Text = FileLinkException.Guidance(ex) ?? "Nothing was saved. Check access to the data folder and try again.";
         }
         catch (ArgumentException)
         {

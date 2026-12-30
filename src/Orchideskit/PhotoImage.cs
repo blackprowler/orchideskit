@@ -1,0 +1,127 @@
+using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Security.Cryptography;
+using SkiaSharp;
+
+namespace Orchideskit;
+
+internal sealed record PhotoCrop(long X, long Y, long Width, long Height);
+
+internal sealed record PhotoFrame(string Key, string Digest, PhotoCrop? Crop, int Turns);
+
+internal static class PhotoImage
+{
+    // One picture at a time. Bound both compressed input and the allocation before decoding.
+    internal const int MaximumBytes = 128 * 1024 * 1024;
+    private const int LongEdge = 2048;
+
+    internal static string? Inspect(byte[] bytes)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        using var bitmap = Decode(codec, bytes);
+        return PhotoMetadata.CaptureDate(bytes, codec.EncodedFormat);
+    }
+
+    private static SKBitmap Decode([NotNull] SKCodec? codec, ReadOnlySpan<byte> bytes)
+    {
+        if (codec is null || !CompleteImage(bytes, codec.EncodedFormat))
+            throw new IOException("Choose a complete JPEG, PNG or WebP picture.");
+        var info = codec.Info;
+        if (info.Width is <= 0 or > 32768 || info.Height is <= 0 or > 32768 ||
+            (long)info.Width * info.Height > 64_000_000)
+            throw new IOException("The picture is too large to open safely.");
+
+        var bitmap = new SKBitmap();
+        try
+        {
+            var pixels = new SKImageInfo(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            if (!bitmap.TryAllocPixels(pixels) || codec.GetPixels(pixels, bitmap.GetPixels()) != SKCodecResult.Success)
+                throw new IOException("The picture could not be fully decoded.");
+            bitmap.SetImmutable();
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
+    }
+
+    private static bool CompleteImage(ReadOnlySpan<byte> bytes, SKEncodedImageFormat format) => format switch
+    {
+        SKEncodedImageFormat.Jpeg => bytes.IndexOf((ReadOnlySpan<byte>)[0xff, 0xd9]) >= 0,
+        SKEncodedImageFormat.Png => bytes.IndexOf((ReadOnlySpan<byte>)[0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]) >= 0,
+        SKEncodedImageFormat.Webp => bytes.Length >= 12 && BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]) <= bytes.Length - 8,
+        _ => false
+    };
+
+    internal static byte[] Preview(byte[] bytes, PhotoFrame frame)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        using var bitmap = Decode(codec, bytes);
+        using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
+        using var preview = Render(image, codec.EncodedOrigin, frame);
+        using var jpeg = preview.Encode(SKEncodedImageFormat.Jpeg, 88)
+            ?? throw new IOException("Could not encode the display copy.");
+
+        // One cache file per key. A JPEG comment binds these pixels to the exact framing
+        // and original, so checking the cache needs neither a directory scan nor a decode.
+        var encoded = jpeg.ToArray();
+        return [0xff, 0xd8, 0xff, 0xfe, 0, 34, .. Stamp(frame, encoded.AsSpan(2)), .. encoded.AsSpan(2)];
+    }
+
+    internal static bool Matches(ReadOnlySpan<byte> bytes, PhotoFrame frame) =>
+        bytes.Length > 38 && bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xd8, 0xff, 0xfe, 0, 34]) &&
+        bytes.Slice(6, 32).SequenceEqual(Stamp(frame, bytes[38..]));
+
+    private static byte[] Stamp(PhotoFrame frame, ReadOnlySpan<byte> jpeg)
+    {
+        var crop = frame.Crop;
+        var edits = string.Create(CultureInfo.InvariantCulture,
+            $"{frame.Key}/{frame.Digest}/{crop?.X}/{crop?.Y}/{crop?.Width}/{crop?.Height}/{frame.Turns}/{LongEdge}");
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(System.Text.Encoding.UTF8.GetBytes(edits));
+        hash.AppendData(jpeg);
+        return hash.GetHashAndReset();
+    }
+
+    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame frame)
+    {
+        var (width, height) = (int)origin >= 5 ? (image.Height, image.Width) : (image.Width, image.Height);
+        var crop = frame.Crop ?? new PhotoCrop(0, 0, width, height);
+        if (crop.Width <= 0 || crop.Height <= 0 || crop.X < 0 || crop.Y < 0 ||
+            crop.X > width - crop.Width || crop.Y > height - crop.Height)
+            throw new IOException("The saved crop is outside this picture.");
+
+        var (w, h) = frame.Turns % 2 == 0 ? (crop.Width, crop.Height) : (crop.Height, crop.Width);
+        var scale = Math.Min(1, (double)LongEdge / Math.Max(w, h));
+        using var target = new SKBitmap(Math.Max(1, (int)Math.Round(w * scale)), Math.Max(1, (int)Math.Round(h * scale)));
+        using var canvas = new SKCanvas(target);
+        canvas.Clear(SKColors.White);
+        // Work from the output centre back to the source. The clip is the oriented crop.
+        canvas.Translate(target.Width / 2f, target.Height / 2f);
+        canvas.Scale((float)target.Width / w, (float)target.Height / h);
+        canvas.RotateDegrees(frame.Turns * 90);
+        canvas.Translate((width - crop.Width) / 2f - crop.X, (height - crop.Height) / 2f - crop.Y);
+        ApplyOrigin(canvas, origin);
+        canvas.DrawImage(image, -image.Width / 2f, -image.Height / 2f, new SKSamplingOptions(SKFilterMode.Linear));
+        return SKImage.FromBitmap(target) ?? throw new IOException("Could not render the display copy.");
+    }
+
+    private static void ApplyOrigin(SKCanvas canvas, SKEncodedOrigin origin)
+    {
+        switch (origin)
+        {
+            case SKEncodedOrigin.TopRight: canvas.Scale(-1, 1); break;
+            case SKEncodedOrigin.BottomRight: canvas.RotateDegrees(180); break;
+            case SKEncodedOrigin.BottomLeft: canvas.Scale(1, -1); break;
+            case SKEncodedOrigin.LeftTop: canvas.RotateDegrees(90); canvas.Scale(1, -1); break;
+            case SKEncodedOrigin.RightTop: canvas.RotateDegrees(90); break;
+            case SKEncodedOrigin.RightBottom: canvas.RotateDegrees(90); canvas.Scale(-1, 1); break;
+            case SKEncodedOrigin.LeftBottom: canvas.RotateDegrees(270); break;
+        }
+    }
+}

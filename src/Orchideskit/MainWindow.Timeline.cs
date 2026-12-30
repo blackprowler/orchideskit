@@ -57,7 +57,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or FormatException)
         {
             if (StillCurrent())
-                Activity.ShowFailure(_activityConfirmation);
+                Activity.ShowFailure(_activityConfirmation, FileLinkException.Guidance(ex));
         }
         finally
         {
@@ -130,13 +130,11 @@ public partial class MainWindow
             Timeline.ItemsSource = entries;
             TimelineMessage.Text = confirmation ?? (entries.Count == 0 ? "No events yet." : null);
         }
-        catch (DbException)
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
         {
             if (request == _timelineRequest)
             {
-                TimelineMessage.Text = eventSaved
-                    ? $"{confirmation} Couldn’t refresh events. Check folder access and choose Reload History."
-                    : savedChange + "Couldn’t load events. Check access to the data folder and choose Reload History.";
+                TimelineMessage.Text = HistoryFailure(ex, confirmation, savedChange);
                 ReloadHistoryAction.IsVisible = true;
             }
         }
@@ -147,6 +145,14 @@ public partial class MainWindow
 
         if (eventSaved && request == _timelineRequest && AddEventAction.IsFocused)
             RevealSavedTimelineEvent(editedId, addingChildren);
+    }
+
+    private static string HistoryFailure(Exception error, string? confirmation, string? savedChange)
+    {
+        var failure = FileLinkException.Guidance(error) ?? (confirmation is not null
+            ? "Couldn’t refresh events. Check folder access and choose Reload History."
+            : "Couldn’t load events. Check access to the data folder and choose Reload History.");
+        return confirmation is not null ? $"{confirmation} {failure}" : savedChange + failure;
     }
 
     private async void ReloadHistory(object? sender, RoutedEventArgs e)
