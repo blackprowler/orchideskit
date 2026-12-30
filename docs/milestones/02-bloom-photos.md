@@ -572,6 +572,15 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 - 2026-12-30 · [Independent review and verification](#m2-01a-review-follow-up) cleared four D150 findings under D152. Reproduced the separate [recovery failure](#d151-recovery-regression) on both hosts. The collector approved a single confirmation of journal disappearance under D151. Keep the current single-user design.
 - 2026-12-30 · The collector approved controlling the timing of the eight recovery cases. [Final verification](#d151-recovery-regression) passed on both hosts. Commit, sync main and stop.
 - 2026-12-31 · [Native file selection](#m2-01a-native-file-selection) passed on Linux and Windows 11. Updated the desktop guide’s Tab order to match D150.
+- 2026-12-31 · The collector accepted M2-01a functionality and requested a [visual review](#m2-01a-photo-layout-review) of Add photos and the saved profile. Keep the agreed main picture.
+
+### M2-01a photo layout review
+
+**Open.** The collector flagged small previews, empty space, repeated form fields and scrolling. Keep the [approved square beside the name and ID](../design/README.md#m2-photo-diary) under D136. The [planning sketch](../design/sketches/m2-photo-diary.html) uses 384 DIPs at regular width and 228 at narrow width. The current [80 DIP previews](../../src/Orchideskit/ProfilePhotoRow.axaml#L5) precede Notes and History. The main picture is still pending in M2-01b.
+
+**Local comparison.** Open `artifacts/m201a-30c1b64f/compare.html` in the Linux checkout. Compare compact rows with a large preview and filmstrip for Add photos. On the profile, compare **View photos** alone with an extra strip. The sketch simulates the album and later features. Both choices are pending. Chromium passed 100 layout and interaction checks across one and ten photos, both options per view and both sizes.
+
+**Native comparison.** At `89a26a9`, Ctrl+A in the GTK picker selected ten fictional PNGs. One save stored ten distinct pictures for #1. [Edit photo](../../src/Orchideskit/ProfilePhotoWindow.axaml.cs#L123) saved June 2025 and “Summer bloom” without changing the main choice. The Linux screenshots are beside the comparison. Run `run_30c1b64f20fd` used Git `ctx_cca7f4eb7c78`, Linux desktop `ctx_6c26260bdd5f` and UI/UX Designer `ctx_9efbf96a4bd0`. The reopened desktop worker lacked YOLO confirmation. Removed the clean Windows child after the compiler released the SDK and kept its branch.
 
 ### M2-01a native file selection
 
@@ -905,4 +914,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a awaits collector review.** [Native file selection](#m2-01a-native-file-selection) passed on both hosts after the [D152 review](#m2-01a-review-follow-up) and [D151 verification](#d151-recovery-regression). Review the screenshots and remaining desktop gaps before sign-off. [M2-01b](#m2-01b-choose-and-remove-the-main-photo) follows acceptance. Preserve D148 and prior gaps.
+**M2-01a remains in progress.** Functionality accepted. Resolve the [Add photos and profile layouts](#m2-01a-photo-layout-review) with the collector before UI changes. Keep D136 and coordinate the main picture with [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
