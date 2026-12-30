@@ -20,6 +20,35 @@ internal static class CollectionFiles
     internal static bool SamePath(string first, string second) =>
         first.Equals(second, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
+    internal static bool HasJournal(string path) =>
+        File.Exists(path + "-wal") || File.Exists(path + "-shm") || File.Exists(path + "-journal");
+
+    internal static void CheckDatabaseFiles(string path)
+    {
+        RequireFile(path);
+        CheckPath(path + "-wal");
+        CheckPath(path + "-shm");
+        CheckPath(path + "-journal");
+    }
+
+    internal static void CheckBackupDestination(string database, string path, string temporary)
+    {
+        // Looking up the unique staging file also catches aliases of the live directory.
+        var resolved = File.ResolveLinkTarget(database, returnFinalTarget: true)?.FullName ?? database;
+        if (IsLiveFile(database) || IsLiveFile(resolved) || HasJournal(path) ||
+            File.Exists(path + "-lock") || Directory.Exists(path + ".files"))
+            throw new IOException("Choose a destination separate from an active collection.");
+
+        bool IsLiveFile(string source)
+        {
+            var name = Path.GetFileName(source);
+            var target = Path.GetFileName(path);
+            return (target.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+                    target.StartsWith(name + "-", StringComparison.OrdinalIgnoreCase)) &&
+                File.Exists(Path.Combine(Path.GetDirectoryName(source)!, Path.GetFileName(temporary)));
+        }
+    }
+
     internal static void CheckPath(string path, bool directory = false, bool external = false) =>
         CheckComponents(path, directory, external, required: false);
 

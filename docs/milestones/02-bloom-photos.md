@@ -134,8 +134,8 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-00 Keep and recover original photos](#m2-00-keep-and-recover-original-photos) | Group | M2-00a–M2-00d |
 | [M2-00a Store photo identities and upgrade collections](#m2-00a-store-photo-identities-and-upgrade-collections) | Done | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
 | [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | Done | M2-00a |
-| [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Ready | M2-00b |
-| [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Backlog | M2-00c |
+| [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Done | M2-00b |
+| [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Ready | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
 | [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Backlog | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
 | [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Backlog | M2-01a |
@@ -202,18 +202,18 @@ References [Data directory](../../src/Orchideskit/App.axaml.cs), [File boundary 
 
 #### M2-00c Create and validate backups
 
-Decisions D117, D124, D127, D129, D142, D143, D145. Use [More → Back up](#backup-choices-and-safeguards) with prepared records for both albums, an archived plant and a removed event.
+Decisions D117, D124, D127, D129, D142, D143, D145, D146, D147, D148. Use [More → Back up](#backup-choices-and-safeguards) with prepared records for both albums, an archived plant and a removed event.
 
 Checks C01, C02, C06, C07, C09.
 
 References [Backup store](../../src/Orchideskit/OrchidStore.Backup.cs), [Backup specs](../../tests/Orchideskit.Tests/Specs/Persistence/BackupRecoveryEdgeCaseSpecs.cs).
 
-- [ ] Include photos by default. Verify the backup contains all required originals byte for byte, including those for the archived plant and removed event. Check the completion message and unchanged live diary.
-- [ ] Make a backup without photos. Check the warning, completion message and unchanged live diary. Start another backup and check that **Include photos** is selected again.
-- [ ] Distinguish a deliberate omission from damage. A missing required original must never produce a successful full backup. Report the failure and offer a retry.
-- [ ] Interrupt backup, including a full disk. Reopen with a consistent collection and a usable previous backup. Retry without duplicates.
-- [ ] Inspect a photo-free backup for leftover originals, previews, photo records, captions, edits and main choices. Confirm none travel with it.
-- [ ] Start backup during simulated import, replacement, editing and removal. Inspect each snapshot for a single consistent point in time. Repeat through recovery in M2-00d. Keep the prior destination intact on failure. Reject managed photo destinations and aliases. Repeat the [Close and lock checks](../../tests/Orchideskit.Tests/Specs/Workflows/BackupCloseSpecs.cs).
+- [x] Include photos by default. Verify the backup contains all required originals byte for byte, including those for the archived plant and removed event. Check the completion message and unchanged live diary.
+- [x] Make a backup without photos. Check the warning, completion message and unchanged live diary. Start another backup and check that **Include photos** is selected again.
+- [x] Distinguish a deliberate omission from damage. A missing required original must never produce a successful full backup. Report the failure and offer a retry.
+- [x] Interrupt backup, including a full disk. Reopen with a consistent collection and a usable previous backup. Retry without duplicates.
+- [x] Inspect a photo-free backup for leftover originals, previews, photo records, captions, edits and main choices. Confirm none travel with it.
+- [x] Start backup during simulated import, replacement, editing and removal. Inspect each snapshot for a single consistent point in time. Repeat through recovery in M2-00d. Keep the prior destination intact on failure. Reject managed photo destinations and aliases. Repeat the [Close and lock checks](../../tests/Orchideskit.Tests/Specs/Workflows/BackupCloseSpecs.cs).
 
 #### M2-00d Recover records and photos together
 
@@ -453,6 +453,8 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D144 | M2-00b, M2-01c, M2-04b, M2-03, M1-13 | Check large and malformed inputs, orientation and photo-heavy collections on both platforms. Measure responsiveness, memory and disk use including previews, temporary files and safety copies. Avoid decoding full previews for every thumbnail. Transparency and animation require no special handling or tests in M2. |
 | D145 | M2-00 | **Approved · Tier 3 · 2026-12-29.** [Store photo identities in SQLite and recover one consistent collection](#d145-photo-storage-and-recovery). |
 | D146 | M2-00b | **Approved · Tier 3 · 2026-12-30.** [Reject hard-linked files](#d146-hard-linked-files) to keep each database with its own photos. |
+| D147 | M2-00c | **Approved · Tier 3 · 2026-12-30.** [Portable backup format](#d147-portable-backup-format) and testing before recovery is ready. |
+| D148 | M2-00c | **Accepted limitation · 2026-12-30.** Leave [temporary backup files left by a crash](#m2-00c-implementation-review) for manual cleanup. Keep automatic cleanup for handled failures. |
 
 ### D145 Photo storage and recovery
 
@@ -477,6 +479,14 @@ See the [M2-00a spec review](#m2-00a-spec-review) for the approved updates to pa
 **Approved · Tier 3 · 2026-12-30.** A hard link gives one file two names. Opening the same database under both names can split its photo folders and bypass the collection lock. Apply D145 to existing regular files at database open, photo import, preview and original access, backup and recovery. Require exactly one link and recheck when using a file after review. If the count is unknown or greater than one, stop before mutation and explain how to retry with an independent file. Leave both names and their contents intact. Keep independent copies eligible for duplicate review.
 
 Use a small Native AOT compatible check for Linux `statx` and Windows `GetFileInformationByHandle`. Keep OS details inside the file boundary. Avoid opening and closing a live SQLite database separately on Linux because that can release process locks. Directory link counts have different semantics. A path check alone cannot prevent a concurrent file swap. Verify on both hosts and inspect the implementation line by line.
+
+### D147 Portable backup format
+
+**Approved · Tier 3 · 2026-12-30.** Write a ZIP with `manifest.json`, `collection.db` and, when requested, one `originals/<file key>` per photo. Use 32 lowercase hexadecimal digits for each key. The UTF-8 manifest has `version` 1, `includePhotos` and an `entries` array. List every payload exactly once by `name`, uncompressed byte `size` and lowercase hexadecimal `sha256` of those bytes. Exclude the manifest itself and all previews. Verify the closed ZIP against the requested mode, database and originals before publication.
+
+Limit the uncompressed manifest to 16 MiB. Keep the existing limits per original of 128 MiB, 64 million pixels and 32,768 pixels per side. Explicit omission keeps plants and history in a clean database with empty albums, no photo sequence value above zero, no free pages and no residual photo data. Full backup must fail if an original is missing or damaged.
+
+Exercise **More → Back up** through an internal opt-in until M2-00d supports recovery. Keep the normal picker and automatic safety copies on the existing path under D145. Retain D106 Close protection and D146 link checks.
 
 ## Session log
 
@@ -511,6 +521,60 @@ Use a small Native AOT compatible check for Linux `statx` and Windows `GetFileIn
 - 2026-12-30 · The collector approved D146 and the 10 hard-link regression cases. Started the fix with all 65 cases frozen.
 - 2026-12-30 · M2-00b passed all 65 cases and the full suite on Linux and Windows 11. Retained 2,048 pixels after the resize and dispatcher trials. Awaiting Tier 3 human inspection.
 - 2026-12-30 · The collector completed line-by-line inspection and approved the [M2-00b implementation](#m2-00b-implementation-review) at `73deba1`. Marked M2-00b done and M2-00c ready for specs.
+- 2026-12-30 · Started M2-00c under D145 and D146. Proposed D147 and paused at Red for human review of 85 cases.
+- 2026-12-30 · The collector approved D147 and all 85 M2-00c cases for implementation.
+- 2026-12-30 · All 85 passed unchanged on both hosts. A Linux process exit left a staged ZIP after retry. Paused for a cleanup decision and Tier 3 implementation inspection.
+- 2026-12-30 · The collector chose option A, manual cleanup after a crash (D148). Tier 3 implementation inspection remains pending.
+- 2026-12-30 · The collector approved the [M2-00c implementation](#m2-00c-implementation-review). Marked M2-00c done and M2-00d ready for specs.
+
+### M2-00c implementation review
+
+**Accepted limitation · C09 and D148.** A Linux child exited with code 73 after closing the staged ZIP and before verification. The previous ZIP and live diary survived. Reopening and retrying produced a valid backup with one photo. The sibling `.orchideskit-<guid>.part` survived retry and can contain original photos and captions. Earlier termination could also leave a private temporary database. The disposable check removed its files. After a crash, cleanup is manual. The app cannot prove ownership from a filename alone and does not scan for or delete abandoned backup files on restart or retry.
+
+**Approved on 2026-12-30.** Reviewed against `bd3dc2c`. Normal manual backups and automatic safety copies remain on the existing path. The portable flow is internal until recovery supports it.
+
+| Area | Production changes to inspect line by line |
+| --- | --- |
+| Snapshot and publication | [Portable backup](../../src/Orchideskit/OrchidStore.PortableBackup.cs#L9-L105) holds SQLite’s writer reservation through capture, copies only named non-photo columns for omission and verifies the closed sibling ZIP before moving it. Check [destination and sidecar guards](../../src/Orchideskit/CollectionFiles.cs#L23-L50) and [shared row copying and legacy backup](../../src/Orchideskit/OrchidStore.Backup.cs#L328). |
+| Validation | [ZIP and manifest](../../src/Orchideskit/BackupArchive.cs), [database, records and temporary files](../../src/Orchideskit/OrchidStore.PortableBackup.cs#L106), [photo rows and digests](../../src/Orchideskit/OrchidStore.PhotoPreviews.cs#L19-L57) and [decode and oriented crop](../../src/Orchideskit/PhotoImage.cs#L91). Check resource use again before accepting external archives in M2-00d. The database is streamed and has no separate uncompressed size cap. |
+| More → Back up | [Choice and warning](../../src/Orchideskit/BackupOptionsWindow.axaml), [keyboard and focus](../../src/Orchideskit/BackupOptionsWindow.axaml.cs) and [picker, confirmation, background work and status](../../src/Orchideskit/MainWindow.BackupRecovery.cs#L10-L117). |
+
+**Green.** Fixed S3267 and CA1862 before discovery. The first run passed 80/85. Four keyboard cases timed out at Close and Escape released a key on a disposed dialog. Completing Enter and Escape on key release fixed all five. Linux passed 85/85 and 26/26 regressions (7 Close, 10 hard links, 9 recovery edge cases). Windows passed 85/85 in Release. No failures or skips in the final runs. All eight approved test and harness files stayed unchanged.
+
+| Check | Linux | Windows 11 Pro 26300 |
+| --- | --- | --- |
+| Full .NET suite | Debug 1,011 passed, 0 failed, 0 skipped | Release 1,011 passed, 0 failed, 0 skipped |
+| Line coverage | 93.2% overall, 100% Orchid, 96.1% OrchidStore | 93.2% overall, 100% Orchid, 96.1% OrchidStore |
+| Release build | 0 warnings, 0 errors | 0 warnings, 0 errors |
+| Native AOT publish and isolated `--smoke-check` | linux-x64 passed | win-x64 passed |
+
+**Linux checks.** `bash scripts/scratch.sh verify` passed locked restore, diff, 39 Python tests (0 failed, 0 skipped), code health, format, Debug build, coverage and security. A private 1 MiB filesystem produced real ENOSPC. Both that failure and staged truncation preserved the previous backup and live diary. Retry succeeded. A separate probe imported a 127-byte PNG for Phalaenopsis Léa. The full ZIP contained identical bytes and the caption. The photo-free database contained neither photo rows nor the private caption.
+
+**Desktop.** The initial Linux smoke run returned partial results. The 35 workflow and publication cases passed with no skips. On private Mutter/Xwayland, the native host exercised light and dark, 1280×800 and 720×600, duplicate names across restart, the existing `.db` path, both ZIP modes, warning, Escape, confirmation, selection, failure and retry. A follow-up used a real photo and mixed keyboard and pointer input. Close during staging kept the window open with an explanation in both modes. Focus returned to More and a fresh Close exited. The host supplied destination paths. The native picker, separate end-to-end keyboard and pointer runs, OS scaling, spoken feedback and rendered contrast remain unverified. Windows background input was unavailable, so interactive Windows checks remain open.
+
+**Verification checkout.** Windows setup and locked restore passed at `573d3d1`. The source and test patch had SHA-256 `4d2c4e6c8e45d4061f77b3d87d2b3174637c25159b4745285330e27bc53d03ec`. The 53-file aggregate matched `2e1cf1f9bc647b57b92154f9541a5cb367cadc2e0a2547779e794d24fcf26644` before and after checks. Reversed the patch and removed the clean child. Kept branch `blackprowler/m200c-check-b225`.
+
+**Orca.** Run `run_b225f48fb0d1` used Linux main for implementation `ctx_c6271a2ccf03`, `ctx_e8b1279c295b`, `ctx_0d4d1efdee00`, focused checks `ctx_b33753216139`, `ctx_1bd63725078f`, `ctx_3ded6e4be348`, verification `ctx_378aec96ca33` and smoke `ctx_890d988b2551`, `ctx_141c81074bf7`. Windows verification used `ctx_e4933a4281a8`. Models and efforts matched. YOLO was verified on fresh launches and the reused smoke terminal. The four reopened implementation and focused terminals lacked the launch flag and YOLO could not be confirmed. All workers released.
+
+### M2-00c spec review
+
+**Approved on 2026-12-30.** Eight new files under `tests/Orchideskit.Tests`. No production code or existing tests changed during the spec phase. Inspect the [operation bindings](../../tests/Orchideskit.Tests/Harness/PortableBackupDriver.cs), [independent ZIP and SQLite checks](../../tests/Orchideskit.Tests/Specs/Persistence/PortableBackupData.cs) and [window driver](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.PortableBackup.cs) alongside the cases.
+
+| Cases | What to inspect |
+| --- | --- |
+| [12 contents](../../tests/Orchideskit.Tests/Specs/Persistence/PortableBackupContentsSpecs.cs) | Both choices, committed WAL changes, archived plants, removed events, exact originals, omission without remnants, damaged originals and retry. |
+| [29 validation](../../tests/Orchideskit.Tests/Specs/Persistence/PortableBackupValidationSpecs.cs) | Verify independent packages offline. Reject inconsistent manifests, unsafe or duplicate entries, bad links between records, incorrect digests and invalid images. |
+| [20 publication](../../tests/Orchideskit.Tests/Specs/Persistence/PortableBackupPublicationSpecs.cs) | Preserve the previous backup through truncation, simulated disk full, late changes and failed overwrite. Protect managed destinations, aliases and hard links. Reopen and retry. |
+| [9 concurrent writes](../../tests/Orchideskit.Tests/Specs/Persistence/PortableBackupConcurrencySpecs.cs) | Simulate commit and rollback of import, replacement, editing and removal. Attempt a second write between the snapshot and original capture. |
+| [15 workflows](../../tests/Orchideskit.Tests/Specs/Workflows/PortableBackupWorkflowSpecs.cs) | Defaults, warning, results, retry, cancellation, confirmation, repeated Close and lock lifetime. Check keyboard and pointer access, focus and reading position with larger text in both themes and sizes. |
+
+**Linux at `bd3dc2c`.** Baseline through `bash scripts/scratch.sh` passed 926/926 .NET tests with no skips. Corrected CA1859, S6966 and two WAL setup failures before counting Red. The final `FullyQualifiedName~PortableBackup` run built and ran all 85 cases with 0 passed, 85 failed and 0 skipped. The [missing operation assertion](../../tests/Orchideskit.Tests/Harness/PortableBackupDriver.cs#L32) reported 41 for `OrchidStore.CreatePortableBackup`, 29 for `OrchidStore.ValidatePortableBackup` and 15 for `MainWindow.EnablePortableBackup`. Assertions beyond those calls still need to run.
+
+**Full Red.** `bash scripts/scratch.sh verify` passed locked restore, diff, 39 Python tests, code health, formatting and Debug build with warnings treated as errors. Of 1,011 .NET cases, 926 passed, 85 failed and 0 skipped. Only new cases failed. The full report showed 32 missing operations directly and 53 exception mismatches inside expected I/O failures. The focused run identified all underlying errors. Raw coverage was 4,651/4,956 lines and 1,991/2,386 branches. Verification stopped before coverage enforcement and security.
+
+**Follow-up.** The implementation review records Green and the remaining inspection and native checks. Repeat through recovery in M2-00d.
+
+**Orca.** Linux main run `run_b9dbba300200` used Specs `ctx_1e7ae47fc2b3`, `ctx_123540608ac1`, `ctx_4763b3e8f92c`, focused checks `ctx_1a094b493066`, `ctx_b6a8b9a538d8`, `ctx_c9f0c0614cfe`, `ctx_d92e91006cca` and verification `ctx_c655410772e1`. Models and efforts matched. YOLO was verified on the initial launches and the reused Specs terminal. The three resumed Terra launches lacked the YOLO flag and permission evidence was insufficient to confirm it. All workers released. No disposable checkout.
 
 ### M2-00b implementation review
 
@@ -617,4 +681,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-00b approved and complete at `73deba1`.** Next is [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups). Start with Tier 3 specs under [D145](#d145-photo-storage-and-recovery) and checks C01, C02, C06, C07 and C09. Preserve [D146 hard-link safeguards](#d146-hard-linked-files). Show Red and obtain human spec approval before implementation.
+**M2-00c approved and complete.** Next is [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together). Start with Tier 3 specs under D145–D147 and checks C01, C02, C06, C07 and C09. Preserve [D148 and the recorded verification gaps](#m2-00c-implementation-review). Show Red and obtain human spec approval before implementation.

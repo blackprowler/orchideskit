@@ -88,14 +88,28 @@ internal static class PhotoImage
         return hash.GetHashAndReset();
     }
 
-    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame frame)
+    internal static void ValidateOriginal(byte[] bytes, PhotoFrame frame)
     {
-        var (width, height) = (int)origin >= 5 ? (image.Height, image.Width) : (image.Width, image.Height);
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        using var bitmap = Decode(codec, bytes);
+        OrientedCrop(bitmap.Width, bitmap.Height, codec.EncodedOrigin, frame);
+    }
+
+    private static (int Width, int Height, PhotoCrop Crop) OrientedCrop(
+        int sourceWidth, int sourceHeight, SKEncodedOrigin origin, PhotoFrame frame)
+    {
+        var (width, height) = (int)origin >= 5 ? (sourceHeight, sourceWidth) : (sourceWidth, sourceHeight);
         var crop = frame.Crop ?? new PhotoCrop(0, 0, width, height);
         if (crop.Width <= 0 || crop.Height <= 0 || crop.X < 0 || crop.Y < 0 ||
             crop.X > width - crop.Width || crop.Y > height - crop.Height)
             throw new IOException("The saved crop is outside this picture.");
+        return (width, height, crop);
+    }
 
+    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame frame)
+    {
+        var (width, height, crop) = OrientedCrop(image.Width, image.Height, origin, frame);
         var (w, h) = frame.Turns % 2 == 0 ? (crop.Width, crop.Height) : (crop.Height, crop.Width);
         var scale = Math.Min(1, (double)LongEdge / Math.Max(w, h));
         using var target = new SKBitmap(Math.Max(1, (int)Math.Round(w * scale)), Math.Max(1, (int)Math.Round(h * scale)));

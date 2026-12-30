@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Orchideskit.BackupOptionsWindow"
+        Classes="dialog" Title="Back up collection" Width="440" SizeToContent="Height" MaxHeight="420"
+        WindowStartupLocation="CenterOwner" CanResize="False" ShowInTaskbar="False">
+  <Grid Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12" KeyboardNavigation.TabNavigation="Cycle">
+    <CheckBox x:Name="IncludePhotos" Content="Include photos" IsChecked="True" HorizontalAlignment="Left"
+              AutomationProperties.Name="Include photos" />
+    <StackPanel Grid.Row="1">
+      <TextBlock Text="This backup will save your collection, history and original photos, including those from archived orchids and removed events."
+                 TextWrapping="Wrap" IsVisible="{Binding #IncludePhotos.IsChecked}" />
+      <TextBlock Text="This backup will save your collection and history. You won’t be able to restore your photos from it."
+                 TextWrapping="Wrap" IsVisible="{Binding !#IncludePhotos.IsChecked}" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <WrapPanel Grid.Row="2" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
+      <Button x:Name="CancelAction" Content="Cancel" IsCancel="True" />
+      <Button x:Name="ChooseFile" Content="Choose file…" Classes="accent" />
+    </WrapPanel>
+  </Grid>
+</Window>

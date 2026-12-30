@@ -8,6 +8,15 @@ namespace Orchideskit;
 public partial class MainWindow
 {
     private string? _backupProgress;
+    private bool _portableBackup;
+    private Action<string>? _backupStaged;
+
+    // Keep the normal picker on .db until recovery can read portable backups.
+    internal void EnablePortableBackup(Action<string>? staged = null)
+    {
+        _portableBackup = true;
+        _backupStaged = staged;
+    }
 
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
@@ -29,24 +38,44 @@ public partial class MainWindow
     private static bool IsBackupFailure(Exception error) =>
         error is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException;
 
+    private async Task<(string Path, bool Overwrite, bool? IncludePhotos)?> ChooseBackup()
+    {
+        bool? includePhotos = null;
+        if (_portableBackup)
+        {
+            var choice = new BackupOptionsWindow { RequestedThemeVariant = RequestedThemeVariant };
+            includePhotos = await choice.ShowDialog<bool?>(this);
+            if (includePhotos is null)
+                return null;
+        }
+
+        var extension = _portableBackup ? "zip" : "db";
+        var path = await (PickBackupPath ?? SaveAs)(new FilePickerSaveOptions
+        {
+            Title = "Back up collection",
+            SuggestedFileName = $"Orchideskit-{DateTime.Today:yyyy-MM-dd}.{extension}",
+            DefaultExtension = extension,
+            // Confirm the final path ourselves: some pickers append the extension afterwards.
+            ShowOverwritePrompt = false
+        });
+        if (path is null)
+            return null;
+        var exists = await Task.Run(() => File.Exists(path));
+        if (exists && !await new ReplaceBackupWindow().Confirm(this, path))
+            return null;
+        return (path, exists, includePhotos);
+    }
+
     private async void BackUpCollection(object? sender, RoutedEventArgs e)
     {
-        if (_store is null || !BackupAction.IsEnabled)
+        if (_store is not { } store || !BackupAction.IsEnabled)
             return;
 
         BackupAction.IsEnabled = false;
+        bool? photoChoice = null;
         try
         {
-            var path = await (PickBackupPath ?? SaveAs)(new FilePickerSaveOptions
-            {
-                Title = "Back up collection",
-                SuggestedFileName = $"Orchideskit-{DateTime.Today:yyyy-MM-dd}.db",
-                DefaultExtension = "db",
-                // Confirm the final path ourselves: some pickers append the extension afterwards.
-                ShowOverwritePrompt = false
-            });
-            var exists = path is not null && await Task.Run(() => File.Exists(path));
-            if (path is null || (exists && !await new ReplaceBackupWindow().Confirm(this, path)))
+            if (await ChooseBackup() is not { } choice)
             {
                 ShowBackupMessage("Backup cancelled.");
                 return;
@@ -55,13 +84,28 @@ public partial class MainWindow
             // Keep the explanation if Close was already requested in the picker or confirmation.
             if (_backupProgress is null)
                 ShowBackupMessage("Backing up collection…");
-            await Task.Run(() => _store.Backup(path, overwrite: exists));
-            ShowBackupMessage("Backup saved.");
+            photoChoice = choice.IncludePhotos;
+            if (photoChoice is { } includePhotos)
+            {
+                var staged = _backupStaged;
+                await Task.Run(() => store.CreatePortableBackup(choice.Path, includePhotos, choice.Overwrite, staged: staged));
+                ShowBackupMessage(includePhotos ? "Backup saved with photos." : "Backup saved without photos.");
+            }
+            else
+            {
+                await Task.Run(() => store.Backup(choice.Path, choice.Overwrite));
+                ShowBackupMessage("Backup saved.");
+            }
         }
         catch (Exception ex) when (IsBackupFailure(ex))
         {
-            ShowBackupMessage(FileLinkException.Guidance(ex) ??
-                "Couldn’t back up the collection. Choose another file or check folder access.");
+            var message = photoChoice switch
+            {
+                true => "Couldn’t back up. Check the original photos, folder access and free space, then try again.",
+                false => "Couldn’t back up. Check folder access and free space, then try again.",
+                null => "Couldn’t back up the collection. Choose another file or check folder access."
+            };
+            ShowBackupMessage(FileLinkException.Guidance(ex) ?? message);
         }
         finally
         {

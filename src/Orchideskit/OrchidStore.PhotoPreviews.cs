@@ -13,8 +13,11 @@ public sealed partial class OrchidStore
             """;
         command.Parameters.AddWithValue("$id", id);
         using var row = command.ExecuteReader();
-        if (!row.Read())
-            return null;
+        return row.Read() ? ReadFrame(row) : null;
+    }
+
+    private static PhotoFrame ReadFrame(SqliteDataReader row)
+    {
         var key = row.GetString(0);
         var digest = row.GetString(1);
         if (key.Length != 32 || digest.Length != 64)

@@ -226,7 +226,7 @@ public sealed partial class OrchidStore
     private static bool IsDamaged(string path)
     {
         CollectionFiles.RequireFile(path);
-        if (File.ResolveLinkTarget(path, returnFinalTarget: false) is not null || HasJournal(path))
+        if (File.ResolveLinkTarget(path, returnFinalTarget: false) is not null || CollectionFiles.HasJournal(path))
             return false;
 
         var options = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false };
@@ -265,7 +265,7 @@ public sealed partial class OrchidStore
         {
             new OrchidStore(temporary).Recover(backup);
             // Even a read-only SQLite connection may create WAL sidecars. Check again after closing it.
-            if (!IsDamaged(databasePath) || HasJournal(databasePath))
+            if (!IsDamaged(databasePath) || CollectionFiles.HasJournal(databasePath))
                 throw new IOException("Cannot safely replace the current collection.");
 
             var preserved = Path.Combine(RecoveryFolder(directory), $"Damaged-{Guid.NewGuid():N}.db");
@@ -283,9 +283,6 @@ public sealed partial class OrchidStore
 
     private static string RecoveryFolder(string directory) =>
         Directory.CreateDirectory(CollectionFiles.External(Path.Combine(directory, "Recovery backups"), directory: true)).FullName;
-
-    private static bool HasJournal(string path) =>
-        File.Exists(path + "-wal") || File.Exists(path + "-shm") || File.Exists(path + "-journal");
 
     public (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path, bool replace = false)
     {
@@ -331,6 +328,15 @@ public sealed partial class OrchidStore
 
         // Copy data, not schema objects. Divisions reference events which reference plants.
         CollectionFiles.RequireFile(_database);
+        CopyCollectionRows(command);
+        // Read the new rows before committing: a failed refresh must not leave the UI on old IDs.
+        var plants = ListAll(connection, transaction);
+        transaction.Commit();
+        return (plants, safety);
+    }
+
+    private static void CopyCollectionRows(SqliteCommand command)
+    {
         command.CommandText = """
             PRAGMA defer_foreign_keys = ON;
             DELETE FROM main.archives;
@@ -344,10 +350,6 @@ public sealed partial class OrchidStore
                 SELECT id, orchid_id, reason, event_date, note, recorded_on, restored_on FROM saved.archives;
             """;
         command.ExecuteNonQuery();
-        // Read the new rows before committing: a failed refresh must not leave the UI on old IDs.
-        var plants = ListAll(connection, transaction);
-        transaction.Commit();
-        return (plants, safety);
     }
 
     public void Backup(string path, bool overwrite = false)
@@ -363,20 +365,7 @@ public sealed partial class OrchidStore
         File.Open(temporary, FileMode.CreateNew).Dispose();
         try
         {
-            // Looking up the unique staging file also catches aliases of the live directory.
-            var resolved = File.ResolveLinkTarget(_database, returnFinalTarget: true)?.FullName ?? _database;
-            if (IsLiveFile(_database) || IsLiveFile(resolved) || HasJournal(path))
-                throw new IOException("Choose a destination separate from an active collection.");
-
-            bool IsLiveFile(string database)
-            {
-                var name = Path.GetFileName(database);
-                var target = Path.GetFileName(path);
-                return (target.Equals(name, StringComparison.OrdinalIgnoreCase) ||
-                        target.StartsWith(name + "-", StringComparison.OrdinalIgnoreCase)) &&
-                    File.Exists(Path.Combine(Path.GetDirectoryName(database)!, Path.GetFileName(temporary)));
-            }
-
+            CollectionFiles.CheckBackupDestination(_database, path, temporary);
             var options = new SqliteConnectionStringBuilder { DataSource = temporary, Mode = SqliteOpenMode.ReadWrite, Pooling = false };
             CollectionFiles.RequireFile(temporary);
             using (var copy = new SqliteConnection(options.ToString()))
