@@ -133,8 +133,8 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | --- | --- | --- |
 | [M2-00 Keep and recover original photos](#m2-00-keep-and-recover-original-photos) | Group | M2-00a–M2-00d |
 | [M2-00a Store photo identities and upgrade collections](#m2-00a-store-photo-identities-and-upgrade-collections) | Done | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
-| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | In progress | M2-00a |
-| [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Backlog | M2-00b |
+| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | Done | M2-00a |
+| [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Ready | M2-00b |
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Backlog | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
 | [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Backlog | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
@@ -510,6 +510,7 @@ Use a small Native AOT compatible check for Linux `statx` and Windows `GetFileIn
 - 2026-12-30 · All 55 passed on both hosts. A native probe exposed a hard-link defect. Paused at Red on 10 additional cases for approval of D146 and the regression specs.
 - 2026-12-30 · The collector approved D146 and the 10 hard-link regression cases. Started the fix with all 65 cases frozen.
 - 2026-12-30 · M2-00b passed all 65 cases and the full suite on Linux and Windows 11. Retained 2,048 pixels after the resize and dispatcher trials. Awaiting Tier 3 human inspection.
+- 2026-12-30 · The collector completed line-by-line inspection and approved the [M2-00b implementation](#m2-00b-implementation-review) at `73deba1`. Marked M2-00b done and M2-00c ready for specs.
 
 ### M2-00b implementation review
 
@@ -616,4 +617,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-00b awaits line-by-line human inspection of the [implementation and verification evidence](#m2-00b-implementation-review).** D145, D146 and all 65 specs are approved. Linux and Windows 11 each passed 926 tests. Review the changes since `bf89049` and record the outcome before closing M2-00b or starting M2-00c.
+**M2-00b approved and complete at `73deba1`.** Next is [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups). Start with Tier 3 specs under [D145](#d145-photo-storage-and-recovery) and checks C01, C02, C06, C07 and C09. Preserve [D146 hard-link safeguards](#d146-hard-linked-files). Show Red and obtain human spec approval before implementation.
