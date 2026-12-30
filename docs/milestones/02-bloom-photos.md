@@ -137,7 +137,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Done | M2-00b |
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Done | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
-| [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Ready | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
+| [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | In progress | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
 | [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Backlog | M2-01a |
 | [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Backlog | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
@@ -238,7 +238,7 @@ Start on the profile. Check the main picture there before exercising the same ch
 
 #### M2-01a Add and date profile photos
 
-Decisions D111, D112, D113, D116, D117, D131, D132, D133, D138, D139, D140, D141. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
+Decisions D111, D112, D113, D116, D117, D131, D132, D133, D138, D139, D140, D141, D150. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
 
 Checks C02, C03, C04, C05, C06, C07, C09.
 
@@ -456,6 +456,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D147 | M2-00c | **Approved · Tier 3 · 2026-12-30.** [Portable backup format](#d147-portable-backup-format) and testing before recovery is ready. |
 | D148 | M2-00c | **Accepted limitation · 2026-12-30.** Leave [temporary backup files left by a crash](#m2-00c-implementation-review) for manual cleanup. Keep automatic cleanup for handled failures. |
 | D149 | M2-00d | **Approved · Tier 3 · 2026-12-30.** [Recovery and undo](#d149-recovery-and-undo) for portable and older backups. |
+| D150 | M2-01a | **Approved · Tier 3 · 2026-12-30.** [Review and edit profile photos](#d150-review-and-edit-profile-photos) with a local picker, safe retry and focus return. |
 
 ### D145 Photo storage and recovery
 
@@ -496,6 +497,14 @@ Exercise **More → Back up** through an internal opt-in until M2-00d supports r
 Before replacing a working collection with plants, verify a full ZIP safety copy even if it has no photos. Show the path and explain how to undo with **More → Recover**. If SQLite reports damage at startup or the collector separately confirms loss of a missing live original under D142, preserve the database and surviving files together for repair, keeping their relative paths. Show the repair location and explain that verified undo is unavailable. An access error, damaged original or full disk cannot authorize this exception.
 
 Keep D147’s manifest and image limits. Stream the database and check the declared length and digest. There is no separate database size cap. Check disk exhaustion and memory use with external archives before sign-off. Keep [D148’s manual cleanup after a crash](#m2-00c-implementation-review).
+
+### D150 Review and edit profile photos
+
+**Approved · Tier 3 · 2026-12-30.** On active and archived profiles, use **Edit profile → Add photos → Archive orchid** (or **Restore orchid**) in visual and Tab order. Keep **Add photos** available after import. Bind the local file picker and review to the opening orchid’s ID. Inspect files off the UI thread. Show the name and ID in one modal review with scrolling rows in selection order and reachable actions at both widths.
+
+Name unreadable files and offer a retry when none are readable. Leave **Add anyway** unchecked for each repeat. Suggest the capture date and accept a year, month, day or blank. Allow an optional caption without a new length limit. Save accepted originals together once. If a reviewed source changes, identify it and require a fresh selection before saving. Keep the first accepted picture main in an empty album. Show dates and captions in [diary order](#photo-dates). **Edit photo** changes a saved date or caption by photo ID without changing the main choice, framing or files.
+
+Keep the collection lock and block conflicting actions and repeated Close while busy. Cancel or Escape discards the draft. Preserve failed drafts for retry. After a successful save with a display failure, offer **Reload photos** without another write. Return to the same profile and reading position. Focus the opener, or another photo action there if it disappeared.
 
 ## Session log
 
@@ -539,6 +548,31 @@ Keep D147’s manifest and image limits. Stream the database and check the decla
 - 2026-12-30 · The collector approved D149, all 76 cases and the specified updates to existing tests. Started M2-00d implementation.
 - 2026-12-30 · All 76 cases and the full suite passed on both hosts after correcting dialog timing and the Windows repair path. Paused for [M2-00d implementation review](#m2-00d-implementation-review).
 - 2026-12-30 · The collector approved the [M2-00d implementation](#m2-00d-implementation-review). Marked M2-00d done and M2-01a ready for specs.
+- 2026-12-30 · Started M2-01a. Proposed D150 and 35 workflows. Paused at Red for human spec approval.
+- 2026-12-30 · The collector approved D150, all 35 workflows and the four keyboard test updates. Stop after committing and syncing the specs.
+
+### M2-01a spec review
+
+**Approved on 2026-12-30.** The collector approved [D150](#d150-review-and-edit-profile-photos), the following cases and the keyboard changes below. Production code and existing test assertions were unchanged at Red.
+
+| Cases | What to inspect |
+| --- | --- |
+| [7 imports](../../tests/Orchideskit.Tests/Specs/Workflows/ProfilePhotoWorkflowSpecs.cs) | Same-name orchids, offline previews, EXIF and unknown dates, main choice, Bloom isolation, mixed selections, duplicate warnings and independent copies. |
+| [10 edits and date checks](../../tests/Orchideskit.Tests/Specs/Workflows/ProfilePhotoEditSpecs.cs) | Append in Archive, correct partial dates, clear captions and dates, reject invalid and future dates, preserve notes, originals and framing. |
+| [6 failures](../../tests/Orchideskit.Tests/Specs/Workflows/ProfilePhotoFailureSpecs.cs) | Picker failure, changed bytes with unchanged size and timestamp, interrupted correction, SQLite full on the second insert with and without restart, reload after commit. |
+| [12 input and lifecycle cases](../../tests/Orchideskit.Tests/Specs/Workflows/ProfilePhotoInputSpecs.cs) | Keyboard and pointer, both themes, 125% text at 720×600 and 1280×800, focus and scroll, repeated Close and submission during picking, inspection and writes. |
+
+The [profile fixtures](../../tests/Orchideskit.Tests/Specs/Workflows/ProfilePhotoData.cs) reuse the unchanged [photo row query](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileData.cs#L44) through a new overload. The [driver](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotos.cs#L23) proposes `MainWindow.PickPhotoPaths` to substitute native file selection. The [input checks](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotoInput.cs) use keyboard and pointer events and hold SQLite locks during inspection and saving.
+
+**Approved keyboard updates for implementation.** The [sketch](../design/sketches/m2-photo-diary.html) places **Add photos** between Edit and Archive. Extend the exact action list and Tab checks in [profile dismissal](../../tests/Orchideskit.Tests/CollectionWindowTests.cs#L2141), [forward and reverse navigation](../../tests/Orchideskit.Tests/CollectionWindowTests.cs#L4318), [minimum size](../../tests/Orchideskit.Tests/CollectionWindowStylesTests.cs#L443) and [wrapped actions](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfileWidth.cs#L79) to include this stop. Preserve all existing destinations, visibility checks, line ceilings and [Archive to reading area](../../tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs#L609) navigation. Apply these changes during implementation.
+
+**Linux Red at `6891187`.** The scratch baseline passed 1,087 tests with 0 failed and 0 skipped. The first focused build stopped on CA1861. Moved the caption examples to a static readonly field. Both focused builds then succeeded with 0 reported warnings or errors.
+
+- `FullyQualifiedName~Specs.Workflows.ProfilePhoto` ran 35 cases with 0 passed, 35 failed and 0 skipped. The first failures were 23 missing [Add photos](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotos.cs#L15) and 12 missing [Profile photos](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotos.cs#L240). Later assertions have yet to run.
+- `FullyQualifiedName~Specs.Persistence.PhotoFile` passed 55 cases with 0 failed and 0 skipped, including existing [interruption](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileInterruptionSpecs.cs) and [rollback](../../tests/Orchideskit.Tests/Specs/Persistence/PhotoFileSaveSpecs.cs) coverage.
+- Green, full verification, coverage, native Linux and Windows 11 checks and Tier 3 line-by-line human inspection remain pending. Carry forward [D148](#m2-00c-implementation-review) and the [M2-00d gaps](#m2-00d-implementation-review).
+
+**Orca.** Run `run_86389922d3d0` on Linux main at `6891187` used Specs `ctx_158ac2bf5310`, `ctx_680591d8ab8a` and focused checks `ctx_4e935a73c87d`, `ctx_4217baaba591`, `ctx_d7f2e271e9c7`. Model and effort matched. The two fresh launches showed the YOLO flag. The three resumed launches lacked confirmation.
 
 ### M2-00d implementation review
 
@@ -761,4 +795,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-00d approved and complete.** Next is [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos). Start with specs and the shared checks, then show Red for human approval before implementation. Preserve D148 and the [remaining verification gaps](#m2-00d-implementation-review).
+**M2-01a specs approved at Red.** Next is implementation under D150. Freeze the 35 workflows and apply the four approved keyboard test updates in the [spec review](#m2-01a-spec-review). Preserve D148 and prior verification gaps. Tier 3 inspection and native checks on both platforms remain pending.

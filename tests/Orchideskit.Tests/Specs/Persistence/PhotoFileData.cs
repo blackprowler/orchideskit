@@ -41,9 +41,11 @@ internal sealed class PhotoFileData : IDisposable
     internal sealed record Row(long Id, long Orchid, long? Event, string? Date, string Caption, long? Main,
         string Key, string Digest);
 
-    internal Row[] Rows()
+    internal Row[] Rows() => Rows(Database);
+
+    internal static Row[] Rows(string database)
     {
-        using var connection = Connection(Database);
+        using var connection = Connection(database);
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
