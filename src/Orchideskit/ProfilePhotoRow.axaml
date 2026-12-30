@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Orchideskit.ProfilePhotoRow">
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,8,4,8">
+    <Border Width="80" Height="80" VerticalAlignment="Top" CornerRadius="6" ClipToBounds="True"
+            Background="{DynamicResource SystemRegionBrush}">
+      <Image x:Name="Picture" Stretch="Uniform" AutomationProperties.AccessibilityView="Raw" />
+    </Border>
+    <StackPanel Grid.Column="1" Spacing="4">
+      <TextBlock x:Name="DateLabel" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock x:Name="Caption" TextWrapping="Wrap"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button x:Name="EditAction" Content="Edit photo" Classes="quiet" TabIndex="4" />
+    </StackPanel>
+  </Grid>
+</UserControl>

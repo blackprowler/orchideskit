@@ -59,28 +59,38 @@ public sealed partial class OrchidStore
     internal Func<string?> PreparePhotoPreview(long id)
     {
         var frame = CurrentFrame(id);
-        return () =>
+        return () => frame is null || CurrentFrame(id) != frame ? null : LoadPreview(id, frame)?.Path;
+    }
+
+    internal byte[] PhotoThumbnail(long id)
+    {
+        var frame = CurrentFrame(id);
+        if (frame is null || LoadPreview(id, frame) is not { } preview)
+            throw new IOException("The photo is no longer available as shown.");
+        return PhotoImage.Inspect(preview.Bytes, thumbnail: true).Thumbnail!;
+    }
+
+    private (string Path, byte[] Bytes)? LoadPreview(long id, PhotoFrame frame)
+    {
+        try
         {
-            if (frame is null || CurrentFrame(id) != frame)
-                return null;
-
-            try
+            var path = PreviewPath(frame.Key);
+            CollectionFiles.CheckPath(path);
+            if (new FileInfo(path) is { Exists: true, Length: > 0 and <= PhotoImage.MaximumBytes })
             {
-                var path = PreviewPath(frame.Key);
-                CollectionFiles.CheckPath(path);
-                if (new FileInfo(path) is { Exists: true, Length: > 0 and <= PhotoImage.MaximumBytes } &&
-                    PhotoImage.Matches(CollectionFiles.Read(path, PhotoImage.MaximumBytes), frame))
-                    return CurrentFrame(id) == frame ? path : null;
+                var cached = CollectionFiles.Read(path, PhotoImage.MaximumBytes);
+                if (PhotoImage.Matches(cached, frame))
+                    return CurrentFrame(id) == frame ? (path, cached) : null;
+            }
 
-                var bytes = PhotoImage.Preview(ReadOriginal(frame), frame);
-                return PublishPreview(id, frame, path, bytes);
-            }
-            catch (Exception error) when (error is not FileLinkException &&
-                (PhotoFailure(error) || error is ArgumentException or InvalidOperationException))
-            {
-                throw new IOException("Couldn’t open the preview. Check the original, folder access and free space, then try again.", error);
-            }
-        };
+            var bytes = PhotoImage.Preview(ReadOriginal(frame), frame);
+            return PublishPreview(id, frame, path, bytes) is null ? null : (path, bytes);
+        }
+        catch (Exception error) when (error is not FileLinkException &&
+            (PhotoFailure(error) || error is ArgumentException or InvalidOperationException))
+        {
+            throw new IOException("Couldn’t open the preview. Check the original, folder access and free space, then try again.", error);
+        }
     }
 
     // The SQLite writer reserves one staging slot per original, even across edits.

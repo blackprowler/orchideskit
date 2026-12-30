@@ -4,6 +4,10 @@ A desktop app for tracking a personal orchid collection on Windows 11 and Linux.
 
 Search by name in **My orchids** or **Archive**. Select a row to see that plant’s ID, details, notes and history. Events appear below Notes or beside the profile when there’s room.
 
+Choose **Add photos** on the profile to select JPEG, PNG or WebP files from disk. Check the plant’s name and ID, then review the pictures. You can accept a suggested capture date, enter a year, month or full date, or leave it blank. Add a caption if you like. Unreadable files are listed by name. Repeats are skipped unless you choose **Add anyway** for each copy.
+
+The first picture you accept becomes the main photo. **Profile photos** lists the newest dates first and undated pictures last. Use **Edit photo** to change or clear a date or caption, including in Archive. Profile photos stay separate from History. If the photos were saved but could not be displayed, choose **Reload photos** to see them without importing another copy.
+
 In **My orchids**, close the Add row and choose **Select orchids** above Search. Click a row or use the arrow keys and Space. The review shows every checked name and ID even when the search has no matches. **Remove** unchecks one plant and **Undo removal** restores it. **Cancel selection** clears the checks and returns to browsing.
 
 To record one event for several plants, check their IDs and choose **Add event to 3 orchids**. The count follows your selection. You can remove recipients in the editor or choose **Cancel** to return to the original checks. Enter the details once and choose **Save to 3 orchids**. Either every recipient gets one event or nothing is saved. Expand the confirmation in History to review the saved names and IDs.

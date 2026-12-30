@@ -3,6 +3,20 @@ using Microsoft.Data.Sqlite;
 
 namespace Orchideskit;
 
+internal sealed record ReviewedPhoto(string Path, string? CaptureDate, bool Duplicate, string? Problem, string? Digest)
+{
+    internal byte[]? Thumbnail { get; init; }
+}
+
+internal sealed record PhotoImport(string Path, string? ProfileDate, string Caption, string? Digest);
+
+internal sealed record ProfilePhoto(long Id, string? Date, string Caption);
+
+internal sealed class PhotoChangedException(string path)
+    : IOException($"“{Path.GetFileName(path)}” changed after review. Cancel and choose the photos again.")
+{
+}
+
 public sealed partial class OrchidStore
 {
     private sealed record IncomingPhoto(string Path, string? Date, string Caption, byte[] Key, byte[] Digest);
@@ -23,8 +37,49 @@ public sealed partial class OrchidStore
     private static bool PhotoFailure(Exception error) =>
         error is IOException or UnauthorizedAccessException or SqliteException or NotSupportedException;
 
+    internal List<ProfilePhoto> ProfilePhotos(long orchidId)
+    {
+        using var connection = CollectionConnection();
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, profile_date, caption FROM photos
+            WHERE orchid_id = $orchid AND event_id IS NULL
+            ORDER BY profile_date DESC, id;
+            """;
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        using var rows = command.ExecuteReader();
+        var photos = new List<ProfilePhoto>();
+        while (rows.Read())
+            photos.Add(new(rows.GetInt64(0), rows.IsDBNull(1) ? null : rows.GetString(1), rows.GetString(2)));
+        return photos;
+    }
+
+    internal bool SaveProfilePhoto(long orchidId, ProfilePhoto photo)
+    {
+        if (!Orchid.IsValidEventDate(photo.Date, DateOnly.FromDateTime(DateTime.Today)))
+            throw new ArgumentException("Choose a valid date no later than today.", nameof(photo));
+
+        using var connection = CollectionConnection();
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE photos SET profile_date = $date, caption = $caption
+            WHERE id = $id AND orchid_id = $orchid AND event_id IS NULL;
+            """;
+        command.Parameters.AddWithValue("$id", photo.Id);
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        command.Parameters.AddWithValue("$date", (object?)photo.Date ?? DBNull.Value);
+        command.Parameters.AddWithValue("$caption", photo.Caption);
+        return command.ExecuteNonQuery() == 1;
+    }
+
     internal (string Path, string? CaptureDate, bool Duplicate, string? Problem)[] InspectPhotos(
-        long orchidId, long? eventId, string[] paths)
+        long orchidId, long? eventId, string[] paths) =>
+        ReviewPhotos(orchidId, eventId, paths, thumbnails: false)
+            .Select(photo => (photo.Path, photo.CaptureDate, photo.Duplicate, photo.Problem)).ToArray();
+
+    internal ReviewedPhoto[] ReviewPhotos(long orchidId, long? eventId, string[] paths, bool thumbnails = true)
     {
         using var connection = CollectionConnection();
         connection.Open();
@@ -42,21 +97,24 @@ public sealed partial class OrchidStore
                 seen.Add(reader.GetString(0));
         }
 
-        var review = new (string, string?, bool, string?)[paths.Length];
+        var review = new ReviewedPhoto[paths.Length];
         for (var index = 0; index < paths.Length; index++)
         {
             var path = paths[index];
             try
             {
                 var bytes = CollectionFiles.Read(PhotoSource(path), PhotoImage.MaximumBytes);
-                var capture = PhotoImage.Inspect(bytes);
-                var duplicate = !seen.Add(Convert.ToHexString(SHA256.HashData(bytes)));
-                review[index] = (path, eventId is null ? capture : null, duplicate, null);
+                var (capture, thumbnail) = PhotoImage.Inspect(bytes, thumbnails);
+                var digest = Convert.ToHexString(SHA256.HashData(bytes));
+                review[index] = new(path, eventId is null ? capture : null, !seen.Add(digest), null, digest)
+                {
+                    Thumbnail = thumbnail
+                };
             }
             catch (Exception error) when (PhotoFailure(error) || error is ArgumentException or InvalidOperationException)
             {
-                review[index] = (path, null, false, FileLinkException.Guidance(error) ??
-                    "Couldn’t read this picture. Choose a smaller or complete JPEG, PNG or WebP file.");
+                review[index] = new(path, null, false, FileLinkException.Guidance(error) ??
+                    "Couldn’t read this picture. Choose a smaller or complete JPEG, PNG or WebP file.", null);
             }
         }
         return review;
@@ -75,7 +133,11 @@ public sealed partial class OrchidStore
     }
 
     internal long[] ImportPhotos(long orchidId, long? eventId,
-        (string Path, string? ProfileDate, string Caption)[] files, CancellationToken cancellationToken)
+        (string Path, string? ProfileDate, string Caption)[] files, CancellationToken cancellationToken) =>
+        ImportSelection(orchidId, eventId, files.Select(file =>
+            new PhotoImport(file.Path, file.ProfileDate, file.Caption, null)).ToArray(), cancellationToken);
+
+    internal long[] ImportSelection(long orchidId, long? eventId, PhotoImport[] files, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -90,7 +152,7 @@ public sealed partial class OrchidStore
         {
             ids = SavePhotos(orchidId, eventId, files, cancellationToken);
         }
-        catch (Exception error) when (error is not FileLinkException && PhotoFailure(error))
+        catch (Exception error) when (error is not (FileLinkException or PhotoChangedException) && PhotoFailure(error))
         {
             throw new IOException("Couldn’t save the photos. Check the source files, folder access and free space, then try again.", error);
         }
@@ -110,8 +172,7 @@ public sealed partial class OrchidStore
         return ids;
     }
 
-    private long[] SavePhotos(long orchidId, long? eventId,
-        (string Path, string? ProfileDate, string Caption)[] files, CancellationToken cancellationToken)
+    private long[] SavePhotos(long orchidId, long? eventId, PhotoImport[] files, CancellationToken cancellationToken)
     {
         using var connection = CollectionConnection();
         connection.Open();
@@ -128,9 +189,8 @@ public sealed partial class OrchidStore
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var path = PhotoSource(file.Path);
-                var bytes = CollectionFiles.Read(path, PhotoImage.MaximumBytes);
-                PhotoImage.Inspect(bytes);
-                return new IncomingPhoto(path, file.ProfileDate, file.Caption, RandomNumberGenerator.GetBytes(16), SHA256.HashData(bytes));
+                var digest = file.Digest is null ? InspectOriginal(path) : Convert.FromHexString(file.Digest);
+                return new IncomingPhoto(path, file.ProfileDate, file.Caption, RandomNumberGenerator.GetBytes(16), digest);
             }).ToArray();
 
             CollectionFiles.RequireFile(_database);
@@ -162,11 +222,19 @@ public sealed partial class OrchidStore
         return ids;
     }
 
+    private static byte[] InspectOriginal(string path)
+    {
+        var bytes = CollectionFiles.Read(path, PhotoImage.MaximumBytes);
+        PhotoImage.Inspect(bytes, thumbnail: false);
+        return SHA256.HashData(bytes);
+    }
+
     private void StageOriginal(IncomingPhoto photo)
     {
+        // Compare the reviewed digest with the exact bytes we will publish, including metadata.
         var bytes = CollectionFiles.Read(photo.Path, PhotoImage.MaximumBytes);
         if (!SHA256.HashData(bytes).AsSpan().SequenceEqual(photo.Digest))
-            throw new IOException("The selected picture changed during import.");
+            throw new PhotoChangedException(photo.Path);
         SaveOriginal(Convert.ToHexString(photo.Key), bytes);
     }
 

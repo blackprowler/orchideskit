@@ -326,9 +326,7 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(position, HeadingCorner());
         }, "Vanda Blue", "Vanda Blue");
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Theory, InlineData(false), InlineData(true)]
     public Task CompactProfileKeepsFactsAndActionsBetweenIdentityAndNotes(bool narrow) =>
         WithIsolatedCollection(async (window, path) =>
         {
@@ -349,10 +347,9 @@ public sealed partial class CollectionWindowTests
             Rect Label(string text) => Bounds(Text(text));
             var name = Label(plant.Name);
             var badge = Bounds(Assert.IsType<Border>(Text(plant.Classification.ToString()).Parent));
-            var seller = Label("Bought from");
-            var date = Label("Acquisition date");
-            var price = Label("Purchase price");
+            var (seller, date, price) = (Label("Bought from"), Label("Acquisition date"), Label("Purchase price"));
             var edit = Bounds(VisibleButton(window, "Edit profile"));
+            var add = Bounds(VisibleButton(window, "Add photos"));
             var archive = Bounds(VisibleButton(window, "Archive orchid"));
             // Headless glyphs are wide enough to wrap the actions and even the fact labels.
             var headerBottom = Math.Max(name.Bottom, badge.Bottom);
@@ -361,12 +358,15 @@ public sealed partial class CollectionWindowTests
             Assert.InRange(date.Top - seller.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
             Assert.InRange(price.Top - date.Bottom, narrow ? 8 : 12, narrow ? 16 : 20);
             Assert.InRange(edit.Top - price.Bottom, narrow ? 14 : 20, narrow ? 22 : 28);
-            if (narrow && archive.Top > edit.Top)
-                Assert.InRange(archive.Top - edit.Bottom, 8, 12);
-            else
+            foreach (var (first, next) in new[] { (edit, add), (add, archive) })
             {
-                Assert.InRange(archive.Left - edit.Right, narrow ? 8 : 14, narrow ? 12 : 18);
-                Assert.Equal(edit.Top, archive.Top);
+                if (narrow && next.Top > first.Top)
+                    Assert.InRange(next.Top - first.Bottom, 8, 12);
+                else
+                {
+                    Assert.InRange(next.Left - first.Right, narrow ? 8 : 14, narrow ? 12 : 18);
+                    Assert.Equal(first.Top, next.Top);
+                }
             }
             Assert.InRange(Label("Notes").Top - archive.Bottom, narrow ? 32 : 44, narrow ? 38 : 50);
             Assert.True(Label("Small chip in the blue pot.").Bottom <= window.Height);
@@ -440,7 +440,7 @@ public sealed partial class CollectionWindowTests
                 AssertInView(label);
             }
             Assert.DoesNotContain(profile.GetVisualDescendants().OfType<Button>(), b => b.Flyout is MenuFlyout);
-            foreach (var command in new[] { "Edit profile", archived ? "Restore orchid" : "Archive orchid" })
+            foreach (var command in new[] { "Edit profile", "Add photos", archived ? "Restore orchid" : "Archive orchid" })
             {
                 Press(window, PhysicalKey.Tab);
                 var action = VisibleButton(window, command);

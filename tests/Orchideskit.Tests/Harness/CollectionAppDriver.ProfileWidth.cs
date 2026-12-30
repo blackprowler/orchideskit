@@ -77,6 +77,7 @@ public sealed partial class CollectionAppDriver
         }
 
         TabTo(VisibleButton(viewer, "Edit profile"));
+        TabTo(VisibleButton(viewer, "Add photos"));
         TabTo(VisibleButton(viewer, "Archive orchid"));
         Press(Window, PhysicalKey.Tab);
         Assert.True(viewer.IsFocused);

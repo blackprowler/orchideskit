@@ -235,10 +235,10 @@ public partial class MainWindow
 
         Receipt.Clear();
         DivisionLinks.Children.Clear();
-        var timelineLoad = RefreshTimeline();
+        var profileLoad = Task.WhenAll(RefreshTimeline(), RefreshPhotos());
         if (OrchidList.SelectedItem is not Orchid plant)
         {
-            await timelineLoad;
+            await profileLoad;
             return;
         }
         ShowDivisions(plant);
@@ -259,7 +259,7 @@ public partial class MainWindow
                 FocusResult();
             }
         }
-        await timelineLoad;
+        await profileLoad;
     }
 
     private void EndLinkNavigation()

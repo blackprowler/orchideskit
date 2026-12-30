@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.ProfilePhotoWindow" x:DataType="local:Orchid"
+        Classes="dialog" Title="Add photos" Width="760" Height="540" MinWidth="440" MinHeight="360"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="StartReview">
+  <Grid x:Name="Editor" Margin="20" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8"
+        KeyboardNavigation.TabNavigation="Cycle">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Text="{Binding Name}" Classes="section" AutomationProperties.HeadingLevel="1"
+                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
+    </Grid>
+    <StackPanel Grid.Row="1" Spacing="4">
+      <TextBlock Text="Profile photos" FontWeight="SemiBold" AutomationProperties.HeadingLevel="2" />
+      <TextBlock Text="Use YYYY, YYYY-MM or YYYY-MM-DD. Leave the date blank if unknown."
+                 TextWrapping="Wrap" Classes="caption" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="2" x:Name="ReviewArea" Focusable="True" AutomationProperties.Name="Review photos">
+      <ItemsControl x:Name="Rows" AutomationProperties.Name="Selected photos" Margin="4,0,8,4" />
+    </ScrollViewer>
+    <TextBlock x:Name="Message" Grid.Row="3" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <WrapPanel Grid.Row="4" ItemSpacing="12" LineSpacing="8" HorizontalAlignment="Right">
+      <Button x:Name="SaveAction" Classes="accent" Click="Save" AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <Button x:Name="CancelAction" Content="Cancel" IsCancel="True" Click="Cancel" />
+    </WrapPanel>
+  </Grid>
+</Window>

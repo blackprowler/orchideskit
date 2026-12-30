@@ -104,7 +104,11 @@ public partial class MainWindow : Window
         Timeline.ContainerPrepared += (_, e) => Profile.RegisterAnchorCandidate(e.Container);
         Timeline.ContainerClearing += (_, e) => Profile.UnregisterAnchorCandidate(e.Container);
         Workspace.SizeChanged += (_, _) => UpdateDivider();
-        Closed += (_, _) => _collectionLease?.Dispose();
+        Closed += (_, _) =>
+        {
+            ClearAlbum();
+            _collectionLease?.Dispose();
+        };
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
         OrchidList.GotFocus += (_, e) =>
         {

@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Orchideskit.Tests.Specs.Persistence;
 using Xunit;
 using static Orchideskit.Tests.Harness.HeadlessCollectionHarness;
 
@@ -23,6 +24,7 @@ public sealed partial class CollectionAppDriver
         EnlargeProfileText();
         Search("Vanda");
         await SelectOrchidAsync(5);
+        await AssertAlbumAsync(("February 2024", PortableBackupData.PrivateCaption), ("Date unknown", ""));
         ProfileViewer.Offset = new Vector(0, 100);
         Window.UpdateLayout();
         Assert.True(ProfileViewer.Offset.Y > 0);

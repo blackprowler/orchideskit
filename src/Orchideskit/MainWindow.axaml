@@ -60,9 +60,7 @@
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </Style>
-    <Style Selector="Border#ProfileSurface">
-      <Setter Property="Padding" Value="40,32,16,12" />
-    </Style>
+    <Style Selector="Border#ProfileSurface"><Setter Property="Padding" Value="40,32,16,12" /></Style>
     <Style Selector="ScrollViewer#Profile, ScrollViewer#Details">
       <Setter Property="FocusAdorner">
         <Template>
@@ -89,32 +87,22 @@
       <Setter Property="ColumnSpacing" Value="18" />
       <Setter Property="RowSpacing" Value="12" />
     </Style>
-    <Style Selector="Grid#Facts Path.lineIcon">
-      <Setter Property="Margin" Value="0,2" />
-    </Style>
-    <Style Selector="WrapPanel#ProfileActions">
-      <Setter Property="ItemSpacing" Value="16" />
-    </Style>
+    <Style Selector="Grid#Facts Path.lineIcon"><Setter Property="Margin" Value="0,2" /></Style>
+    <Style Selector="WrapPanel#ProfileActions"><Setter Property="ItemSpacing" Value="16" /></Style>
     <Style Selector="Border#NotesSection, Border#HistorySection">
       <Setter Property="Margin" Value="0,24,0,0" />
       <Setter Property="Padding" Value="0,21,0,0" />
       <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
-    <Style Selector="Border#Entry Button">
-      <Setter Property="Padding" Value="9,6" />
-    </Style>
+    <Style Selector="Border#Entry Button"><Setter Property="Padding" Value="9,6" /></Style>
     <ContainerQuery Name="workspace" Query="max-width:899">
-      <Style Selector="Border#ProfileSurface">
-        <Setter Property="Padding" Value="24,22,0,12" />
-      </Style>
+      <Style Selector="Border#ProfileSurface"><Setter Property="Padding" Value="24,22,0,12" /></Style>
       <Style Selector="Grid#Facts">
         <Setter Property="Margin" Value="0,18,0,16" />
         <Setter Property="ColumnSpacing" Value="12" />
         <Setter Property="RowSpacing" Value="8" />
       </Style>
-      <Style Selector="WrapPanel#ProfileActions">
-        <Setter Property="ItemSpacing" Value="9" />
-      </Style>
+      <Style Selector="WrapPanel#ProfileActions"><Setter Property="ItemSpacing" Value="9" /></Style>
       <Style Selector="Border#NotesSection, Border#HistorySection">
         <Setter Property="Margin" Value="0,18,0,0" />
         <Setter Property="Padding" Value="0,16,0,0" />
@@ -359,9 +347,21 @@
                       <Button x:Name="EditProfileAction" TabIndex="2" Content="Edit profile" Click="EditProfile"
                               ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource EditIcon}"
                               IsEnabled="{Binding #Profile.IsVisible}" />
+                      <Button x:Name="AddPhotosAction" TabIndex="2" Content="Add photos" Click="OpenPhotos"
+                              ContentTemplate="{StaticResource IconAction}" Tag="{StaticResource AddIcon}"
+                              IsEnabled="{Binding #MoreAction.IsEnabled}" />
                       <Button x:Name="ArchiveAction" TabIndex="2" Content="Archive orchid" Click="ChangeArchive"
                               Classes="quiet" Tag="{StaticResource ArchiveIcon}" />
                     </WrapPanel>
+                    <StackPanel IsEnabled="{Binding #MoreAction.IsEnabled}">
+                      <TextBlock Text="Profile photos" Classes="section" Margin="0,20,0,4" AutomationProperties.HeadingLevel="2"
+                                 IsVisible="{Binding !!#Album.ItemCount}" />
+                      <TextBlock x:Name="PhotoMessage" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <Button x:Name="ReloadPhotosAction" TabIndex="4" Content="Reload photos" Click="ReloadPhotos"
+                              IsVisible="False" AutomationProperties.HelpText="{Binding #PhotoMessage.Text}" />
+                      <ItemsControl x:Name="Album" AutomationProperties.Name="Profile photos" />
+                    </StackPanel>
                     <StackPanel x:Name="DivisionLinks" Spacing="4" Margin="0,16,0,0" />
                     <StackPanel Margin="0,16,0,0" Spacing="4" IsVisible="{Binding Archive, Converter={x:Static ObjectConverters.IsNotNull}}">
                       <TextBlock Text="Archive reason" FontWeight="SemiBold" />

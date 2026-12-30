@@ -2114,10 +2114,8 @@ public sealed partial class CollectionWindowTests
         }, "Vanda", "Vanda");
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
+    [InlineData(false, false), InlineData(false, true)]
+    [InlineData(true, false), InlineData(true, true)]
     public Task DismissingEditProfileLeavesHistoryAndArchiveActionsInReach(bool archived, bool keyboard) =>
         WithIsolatedCollection(async (window, path) =>
         {
@@ -2131,19 +2129,23 @@ public sealed partial class CollectionWindowTests
             window.UpdateLayout();
             if (archived)
                 Click(window, VisibleButton(window, "Archive"));
-            var list = window.FindControl<ListBox>("OrchidList")!;
-            Click(window, list.ContainerFromIndex(archived ? 0 : 1)!);
+            Click(window, window.FindControl<ListBox>("OrchidList")!.ContainerFromIndex(archived ? 0 : 1)!);
             Press(window, PhysicalKey.Enter);
             var edit = VisibleButton(window, "Edit profile");
             edit.FontSize = 20;
             window.UpdateLayout();
-            var actions = window.FindControl<Panel>("ProfileActions")!;
-            Assert.Equal(["Edit profile", archived ? "Restore orchid" : "Archive orchid"],
-                actions.Children.OfType<Button>().Select(action => action.Content));
+            var archive = archived ? "Restore orchid" : "Archive orchid";
+            var actions = window.FindControl<Panel>("ProfileActions")!.Children.OfType<Button>();
+            Assert.Equal(["Edit profile", "Add photos", archive], actions.Select(action => action.Content));
             AssertFits(window, edit);
             await OpenAndCancel("Edit profile");
             await LoadedTimeline(window);
-            await OpenAndCancel(archived ? "Restore orchid" : "Archive orchid");
+            if (keyboard)
+            {
+                Press(window, PhysicalKey.Tab);
+                Assert.True(VisibleButton(window, "Add photos").IsFocused);
+            }
+            await OpenAndCancel(archive);
             if (keyboard)
             {
                 Press(window, PhysicalKey.Tab);
@@ -4289,21 +4291,13 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("No notes yet.", ProfileText(window));
         }, "Vanda", "Vanda");
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Theory, InlineData(true), InlineData(false)]
     public Task CancellingProfileKeepsEverySavedFieldAndRestoresFocus(bool useEscape) =>
         WithIsolatedCollection(async (window, path) =>
         {
             var store = new OrchidStore(path);
             var plant = store.List()[1] with
-            {
-                Classification = Classification.Species,
-                Seller = "Maria Silva",
-                PurchasePriceCents = 1250,
-                AcquisitionDate = "2022-03",
-                Notes = "Léa's pot"
-            };
+            { Classification = Classification.Species, Seller = "Maria Silva", PurchasePriceCents = 1250, AcquisitionDate = "2022-03", Notes = "Léa's pot" };
             store.SaveClassification(plant.Id, plant.Classification);
             store.SaveSeller(plant.Id, plant.Seller);
             store.SavePurchasePrice(plant.Id, plant.PurchasePriceCents);
@@ -4317,11 +4311,15 @@ public sealed partial class CollectionWindowTests
             var edit = VisibleButton(window, "Edit profile");
             Assert.True(edit.IsFocused);
             Press(window, PhysicalKey.Tab);
+            Assert.True(VisibleButton(window, "Add photos").IsFocused);
+            Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(window.FindControl<ScrollViewer>("Profile")!.IsKeyboardFocusWithin);
             ShiftTab(window);
             Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
+            ShiftTab(window);
+            Assert.True(VisibleButton(window, "Add photos").IsFocused);
             ShiftTab(window);
             Assert.Contains(plant.Notes, ProfileText(window));
             var editor = EnterProfileEditor(window);

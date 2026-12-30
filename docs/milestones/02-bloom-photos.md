@@ -244,11 +244,11 @@ Checks C02, C03, C04, C05, C06, C07, C09.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Profile](../../src/Orchideskit/MainWindow.Profile.cs), [Profile specs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileEditWorkflowSpecs.cs).
 
-- [ ] Start with two same-name orchids and no events. Choose a file from disk on one profile. Reopen offline without the source file. Only that orchid shows the photo and both histories remain empty.
-- [ ] Accept an EXIF capture date, override another and manually date a picture with no usable EXIF. Leave a fourth undated. After reopening, each photo shows the chosen date or **Date unknown**.
-- [ ] Add a second photo after recording a Bloom. The first photo remains available and neither profile photo is automatically attached to the Bloom.
-- [ ] Cancel the picker and try an unreadable file. Neither attempt changes the collection or the source files. Retry with a valid file.
-- [ ] Add more pictures to a populated profile, including in Archive. Correct a saved date to year, month and day precision, then clear it. Reject invalid and future dates. Reopen after each change without changing the main choice.
+- [x] Start with two same-name orchids and no events. Choose a file from disk on one profile. Reopen offline without the source file. Only that orchid shows the photo and both histories remain empty.
+- [x] Accept an EXIF capture date, override another and manually date a picture with no usable EXIF. Leave a fourth undated. After reopening, each photo shows the chosen date or **Date unknown**.
+- [x] Add a second photo after recording a Bloom. The first photo remains available and neither profile photo is automatically attached to the Bloom.
+- [x] Cancel the picker and try an unreadable file. Neither attempt changes the collection or the source files. Retry with a valid file.
+- [x] Add more pictures to a populated profile, including in Archive. Correct a saved date to year, month and day precision, then clear it. Reject invalid and future dates. Reopen after each change without changing the main choice.
 
 #### M2-01b Choose and remove the main photo
 
@@ -550,6 +550,35 @@ Keep the collection lock and block conflicting actions and repeated Close while 
 - 2026-12-30 · The collector approved the [M2-00d implementation](#m2-00d-implementation-review). Marked M2-00d done and M2-01a ready for specs.
 - 2026-12-30 · Started M2-01a. Proposed D150 and 35 workflows. Paused at Red for human spec approval.
 - 2026-12-30 · The collector approved D150, all 35 workflows and the four keyboard test updates. Stop after committing and syncing the specs.
+- 2026-12-30 · Implemented D150. The collector approved checking the spacing of each adjacent action pair. All 35 workflows passed on both hosts. [Windows verification and Tier 3 inspection](#m2-01a-implementation-review) remain open.
+- 2026-12-30 · The collector approved the M2-01a changes for commit and sync, including the backup driver wait. Full Linux verification passed again. Stop after syncing main.
+
+### M2-01a implementation review
+
+**Approved for commit on Linux main based on `61a7867`.** [D150](#d150-review-and-edit-profile-photos) covers active and archived profiles. No schema or dependency changes. The [approved workflows and harness](#m2-01a-spec-review) stayed unchanged. Linux went from 0/35 to 35/35, with no skips. All 35 also passed in the Windows Release suite.
+
+| Area | Inspect line by line |
+| --- | --- |
+| Profile | [Action order and album](../../src/Orchideskit/MainWindow.axaml#L346), [selection](../../src/Orchideskit/MainWindow.Navigation.cs#L238), [picker and focus return](../../src/Orchideskit/MainWindow.Photos.cs#L16), [refresh and retry](../../src/Orchideskit/MainWindow.Photos.cs#L128) and [cleanup](../../src/Orchideskit/MainWindow.axaml.cs#L107). Check rapid switching, stale reads and the lease through Close. |
+| Review and edit | [Dialog](../../src/Orchideskit/ProfilePhotoWindow.axaml) and [save and dismissal](../../src/Orchideskit/ProfilePhotoWindow.axaml.cs), [draft fields](../../src/Orchideskit/PhotoDraftRow.axaml) and [duplicate choices](../../src/Orchideskit/PhotoDraftRow.axaml.cs), [saved row](../../src/Orchideskit/ProfilePhotoRow.axaml) and [photo identity](../../src/Orchideskit/ProfilePhotoRow.axaml.cs). |
+| Storage | [Read by orchid and update by photo ID](../../src/Orchideskit/OrchidStore.Photos.cs#L40), [compare the reviewed bytes before publication](../../src/Orchideskit/OrchidStore.Photos.cs#L232), [reuse or rebuild previews](../../src/Orchideskit/OrchidStore.PhotoPreviews.cs#L59) and [thumbnail rendering](../../src/Orchideskit/PhotoImage.cs#L19). Check rollback and the distinction between retrying a failed save and reloading after commit. |
+
+**Review of safeguards.** Applied the four approved keyboard changes to [dismissal and navigation](../../tests/Orchideskit.Tests/CollectionWindowTests.cs#L2136), [minimum size](../../tests/Orchideskit.Tests/CollectionWindowStylesTests.cs#L443) and [wrapped actions](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfileWidth.cs#L80). The first regression run passed 72/74. The old Edit-to-Archive measurement included Add photos, giving 224 DIPs horizontally and 52 vertically. With collector approval, [each adjacent pair](../../tests/Orchideskit.Tests/CollectionWindowStylesTests.cs#L361) now has the original spacing, wrap and alignment checks. Corrected fixture formatting. All 74 passed with no skips. No tests retired, tolerances widened or ceilings raised.
+
+**Linux.** `bash scripts/scratch.sh verify` passed locked restore, diff, 39 Python tests, code health, format, Debug build, 1,122 .NET tests with 0 failed and 0 skipped, coverage and security. Line coverage was 92.9% overall, 100% Orchid and 94.9% OrchidStore. Debug and Release built with 0 warnings and 0 errors. An explicit RID restore failed with NU1004. Normal locked restore, linux-x64 Native AOT publish and isolated `--smoke-check` passed.
+
+**Linux desktop.** Private Mutter 51.2 and Xwayland on CachyOS. Two IDs persisted across restart. In light at 1× the actions fit one row at 1280×800. At 720×600 Archive wrapped under Add photos and Notes and History moved down one row. Escape from the native picker returned to Add photos on the same ID. The private portal lacked FUSE and file selection automation timed out. A temporary host then supplied paths to production windows. Mixed valid and unreadable files, invalid dates, cancellation, a changed source and reselection, caption and date edits, restart after deleting the source and an archived import worked. Separate keyboard and pointer runs opted in to a duplicate, saved, edited and returned. Dark at 1.5× app text showed both thumbnails and visible focus. AT-SPI exposed the duplicate and edit controls and focus returned to Edit photo. Sampled heading, hint and save contrast were 14.09∶1, 9.23∶1 and 6.18∶1. Native picker completion, OS text scaling, speech, a full contrast audit and repeated Close on the desktop remain unverified. The workflow tests cover repeated Close.
+
+**Windows 11 Pro 26300.** Locked restore, formatting, code health, 33 script tests, Release build with 0 warnings and 0 errors, win-x64 Native AOT publish and isolated `--smoke-check` passed. Both full Release runs had 1,120 passed, 2 failed and 0 skipped. The first measured 92.9% overall, 100% Orchid and 94.8% OrchidStore. The second measured 92.85% overall. The test failures blocked the coverage gate. The first test harness used system TEMP and left no test collections. Subsequent runs set TEMP, TMP and TMPDIR under the scratch directory. Interactive Windows checks remain open.
+
+- The first run hit a sharing violation in [LiveFiles](../../tests/Orchideskit.Tests/Specs/Persistence/PortableBackupData.cs#L80) during `OmissionWarnsAndTheNextBackupDefaultsToPhotosWithSelectionAndReadingPositionIntact` at 720×600, dark, keyboard. [ReadBeforeBackupAsync](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.PortableBackup.cs#L27) waited only for History while the saved crop could still be rebuilding. The next full run and five isolated runs passed this workflow (40/40 isolated, 0 skipped). With collector approval the driver now checks both seeded previews, dates and the saved caption before measuring scroll and hashing files. Windows results precede this driver change.
+- [Recovery during an edit](../../tests/Orchideskit.Tests/Specs/Persistence/PortableRecoveryConcurrencySpecs.cs#L45) failed on a committed removal, then on committed import and replacement. The three combined focused runs passed 23/24, 24/24 and 23/24 with no skips. [Recovery preflight](../../src/Orchideskit/OrchidStore.Recovery.cs#L102) rejected `collection.db-journal` at [the independent-file check](../../src/Orchideskit/CollectionFiles.cs#L105) before replacement. The exception gave no native error code. Reversing only the 16 D150 files reproduced the failure on committed replacement in run 4 of 5 (44/45 passed, 0 skipped). This predates D150. Preserve D146 and investigate the optional journal separately under Tier 3.
+
+**Checkout.** Windows used a private child of `573d3d1`. After a direct transfer failed, Orca delivered the source, tests and code health patch. All 93 normalized hashes matched before and after the checks (manifest SHA-256 `20670ee0917e9e334f1b8dcd279c4eec9c09d2c85d3095350a0a6d0e8882dc1d`). Reversed the patch, verified clean status and removed the disposable Windows checkout. Kept branch `blackprowler/m201a-check-f549`. All workers released.
+
+**Orca.** Run `run_f549c17e842a` used Linux implementation and diagnosis `ctx_880fb5fe0304`, `ctx_638a5b5ac2c1`, `ctx_57003b6de395`, focused checks `ctx_99bdbb2ac569`, `ctx_fb2487f5d56d`, `ctx_ef422147da77`, `ctx_3e32902916b2`, full verification `ctx_c0ef8d276c2c` and desktop `ctx_c4631463f3f1`, `ctx_3a4936c23d55`, `ctx_dde7a8814cb3`. Windows used `ctx_88da5d3695b2`, `ctx_aba91716fa00`, `ctx_cff427d4fae4`, `ctx_e74b76c86917`, `ctx_833d16a071e8`. Fresh launches matched the requested models, efforts and YOLO setting. The two reopened Linux sessions showed the requested models and efforts without YOLO evidence.
+
+**Final Linux verification.** After the driver change, `bash scripts/scratch.sh verify` passed all 39 Python and 1,122 .NET tests including the eight affected backup cases, with 0 failed and 0 skipped. Coverage remained 92.9% overall, 100% Orchid and 94.9% OrchidStore. Restore, diff, health, formatting, build and security passed. Run `run_a7c6b4737ee4` used implementation `ctx_1975621f935a` and verification `ctx_347d557305c2` with the requested models, efforts and YOLO flags.
 
 ### M2-01a spec review
 
@@ -795,4 +824,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a specs approved at Red.** Next is implementation under D150. Freeze the 35 workflows and apply the four approved keyboard test updates in the [spec review](#m2-01a-spec-review). Preserve D148 and prior verification gaps. Tier 3 inspection and native checks on both platforms remain pending.
+**M2-01a approved for commit and sync.** Stop after syncing main. The approved backup driver wait passed full Linux verification. Before sign-off, investigate the [pre-existing Windows journal failure](#m2-01a-implementation-review) under D146 and D149, verify the driver change on Windows and complete interactive Windows checks. Confirm Tier 3 line-by-line inspection. Preserve D148 and prior gaps.

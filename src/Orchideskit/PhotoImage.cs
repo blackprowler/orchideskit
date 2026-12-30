@@ -16,12 +16,22 @@ internal static class PhotoImage
     internal const int MaximumBytes = 128 * 1024 * 1024;
     private const int LongEdge = 2048;
 
-    internal static string? Inspect(byte[] bytes)
+    internal static (string? CaptureDate, byte[]? Thumbnail) Inspect(byte[] bytes, bool thumbnail)
     {
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
         using var bitmap = Decode(codec, bytes);
-        return PhotoMetadata.CaptureDate(bytes, codec.EncodedFormat);
+        var date = PhotoMetadata.CaptureDate(bytes, codec.EncodedFormat);
+        return (date, thumbnail ? Thumbnail(bitmap, codec.EncodedOrigin) : null);
+    }
+
+    private static byte[] Thumbnail(SKBitmap bitmap, SKEncodedOrigin origin)
+    {
+        using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
+        using var small = Render(image, origin, null, 160);
+        using var encoded = small.Encode(SKEncodedImageFormat.Jpeg, 90)
+            ?? throw new IOException("Could not encode the thumbnail.");
+        return encoded.ToArray();
     }
 
     private static SKBitmap Decode([NotNull] SKCodec? codec, ReadOnlySpan<byte> bytes)
@@ -63,7 +73,7 @@ internal static class PhotoImage
         using var codec = SKCodec.Create(data);
         using var bitmap = Decode(codec, bytes);
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
-        using var preview = Render(image, codec.EncodedOrigin, frame);
+        using var preview = Render(image, codec.EncodedOrigin, frame, LongEdge);
         using var jpeg = preview.Encode(SKEncodedImageFormat.Jpeg, 88)
             ?? throw new IOException("Could not encode the display copy.");
 
@@ -97,28 +107,29 @@ internal static class PhotoImage
     }
 
     private static (int Width, int Height, PhotoCrop Crop) OrientedCrop(
-        int sourceWidth, int sourceHeight, SKEncodedOrigin origin, PhotoFrame frame)
+        int sourceWidth, int sourceHeight, SKEncodedOrigin origin, PhotoFrame? frame)
     {
         var (width, height) = (int)origin >= 5 ? (sourceHeight, sourceWidth) : (sourceWidth, sourceHeight);
-        var crop = frame.Crop ?? new PhotoCrop(0, 0, width, height);
+        var crop = frame?.Crop ?? new PhotoCrop(0, 0, width, height);
         if (crop.Width <= 0 || crop.Height <= 0 || crop.X < 0 || crop.Y < 0 ||
             crop.X > width - crop.Width || crop.Y > height - crop.Height)
             throw new IOException("The saved crop is outside this picture.");
         return (width, height, crop);
     }
 
-    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame frame)
+    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame? frame, int longEdge)
     {
         var (width, height, crop) = OrientedCrop(image.Width, image.Height, origin, frame);
-        var (w, h) = frame.Turns % 2 == 0 ? (crop.Width, crop.Height) : (crop.Height, crop.Width);
-        var scale = Math.Min(1, (double)LongEdge / Math.Max(w, h));
+        var turns = frame?.Turns ?? 0;
+        var (w, h) = turns % 2 == 0 ? (crop.Width, crop.Height) : (crop.Height, crop.Width);
+        var scale = Math.Min(1, (double)longEdge / Math.Max(w, h));
         using var target = new SKBitmap(Math.Max(1, (int)Math.Round(w * scale)), Math.Max(1, (int)Math.Round(h * scale)));
         using var canvas = new SKCanvas(target);
         canvas.Clear(SKColors.White);
         // Work from the output centre back to the source. The clip is the oriented crop.
         canvas.Translate(target.Width / 2f, target.Height / 2f);
         canvas.Scale((float)target.Width / w, (float)target.Height / h);
-        canvas.RotateDegrees(frame.Turns * 90);
+        canvas.RotateDegrees(turns * 90);
         canvas.Translate((width - crop.Width) / 2f - crop.X, (height - crop.Height) / 2f - crop.Y);
         ApplyOrigin(canvas, origin);
         canvas.DrawImage(image, -image.Width / 2f, -image.Height / 2f, new SKSamplingOptions(SKFilterMode.Linear));
