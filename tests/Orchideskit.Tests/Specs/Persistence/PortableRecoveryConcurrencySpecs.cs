@@ -38,27 +38,22 @@ public sealed class PortableRecoveryConcurrencySpecs
         var after = await command.ExecuteScalarAsync();
         Assert.NotEqual(before, after);
 
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var recovery = Task.Run(() =>
+        var safety = live.Store.RecoverDuringJournalCheck(source, afterOpen: false, () =>
         {
-            started.SetResult();
-            return live.Store.Recover(source, replace: true);
+            if (commit)
+            {
+                transaction.Commit();
+                if (change is "replace" or "remove")
+                    File.Delete(old);
+            }
+            else
+            {
+                transaction.Rollback();
+                if (fresh is not null)
+                    File.Delete(fresh);
+            }
         });
-        await started.Task;
-        if (commit)
-        {
-            await transaction.CommitAsync();
-            if (change is "replace" or "remove")
-                File.Delete(old);
-        }
-        else
-        {
-            await transaction.RollbackAsync();
-            if (fresh is not null)
-                File.Delete(fresh);
-        }
 
-        var (_, safety) = await recovery;
         Assert.NotNull(safety);
         incoming.AssertRecovered(live.Database);
         var undo = new OrchidStore(live.Backup);

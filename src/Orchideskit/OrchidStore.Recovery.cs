@@ -88,18 +88,24 @@ public sealed partial class OrchidStore
 
     internal (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path, bool replace,
         Action<string>? safetyStaged, Action? originalsStaged) =>
-        ReplaceCollection(path, replace, null, safetyStaged, originalsStaged);
+        ReplaceCollection(path, replace, null, (safetyStaged, originalsStaged));
+
+    internal (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path,
+        Action? beforeJournalLookup, Action? journalOpened) =>
+        ReplaceCollection(path, true, null, journal: new(beforeJournalLookup, journalOpened));
 
     internal (IReadOnlyList<Orchid> Plants, string? SafetyPath) RecoverReviewed(RecoveryPlan review) =>
-        ReplaceCollection(review.Path, true, review, null, null);
+        ReplaceCollection(review.Path, true, review);
 
     private (IReadOnlyList<Orchid> Plants, string? SafetyPath) ReplaceCollection(string path, bool replace,
-        RecoveryPlan? review, Action<string>? safetyStaged, Action? originalsStaged)
+        RecoveryPlan? review, (Action<string>? Safety, Action? Originals) staged = default,
+        JournalCheck journal = default)
     {
         using var snapshot = new PrivateSnapshot();
         var source = ReadRecovery(path, _database, snapshot.Path);
         RequireReviewedSource(source, review);
-        CollectionFiles.CheckDatabaseFiles(_database);
+        CollectionFiles.CheckDatabaseFiles(_database,
+            journal with { AllowDisappearance = replace && review?.Missing is null });
         using var connection = CollectionConnection();
         connection.Open();
         AttachSnapshot(connection, snapshot.Path);
@@ -113,13 +119,13 @@ public sealed partial class OrchidStore
             command.Transaction = transaction;
             CollectionFiles.RequireFile(source.Path);
             CollectionFiles.RequireFile(_database);
-            var safety = ProtectCollection(command, replace, review?.Missing, safetyStaged);
+            var safety = ProtectCollection(command, replace, review?.Missing, staged.Safety);
             var previous = PreviousFiles(command);
             CopyRecoveryRows(command);
             operation = RecordRecovery(command, previous);
             if (source.IncludePhotos)
                 StageRecovery(command, source);
-            originalsStaged?.Invoke();
+            staged.Originals?.Invoke();
             RequireStagedOriginals(command);
             RequireUnchangedSource(source);
             CollectionFiles.RequireFile(_database);

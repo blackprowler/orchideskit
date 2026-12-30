@@ -79,6 +79,7 @@ The collector can see which orchids need attention next and record when the work
 The collector can install and update Orchideskit on Windows 11 or Linux without developer tools or loss of collection data.
 
 - **Scope:** Installation and upgrades that preserve existing records, photos and care plans.
+- **Before wider distribution**, include a clear notice for prospective users. “Orchideskit is a hobby project. Use it at your own risk. Keep a separate backup of your collection and photos.”
 - **Why next:** Once the app covers collection management and routine care, the collector should be able to set it up and keep it current independently.
 - **Builds on:** [Native builds](../../README.md#native-builds), data-preserving upgrades and local backup and recovery.
 

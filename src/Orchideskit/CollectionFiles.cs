@@ -3,6 +3,9 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Orchideskit;
 
+// A competing SQLite writer can finish at either point during recovery preflight.
+internal readonly record struct JournalCheck(Action? BeforeLookup, Action? Opened, bool AllowDisappearance = false);
+
 internal static class CollectionFiles
 {
     // Reserve the entire sibling tree, including staging, even for a different database.
@@ -23,12 +26,12 @@ internal static class CollectionFiles
     internal static bool HasJournal(string path) =>
         File.Exists(path + "-wal") || File.Exists(path + "-shm") || File.Exists(path + "-journal");
 
-    internal static void CheckDatabaseFiles(string path)
+    internal static void CheckDatabaseFiles(string path, JournalCheck journal = default)
     {
         RequireFile(path);
         CheckPath(path + "-wal");
         CheckPath(path + "-shm");
-        CheckPath(path + "-journal");
+        CheckComponents(path + "-journal", directory: false, external: false, required: false, journal);
     }
 
     internal static void CheckBackupDestination(string database, string path, string temporary)
@@ -55,7 +58,8 @@ internal static class CollectionFiles
     internal static void RequireFile(string path) =>
         CheckComponents(path, directory: false, external: false, required: true);
 
-    private static void CheckComponents(string path, bool directory, bool external, bool required)
+    private static void CheckComponents(string path, bool directory, bool external, bool required,
+        JournalCheck journal = default)
     {
         for (string? part = path; part is not null; part = Path.GetDirectoryName(part))
         {
@@ -64,11 +68,11 @@ internal static class CollectionFiles
                 throw new IOException("Choose a file outside the collection’s managed folders.");
             if (OperatingSystem.IsWindows() && (name.EndsWith('.') || name.EndsWith(' ') || name.Contains(':', StringComparison.Ordinal)))
                 throw new IOException("Choose a regular file path.");
-            CheckComponent(part, directory || part != path, required);
+            CheckComponent(part, directory || part != path, required, journal);
         }
     }
 
-    private static void CheckComponent(string path, bool directory, bool required)
+    private static void CheckComponent(string path, bool directory, bool required, JournalCheck journal)
     {
         FileAttributes attributes;
         try
@@ -85,16 +89,19 @@ internal static class CollectionFiles
         if (directory != ((attributes & FileAttributes.Directory) != 0))
             throw new IOException("Check the file and folder names and try again.");
         if (!directory)
-            RequireIndependentFile(path);
+        {
+            journal.BeforeLookup?.Invoke();
+            RequireIndependentFile(path, journal);
+        }
     }
 
-    private static void RequireIndependentFile(string path)
+    private static void RequireIndependentFile(string path, JournalCheck journal)
     {
         try
         {
-            if (OperatingSystem.IsLinux() && IsSingleLinuxFile(path))
+            if (OperatingSystem.IsLinux() && IsSafeLinuxFile(path, journal.AllowDisappearance))
                 return;
-            if (OperatingSystem.IsWindows() && IsSingleWindowsFile(path))
+            if (OperatingSystem.IsWindows() && IsSafeWindowsFile(path, journal))
                 return;
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or
@@ -105,14 +112,29 @@ internal static class CollectionFiles
         throw new FileLinkException(path);
     }
 
+    private static bool ConfirmJournalMissing(string path)
+    {
+        try
+        {
+            _ = File.GetAttributes(path);
+            return false;
+        }
+        catch (FileNotFoundException)
+        {
+            return true;
+        }
+    }
+
     // Closing a separate handle to a live SQLite database can drop the process's POSIX locks.
-    private static bool IsSingleLinuxFile(string path)
+    private static bool IsSafeLinuxFile(string path, bool allowDisappearance)
     {
         const int atCurrentDirectory = -100, atSymlinkNoFollow = 0x100;
         const uint statxType = 1, statxLinkCount = 4, required = statxType | statxLinkCount;
         const int fileType = 0xf000, regularFile = 0x8000;
-        return Statx(atCurrentDirectory, path, atSymlinkNoFollow, required, out var info) == 0 &&
-            (info.Mask & required) == required && (info.Mode & fileType) == regularFile && info.Links == 1;
+        const int noEntry = 2; // ENOENT
+        if (Statx(atCurrentDirectory, path, atSymlinkNoFollow, required, out var info) != 0)
+            return allowDisappearance && Marshal.GetLastPInvokeError() == noEntry && ConfirmJournalMissing(path);
+        return (info.Mask & required) == required && (info.Mode & fileType) == regularFile && info.Links == 1;
     }
 
     // linux/stat.h, struct statx. Reserve the entire native result, including unused fields.
@@ -125,16 +147,38 @@ internal static class CollectionFiles
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    [DllImport("libc.so.6", EntryPoint = "statx", ExactSpelling = true, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+    [DllImport("libc.so.6", EntryPoint = "statx", ExactSpelling = true, SetLastError = true,
+        BestFitMapping = false, ThrowOnUnmappableChar = true)]
     private static extern int Statx(int directory, [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
         int flags, uint mask, out LinuxFileInfo info);
 
-    private static bool IsSingleWindowsFile(string path)
+    private static SafeFileHandle? OpenForLinkCheck(string path, bool allowDisappearance)
     {
-        using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        const FileAttributes special = FileAttributes.Directory | FileAttributes.Device | FileAttributes.ReparsePoint;
-        return GetFileInformationByHandle(handle, out var info) != 0 &&
-            (info.Attributes & special) == 0 && info.Links == 1;
+        try
+        {
+            return File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        }
+        catch (FileNotFoundException) when (allowDisappearance)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsSafeWindowsFile(string path, JournalCheck journal)
+    {
+        uint links;
+        using (var handle = OpenForLinkCheck(path, journal.AllowDisappearance))
+        {
+            if (handle is null)
+                return ConfirmJournalMissing(path);
+            journal.Opened?.Invoke();
+            const FileAttributes special = FileAttributes.Directory | FileAttributes.Device | FileAttributes.ReparsePoint;
+            if (GetFileInformationByHandle(handle, out var info) == 0 || (info.Attributes & special) != 0)
+                return false;
+            links = info.Links;
+        }
+        // SQLite's deletion may be pending until this handle closes.
+        return links == 1 || (links == 0 && journal.AllowDisappearance && ConfirmJournalMissing(path));
     }
 
     // fileapi.h, BY_HANDLE_FILE_INFORMATION.
@@ -194,13 +238,16 @@ internal static class CollectionFiles
         }
     }
 
-    internal static byte[] Read(string path, int maximum)
+    internal static byte[] Read(string path, int maximum) =>
+        ReadIfValidLength(path, maximum) ?? throw new IOException("The file is empty or too large.");
+
+    internal static byte[]? ReadIfValidLength(string path, int maximum)
     {
         RequireFile(path);
         using var input = File.OpenRead(path);
         var length = input.Length;
         if (length <= 0 || length > maximum)
-            throw new IOException("The file is empty or too large.");
+            return null;
         var bytes = new byte[(int)length];
         input.ReadExactly(bytes);
         return bytes;

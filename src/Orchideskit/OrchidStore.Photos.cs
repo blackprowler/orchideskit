@@ -232,8 +232,8 @@ public sealed partial class OrchidStore
     private void StageOriginal(IncomingPhoto photo)
     {
         // Compare the reviewed digest with the exact bytes we will publish, including metadata.
-        var bytes = CollectionFiles.Read(photo.Path, PhotoImage.MaximumBytes);
-        if (!SHA256.HashData(bytes).AsSpan().SequenceEqual(photo.Digest))
+        var bytes = CollectionFiles.ReadIfValidLength(photo.Path, PhotoImage.MaximumBytes);
+        if (bytes is null || !SHA256.HashData(bytes).AsSpan().SequenceEqual(photo.Digest))
             throw new PhotoChangedException(photo.Path);
         SaveOriginal(Convert.ToHexString(photo.Key), bytes);
     }

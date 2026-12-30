@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Data.Common;
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -10,6 +12,7 @@ namespace Orchideskit;
 public partial class MainWindow
 {
     private int _photoRequest;
+    private Task _thumbnailLoad = Task.CompletedTask;
 
     internal Func<FilePickerOpenOptions, Task<string[]>>? PickPhotoPaths { get; set; }
 
@@ -30,7 +33,7 @@ public partial class MainWindow
     private async Task<ReviewedPhoto[]> ChoosePhotos(OrchidStore store, long orchidId)
     {
         Message.Text = "Choosing photos…";
-        var paths = await (PickPhotoPaths ?? OpenPhotoFiles)(new FilePickerOpenOptions
+        var options = new FilePickerOpenOptions
         {
             Title = "Add profile photos",
             AllowMultiple = true,
@@ -43,7 +46,21 @@ public partial class MainWindow
                 },
                 FilePickerFileTypes.All
             ]
-        });
+        };
+        string[] paths;
+        try
+        {
+            paths = await (PickPhotoPaths ?? OpenPhotoFiles)(options);
+        }
+        catch (OperationCanceledException)
+        {
+            // Some native providers report cancellation instead of an empty selection.
+            return [];
+        }
+        catch (Exception error) when (error is COMException or Win32Exception or Tmds.DBus.Protocol.DBusExceptionBase)
+        {
+            throw new IOException("Couldn’t open the photo picker.", error);
+        }
         if (paths.Length == 0)
             return [];
 
@@ -82,10 +99,6 @@ public partial class MainWindow
                 Message.Text = status;
                 await RefreshPhotos(saved: true);
             }
-        }
-        catch (OperationCanceledException)
-        {
-            // Some native providers report cancellation instead of an empty selection.
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
@@ -140,13 +153,18 @@ public partial class MainWindow
             if (!CurrentAlbum(request))
                 return;
 
-            // Only decode one optimized picture at a time.
-            foreach (var row in ShowAlbum(photos))
+            // Show the rows immediately. Once the previous load finishes, only the
+            // current request can start another thumbnail on this window's UI thread.
+            var rows = ShowAlbum(photos);
+            await _thumbnailLoad;
+            foreach (var row in rows)
             {
                 if (!CurrentAlbum(request))
                     return;
-                if (row.Picture.Source is null)
-                    await LoadThumbnail(store, request, row, saved);
+                if (row.Picture.Source is not null)
+                    continue;
+                _thumbnailLoad = LoadThumbnail(store, request, row, saved);
+                await _thumbnailLoad;
             }
         }
         catch (Exception error) when (IsPhotoFailure(error))

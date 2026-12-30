@@ -238,7 +238,7 @@ Start on the profile. Check the main picture there before exercising the same ch
 
 #### M2-01a Add and date profile photos
 
-Decisions D111, D112, D113, D116, D117, D131, D132, D133, D138, D139, D140, D141, D150. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
+Decisions D111, D112, D113, D116, D117, D131, D132, D133, D138, D139, D140, D141, D150, D151, D152. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
 
 Checks C02, C03, C04, C05, C06, C07, C09.
 
@@ -457,6 +457,8 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D148 | M2-00c | **Accepted limitation · 2026-12-30.** Leave [temporary backup files left by a crash](#m2-00c-implementation-review) for manual cleanup. Keep automatic cleanup for handled failures. |
 | D149 | M2-00d | **Approved · Tier 3 · 2026-12-30.** [Recovery and undo](#d149-recovery-and-undo) for portable and older backups. |
 | D150 | M2-01a | **Approved · Tier 3 · 2026-12-30.** [Review and edit profile photos](#d150-review-and-edit-profile-photos) with a local picker, safe retry and focus return. |
+| D151 | M2-00d, M2-01a | **Approved · Tier 3 · 2026-12-30.** [Confirm a disappearing rollback journal](#d151-disappearing-rollback-journal) before replacing a working collection. |
+| D152 | M2-01a | **Reviewed · Tier 3 · 2026-12-30.** [Extend D150](#d152-profile-photo-failures-and-late-previews) for picker failures, late previews and changed file sizes. |
 
 ### D145 Photo storage and recovery
 
@@ -506,6 +508,20 @@ Name unreadable files and offer a retry when none are readable. Leave **Add anyw
 
 Keep the collection lock and block conflicting actions and repeated Close while busy. Cancel or Escape discards the draft. Preserve failed drafts for retry. After a successful save with a display failure, offer **Reload photos** without another write. Return to the same profile and reading position. Focus the opener, or another photo action there if it disappeared.
 
+### D151 Disappearing rollback journal
+
+**Approved · Tier 3 · 2026-12-30.** SQLite can remove the optional live `-journal` as a competing write commits or rolls back. Limit this exception to the checks before replacing a working collection. If the native lookup reports file not found or an open regular Windows file reports zero links, close any handle and check the path once more. Continue only on a confirmed file-not-found result. Stop if the file reappears, access fails or the link count is unknown.
+
+Keep [D146](#d146-hard-linked-files) and [D149](#d149-recovery-and-undo) in full, including ancestor and link checks, the writer reservation and verified undo of the resolved records and originals. Leave required files, WAL, shared memory, backup inputs and damaged startup checks unchanged.
+
+### D152 Profile photo failures and late previews
+
+**Reviewed · Tier 3 · 2026-12-30.** Extend [D150](#d150-review-and-edit-profile-photos). On native picker failure, return focus to **Add photos** and explain how to retry. Cancel quietly. Neither path changes the collection.
+
+Run one thumbnail load at a time per window. Skip queued loads for superseded selections and discard stale results. Keep browsing and **Edit photo** available while previews load. Show the matching picture when it arrives without changing the open draft or focus. Keep the collection lock through pending reads.
+
+If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selection, name the changed file and require a fresh selection. Keep the same draft available for retry after a temporary access failure.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -553,6 +569,55 @@ Keep the collection lock and block conflicting actions and repeated Close while 
 - 2026-12-30 · Implemented D150. The collector approved checking the spacing of each adjacent action pair. All 35 workflows passed on both hosts. [Windows verification and Tier 3 inspection](#m2-01a-implementation-review) remain open.
 - 2026-12-30 · The collector approved the M2-01a changes for commit and sync, including the backup driver wait. Full Linux verification passed again. Stop after syncing main.
 - 2026-12-30 · Adopted [project review rules](../../AGENTS.md#decisions-and-commits) for open and future work. The coordinator reviews specs and an independent agent reviews Tier 3 changes. Earlier approval records stand.
+- 2026-12-30 · [Independent review and verification](#m2-01a-review-follow-up) cleared four D150 findings under D152. Reproduced the separate [recovery failure](#d151-recovery-regression) on both hosts. The collector approved a single confirmation of journal disappearance under D151. Keep the current single-user design.
+- 2026-12-30 · The collector approved controlling the timing of the eight recovery cases. [Final verification](#d151-recovery-regression) passed on both hosts. Commit, sync main and stop.
+
+### M2-01a review follow-up
+
+**D152.** Linux Pi reviewed all 27 files in `6891187..18dc798` and rechecked the fixes at `6db15df` plus the working changes. All four findings cleared. [Picker and thumbnail loading](../../src/Orchideskit/MainWindow.Photos.cs) handle native provider failures and serialize work per window. [The editor](../../src/Orchideskit/PhotoDraftRow.axaml.cs) follows the borrowed preview until dismissal. [Saving](../../src/Orchideskit/OrchidStore.Photos.cs#L235) distinguishes changed lengths from temporary access errors. No new dependencies, test retirements or relaxed assertions.
+
+**Linux.** Baseline 1,122 .NET and 39 Python passed. After correcting CA2201 in the fixture, [six cases](../../tests/Orchideskit.Tests/Specs/Workflows/ProfilePhotoReviewSpecs.cs) gave five expected failures and one passing access retry. All six then passed three times. Review added two cases. Repeated Close passed and a Linux portal exception escaped the dispatcher. After the picker fix all eight and all 43 profile cases passed. The [driver](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotoReview.cs) traps only the injected exception and holds a real SQLite writer for delayed previews.
+
+**Isolated verification.** The six D152 files were verified separately from D151 at `6db15df` using patch SHA-256 `b6bc9d0a250f8ce7c6ba61b48ba7fa50bcf0cb746d053c797e05f7f77ca93222`. Linux passed 1,130 .NET and 39 Python tests with zero failures or skips. Line coverage was 93.0% overall, 100% Orchid and 94.9% OrchidStore. Release built with zero warnings and errors. Native AOT publish and isolated startup passed. The child lacked Semgrep. Repeating security with the same six hashes and the repository’s Semgrep 1.189.0 passed Gitleaks and seven rules on 165 files with no findings.
+
+**Windows D152.** The same six hashes matched on Windows 11. Release built without warnings and all 43 photo cases passed, including the eight review cases. Native AOT publish and isolated startup passed. The first full run passed 1,130/1,130. The report command included an extra nested coverage file. Two further runs each passed 1,128/1,130 with the [existing journal failure](#d151-recovery-regression) on committed edit and removal, then import and replacement. No tests were skipped. The final coverage report measured 92.9% overall, 100% Orchid and 94.8% OrchidStore. The CI checker rejected the run on the two test failures.
+
+**Desktop.** Linux Xvfb exercised production windows in light and dark at 720×600 and 1280×800. Pointer cancellation and Enter with an injected picker failure restored focus. Programmatic checks passed empty-source rejection and reselection, editing before the preview arrived, rapid switching and repeated Close. AT-SPI failed to start. The real chooser, portal failure, nonzero scroll, visual focus and speech remain unverified in this run.
+
+On Windows 11 Pro 26300 at `6db15df`, four private desktop runs used programmatic events and supplied paths in both themes at 720×600 and 1280×781. Same-name isolation, cancellation, mixed review, import, editing and restart passed after correcting a timing issue in the temporary host. Closing the real picker with a window message retained orchid #2, focus on **Add photos** and scroll offset 100. Scoped automation could not complete real file selection. Physical keyboard and pointer, exact 1280×800, scaling and visual comparison remain open.
+
+#### D151 recovery regression
+
+**Diagnosis.** The Windows backup driver passed 40/40 at `6db15df`. Five combined runs passed 79/85. The full Release suite passed 1,120 with two journal failures and zero skips. The coverage gate stopped on failures. A private probe reproduced the race and controls in 26/26 trials. SQLite removed the journal between the attribute check and opening it (Windows error 2), or an open regular handle reported zero links and deletion pending. Both paths were absent after close.
+
+The [new cases](../../tests/Orchideskit.Tests/Specs/Persistence/PortableRecoveryJournalSpecs.cs) use [per-call observations](../../tests/Orchideskit.Tests/Harness/RecoveryJournalDriver.cs) during [live preflight](../../src/Orchideskit/OrchidStore.Recovery.cs#L107). Existing validation still throws at [the link check](../../src/Orchideskit/CollectionFiles.cs#L110) on commit and rollback. Linux passed 1/3 and Windows 2/6. All hard-link and exclusive-access controls passed. Existing concurrency passed 9/9 and 8/9 respectively. Windows verified four file hashes and patch SHA-256 `30cfbc87c59287f09d3cd1853e3ff39967fc93e0eb866fe26ec7a32b0fe852c0`. Use the failing summaries despite shell status zero. The SDK reported installing a development certificate during first run. Creation was unconfirmed and no trust action was taken.
+
+**Orca** `run_382bb7a8c9b2` used Linux Pi `ctx_27bcacea98ac`, `ctx_62f7225fdd3d`, `ctx_c1a851981772`, Windows diagnosis `ctx_426a82f59fc3`, recovery specs `ctx_d17995bdf866`, Red `ctx_16d61ce3ce31` and `ctx_39a1b4a25fbf`, Linux full checks `ctx_184a7d7ce9fd` and `ctx_eb17dc3b82a7`, Windows full checks `ctx_4d6b7031ca96` and `ctx_0af584000f50`, desktop `ctx_6e5cb6cd6672`, `ctx_6417400eda77` and `ctx_7bf54bfef3ea`. Fresh Codex launches matched the specified models, efforts and YOLO. Several resumed Linux sessions lacked explicit YOLO confirmation.
+
+Removed the clean Linux verification child and Windows diagnosis, Red, desktop and photo verification children after the SDK handles closed. Kept their branches.
+
+**D151 implementation.** [Replacement preflight](../../src/Orchideskit/OrchidStore.Recovery.cs#L107) permits one [confirmation of absence](../../src/Orchideskit/CollectionFiles.cs#L115) for the live rollback journal. The exception excludes missing-original repair. Required files, backup inputs, WAL, shared memory and damaged startup retain their existing checks. No new locks or retry loop. The first build stopped on CA2000. [Structured disposal](../../src/Orchideskit/CollectionFiles.cs#L155) now closes the Windows handle before confirming a zero-link result. Linux passed 22/22 focused cases and three further runs of 12/12 with no skips, plus formatting and code health. Independent Pi review (`ctx_1875bebc40f0`, `ctx_e10b02c3179f`) cleared the implementation and disposal fix. Reappearance at confirmation was checked by inspection. A later path swap remains possible under D146.
+
+**Integrated checks.** Linux `ctx_4c328e262316` passed 39 Python tests and 1,133 .NET tests with zero failures or skips. Line coverage was 92.8% overall, 100% Orchid and 95.0% OrchidStore. Security, Release build with zero warnings and errors, linux-x64 Native AOT publish and isolated startup passed.
+
+Windows 11 Pro 26300 (`ctx_17849ee9f0d2`) verified all nine hashes for patch SHA-256 `ee070ed7887045fb588a215872dfd26baee8b46d5c8a05b007335cee3d45790d`. Release built without warnings. All 25 focused tests and all 1,136 full-suite tests passed. The CI checker passed with 92.9% line coverage overall, 100% Orchid and 94.8% OrchidStore. Native AOT publish and isolated startup passed.
+
+**Windows stability.** Five additional recovery runs passed 74/75. On repeat three, the [concurrent import case](../../tests/Orchideskit.Tests/Specs/Persistence/PortableRecoveryConcurrencySpecs.cs#L41) hit `UnauthorizedAccessException` while [opening the journal](../../src/Orchideskit/CollectionFiles.cs#L159). No native error code was reported. D151 requires a stop on denied access. The original test expected recovery to succeed regardless of when the competing writer finished.
+
+**Windows access diagnosis.** At the same nine hashes, `ctx_964b7a096664` passed 25 runs of the eight concurrent cases (200/200) and eight diagnostic cases with no skips. A separate probe using real SQLite commits and rollbacks reproduced Windows error 5 when deletion was pending (`STATUS_DELETE_PENDING`). The path was absent immediately afterward. A genuine access denial also returned error 5. This explains a possible cause of the earlier failure, whose native status was unavailable. Keep refusing access errors under D151. Orca removed the clean diagnostic child and retained the branch.
+
+**Windows checkout discrepancy.** Follow-up `ctx_d75518f0024f` confirmed the worker ran verification in an extra clone at `C:/Users/prowler/orca/workspaces/orchideskit/d151-green-ctx17849` outside the assigned child `m201a-green-382b`. Both were clean at `6db15df` after patch reversal. The collector removed the extra clone. Orca removed the assigned child and retained its branch. The shared NuGet HTTP cache may have been updated during restore.
+
+**Review of safeguards.** The collector approved deterministic timing for the eight concurrent recovery cases. The real competing transaction now commits or rolls back exactly once during recovery, after reading the journal attributes and before the native lookup. The tests still verify the incoming collection, actual undo, records and original bytes for import, replacement, editing and removal. Separate cases retain writer exclusion, blocked journals, preservation and retry. This timing change affects tests only.
+
+**Final verification.** Pi cleared the timing change. Both Release builds had zero warnings and errors. The full suites had zero failures and skips. The production files matched the previous Native AOT publishes and isolated startup checks on both systems.
+
+| Host | Recovery repeats | Full .NET suite | Overall / Orchid / OrchidStore |
+| --- | --- | --- | --- |
+| Linux | 3 × 12/12 | 1,133 passed | 92.8% / 100% / 95.0% |
+| Windows 11 Pro 26300 | 5 × 15/15 | 1,136 passed | 92.9% / 100% / 94.8% |
+
+Linux also passed 39 Python tests, code health, formatting and security. Windows passed all 25 focused cases and the CI coverage check. The ten source and test hashes matched patch SHA-256 `f0e428242202123f1cc585f452d349b2974c19b346c70fa46218702db2a21f57`. Reversed the patch and removed the clean Windows child, retaining its branch. Run `run_382bb7a8c9b2` used Specs `ctx_afe25caf0b7d`, review `ctx_571e56fd60fa`, Linux `ctx_56e1b8d186a2` and Windows `ctx_0efc83f183bf`. Both verification launches confirmed YOLO. The resumed Specs session lacked explicit confirmation.
 
 ### M2-01a implementation review
 
@@ -825,4 +890,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a remains in progress.** Commit and sync were approved. The backup driver wait passed full Linux verification. On resumption, obtain independent Tier 3 review of `6891187..18dc798` against D150. Investigate the [pre-existing Windows journal failure](#m2-01a-implementation-review) under D146 and D149, verify the driver change on Windows and complete interactive Windows checks before sign-off. Preserve D148 and prior gaps.
+**M2-01a remains in progress.** Independent review and both full suites passed for [D152](#m2-01a-review-follow-up) and [D151](#d151-recovery-regression), including the approved timing change. The collector requested a stop after commit and sync. On resumption, review the remaining desktop checks, including successful native file selection, before sign-off. Preserve D148 and prior gaps. No further scope authorized.

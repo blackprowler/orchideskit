@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -6,6 +7,8 @@ namespace Orchideskit;
 
 public partial class PhotoDraftRow : UserControl
 {
+    private readonly IDisposable? _previewBinding;
+
     internal ReviewedPhoto? SourcePhoto { get; }
     internal bool Included => Fields.IsVisible && (!AddAnyway.IsVisible || AddAnyway.IsChecked == true);
     internal string? Date => string.IsNullOrWhiteSpace(DateInput.Text) ? null : DateInput.Text.Trim();
@@ -40,8 +43,9 @@ public partial class PhotoDraftRow : UserControl
     {
         var photo = row.Photo;
         FileName.Text = $"Photo #{photo.Id}";
-        Preview.Source = row.Picture.Source;
         SetFields($"photo #{photo.Id}", photo.Date, photo.Caption);
+        // The album owns the bitmap and may still be loading it when editing starts.
+        _previewBinding = Preview.Bind(Image.SourceProperty, row.Picture.GetObservable(Image.SourceProperty));
     }
 
     internal void ShowPreview()
@@ -61,10 +65,9 @@ public partial class PhotoDraftRow : UserControl
 
     internal void ReleasePreview()
     {
-        var image = Preview.Source as Bitmap;
+        var owned = SourcePhoto is null ? null : Preview.Source as Bitmap;
+        _previewBinding?.Dispose();
         Preview.Source = null;
-        // An existing picture is borrowed from the profile until this editor closes.
-        if (SourcePhoto is not null)
-            image?.Dispose();
+        owned?.Dispose();
     }
 }
