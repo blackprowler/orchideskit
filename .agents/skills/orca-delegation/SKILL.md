@@ -49,7 +49,7 @@ Reuse a worker for follow-ups in the same role and phase. Serialize writes, chec
 | 🖥️ Linux smoke | [Desktop checks](../desktop-smoke-test/SKILL.md), relevant tasks, observations and gaps. |
 | 🪟 Windows verification | [Windows 11 Codex CLI](references/windows.md) for requested host or native checks. A mention alone needs no worker. |
 | 🔎 Lookup | Use a built-in subagent for docs, broad searches or long logs. Return paths, lines or links and a short answer. |
-| 📦 Git | Follow [commit rules](../../../AGENTS.md#decisions-and-commits). Supply paths, branch and expected revision. For an authorized push include the remote and run [pre-push checks](../../../README.md#local-security-checks). Stop on conflicts or unexpected changes. |
+| 📦 Git | Supply authorized operations, paths, branch, expected revision and [verification evidence](../../../AGENTS.md#reuse-verification). Keep the commit hook. For push give the remote and run [pre-push checks](../../../README.md#local-security-checks). For Windows sync send the pushed SHA and require a clean fast-forward to that SHA. Stop on unexpected changes. |
 | 🔍 Independent review | Required for Tier 3, otherwise on request. Give a separate Linux `--agent pi` reviewer the stable diff or range, relevant decisions and risks. Read only. Recheck fixes with the reviewer. |
 
 Share the checkout for sequential Linux work, including pending edits. This Tier 2 example assumes an authorized `story` ID and clean HEAD at `revision`.
@@ -62,7 +62,7 @@ orca-ide orchestration worker-start --environment local --agent codex --worktree
 Placement: this machine (local), Linux spec work."
 ```
 
-Send the passing baseline to Specs to begin edits. Return unexpected failures to the same editor for diagnosis. Reuse unchanged results.
+Send the passing baseline to Specs to begin edits. Return unexpected failures to the same editor for diagnosis.
 
 Record Run and Dispatch IDs, host, distinct terminal receipt, workspace identity, starting revision and any disposable checkout created here. Use `--keep-open` when requested. If Orca is unavailable and no worker may still be writing, use a fresh local Codex subagent with the same model, effort and brief unless the user required Orca. Report the route or blocker.
 
@@ -70,6 +70,7 @@ Record Run and Dispatch IDs, host, distinct terminal receipt, workspace identity
 
 - Filter inventories and receipts to the relevant IDs and fields before reading them. Omit terminal previews, cursors and unrelated sessions. Preserve errors and next actions. Never replay a transcript to learn whether a task finished.
 - Send the goal, revision and pending changes, allowed actions/files, relevant IDs, skills, checks and stop condition. A fixed command needs only the target diff and check instructions. Reference shared sources by ID or path. Supply missing rules for older revisions. Only Specs and Implementation edit source files.
+- Pass the verified revision or diff reference and a short result between phases. For Git-only work, reuse matching evidence without dispatching verification or smoke workers. Report any mismatch to the coordinator. Keep sync reports to branch, commit and clean status unless blocked.
 - Require [scratch](../../../README.md#disposable-checks) in every test brief, even for older revisions. Without it use a unique temporary directory for all outputs and remove just that directory in an exit trap or PowerShell `finally`. Fresh absolute temporary data directory per UI run. Never link an SDK across checkouts.
 - Ask for **one short result per phase**. Include host, agent, revision, changed paths, commands, passed/failed/skipped counts, coverage if measured, decisive failure lines and blockers. Keep logs with the worker. Use `worker_done` matched by Dispatch ID, request only missing evidence and inspect the relevant diff once. Successful dispatch alone proves no check passed.
 - Check Red against agreed behavior. Return corrections to Specs or proceed to Implementation. Take unresolved product and design choices to the user. Pause edits during verification and review. Record findings and results by platform.

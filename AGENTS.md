@@ -10,6 +10,14 @@ Start with the assigned scope. Search for paths, IDs and symbols, then read the 
 - **Own the engineering.** Once authorized, take the work through specs, implementation, review and verification. Resolve technical issues independently. Report outcomes and gaps in plain language. Keep code, test and log details in the evidence.
 - **Commit locally** when review and checks pass. Group each change with its tests, decisions, documentation and handoff. Respect explicit stops and leave unrelated edits alone. A commit never closes outstanding acceptance or verification. Get explicit permission to push, sync other checkouts, release, rewrite history or discard work.
 
+### Reuse verification
+
+Commit, push and sync do not trigger another test suite. Record the verified revision and a compact reference to any pending changes, including new files. Reuse passing results when the checked content, platform, configuration and relevant environment match, even across commits or sessions. Rerun affected checks if inputs changed or evidence is missing or contradictory.
+
+- **Commit** after matching the staged content to the reviewed changes. Keep the staged Gitleaks hook enabled.
+- **Push** only after the [pre-push security checks](README.md#local-security-checks) against the remote base. A pre-commit scan does not cover this step.
+- **Sync** a clean checkout by fast-forward only. Confirm the expected branch, exact pushed commit and clean status. Stop on divergence or unexpected edits.
+
 ## Delegation
 
 - Dispatched workers follow only their brief, report evidence and stop. Never delegate or edit milestone handoffs.
@@ -47,7 +55,7 @@ Derive the story ID from the plan and run `python3 scripts/brief.py <story> cont
 
 Establish a green baseline with `bash scripts/scratch.sh` before editing code. Classify risk before changes. Every behavior needs a running test that fails for the intended gap. Build errors, setup failures and zero matches never count as Red.
 
-1. **Tier 1** — mechanical, docs, guardrails, isolated reproduced bug or single pure rule. Focused domain or boundary test, Red → Green, full verification, single review.
+1. **Tier 1** — mechanical, docs, guardrails, isolated reproduced bug or single pure rule. Focused domain or boundary test, Red → Green, full verification, single review. For prose-only edits, review the diff, check whitespace and validate affected links or examples. Keep pre-commit checks. No application baseline or suite is needed.
 2. **Tier 2** — standard story, view, query or workflow. Write readable boundary specs under `tests/Orchideskit.Tests/Specs/` (domain, persistence or workflows via `CollectionAppDriver`). Cover success, negative cases, recovery and invariants. The coordinator approves specs at Red. Implement to Green, verify fully including applicable native checks and review the risks.
 3. **Tier 3** — migrations, backup/recovery, locking, OS focus/accessibility/windowing, async UI lifecycle, Native AOT, dependencies, CI or security. Record a short Dxx proposal first. Follow Tier 2 including migration, rollback and failure modes. Require independent technical review of the final changes by a separate agent and native verification on both platforms. Resolve findings before acceptance.
 
@@ -59,4 +67,4 @@ Use only `./.dotnet/dotnet`. Run [setup](README.md#develop) on fresh checkouts a
 
 Run all disposable checks through [`bash scripts/scratch.sh`](README.md#disposable-checks) (Git Bash on Windows). Keep temporary outputs under `$ArtifactsPath`, foreground steps together, locked restore before `--no-restore`. Use a fresh absolute temporary `ORCHIDESKIT_DATA_DIR` per UI or smoke run. Never use personal data.
 
-Automatically run [full verification](README.md#full-verification) before finishing code changes and for “verify” unless scoped more narrowly. On Linux use `bash scripts/scratch.sh verify`. Include Release before milestone or release sign-off. Check `scripts/security.py --base <commit>` before pushing and `--full` before releases or scanner/policy changes. For startup, dependency, serialization or Native AOT changes publish on the current OS and run isolated [`--smoke-check`](.agents/skills/desktop-smoke-test/SKILL.md). Cross-publishing alone is insufficient. Report actual Red, Green, build, suite totals, coverage, native results and gaps. Never claim completion when blocked.
+Require [full verification](README.md#full-verification) of the final code changes. An explicit “verify” requests a fresh full run unless scoped more narrowly. On Linux use `bash scripts/scratch.sh verify`. Include Release before milestone or release sign-off. Check `scripts/security.py --base <commit>` before pushing and `--full` before releases or scanner/policy changes. For startup, dependency, serialization or Native AOT changes publish on the current OS and run isolated [`--smoke-check`](.agents/skills/desktop-smoke-test/SKILL.md). Cross-publishing alone is insufficient. Report actual Red, Green, build, suite totals, coverage, native results and gaps. Never claim completion when blocked.
