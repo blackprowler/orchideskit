@@ -132,8 +132,8 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | Story | State | Needs |
 | --- | --- | --- |
 | [M2-00 Keep and recover original photos](#m2-00-keep-and-recover-original-photos) | Group | M2-00a–M2-00d |
-| [M2-00a Store photo identities and upgrade collections](#m2-00a-store-photo-identities-and-upgrade-collections) | In progress | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
-| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | Backlog | M2-00a |
+| [M2-00a Store photo identities and upgrade collections](#m2-00a-store-photo-identities-and-upgrade-collections) | Done | [M1.5-04](01.5-desktop-experience.md#m15-04-back-up-and-recover-from-more) |
+| [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews) | Ready | M2-00a |
 | [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Backlog | M2-00b |
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Backlog | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
@@ -496,6 +496,7 @@ See the [M2-00a spec review](#m2-00a-spec-review) for the approved updates to pa
 - 2026-12-29 · Recorded [M2-00a Red](#m2-00a-spec-review). Await approval of D145, the specs and the listed version updates before implementation.
 - 2026-12-29 · The collector approved [D145](#d145-photo-storage-and-recovery), [all 35 M2-00a cases and the listed version updates](#m2-00a-spec-review). The collector requested documentation and commit only. Implementation remains paused.
 - 2026-12-29 · The collector started implementation. M2-00a passed Linux and Windows 11 verification. Tier 3 human inspection remains open.
+- 2026-12-30 · The collector approved the [M2-00a implementation](#m2-00a-implementation-review) at `d6987c5`. Marked M2-00a done and M2-00b ready for specs.
 
 ### M2-00a implementation review
 
@@ -540,4 +541,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-00a awaits line-by-line human inspection.** D145, the 35 specs and the six test version updates are approved. Review the [implementation and verification evidence](#m2-00a-implementation-review) before accepting the story. M2-00b has not started.
+**M2-00a approved and complete at `d6987c5`.** Next is [M2-00b Import originals and rebuild previews](#m2-00b-import-originals-and-rebuild-previews). Start with Tier 3 specs under [D145](#d145-photo-storage-and-recovery) and checks C02, C07 and C09. Show Red and obtain approval before implementation.

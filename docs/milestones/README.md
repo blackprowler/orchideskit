@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · Scope refinements, [D145, the M2-00a specs and version updates](02-bloom-photos.md#m2-00a-spec-review) approved. Implementation is paused at the collector’s request.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · M2-00a approved and complete. [M2-00b Import originals and rebuild previews](02-bloom-photos.md#m2-00b-import-originals-and-rebuild-previews) is ready for specs.
 
 ## M1 — A usable orchid collection · Done
 
