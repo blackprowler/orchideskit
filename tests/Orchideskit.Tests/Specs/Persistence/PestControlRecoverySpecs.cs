@@ -89,7 +89,7 @@ public sealed class PestControlRecoverySpecs : IDisposable
     public void ANewerCollectionWithRecognizablePestControlEntriesCannotBeOpenedOrImported()
     {
         CreateUncheckedVersionTwelve(Backup);
-        Sql(Backup, "PRAGMA user_version = 13;");
+        Sql(Backup, "PRAGMA user_version = 14;");
         var original = File.ReadAllBytes(Backup);
         Assert.Throws<IOException>(() => new OrchidStore(Backup));
         Assert.Equal(original, File.ReadAllBytes(Backup));
@@ -125,7 +125,7 @@ public sealed class PestControlRecoverySpecs : IDisposable
             var expected = ReadEvents(app.DatabasePath);
             store.Backup(Backup);
             var original = File.ReadAllBytes(Backup);
-            Assert.Equal(12L, Sql(Backup, "PRAGMA user_version;"));
+            Assert.Equal(13L, Sql(Backup, "PRAGMA user_version;"));
             Assert.Equal(expected, ReadEvents(Backup));
 
             await RestoreEntryAsync(app, mother, target);

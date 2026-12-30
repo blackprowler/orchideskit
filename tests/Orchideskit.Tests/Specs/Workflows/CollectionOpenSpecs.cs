@@ -44,7 +44,7 @@ public sealed class CollectionOpenSpecs
             Assert.True(app.IsAddEnabled);
             Assert.True(app.IsMoreEnabled);
             Assert.NotEqual(InvalidData, app.StatusMessage);
-            Assert.Equal(12L, Sql(app.DatabasePath, "PRAGMA user_version;"));
+            Assert.Equal(13L, Sql(app.DatabasePath, "PRAGMA user_version;"));
             Assert.Equal([18L, 5L], app.VisibleOrchids.Select(plant => plant.Id));
             var child = app.VisibleOrchids[0];
             Assert.Equal(new DivisionOrigin(9, 5, "2020"), child.Origin);
@@ -67,7 +67,7 @@ public sealed class CollectionOpenSpecs
         }, InvalidData);
 
     [Theory]
-    [InlineData("PRAGMA user_version = 13;")]
+    [InlineData("PRAGMA user_version = 14;")]
     [InlineData("PRAGMA user_version = -1;")]
     public Task AnUnsupportedCollectionNeedsACompatibleReleaseAndCannotBeReplaced(string version) =>
         AssertFileRejectedAsync(path =>

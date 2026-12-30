@@ -30,17 +30,26 @@ public sealed partial class OrchidStore
     {
         command.CommandText = "PRAGMA trusted_schema = OFF;";
         command.ExecuteNonQuery();
-        command.CommandText = """
-            SELECT count(*) FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'orchids'
-              AND NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE type IN ('trigger', 'view')
-                  OR (type = 'table' AND name NOT IN ('orchids', 'archives', 'events') AND name NOT GLOB 'sqlite_*'));
-            """;
-        if ((long)command.ExecuteScalar()! != 1)
-            throw new IOException("Not an Orchideskit collection.");
-
-        // Only migrate the private snapshot. Version zero must not turn a blank file into a backup.
-        Migrate(snapshot);
+        Migrate(snapshot, backup: true);
         ValidateCollectionTables(command, allowPestControl: true);
+        RequireEmptyAlbums(command);
+    }
+
+    private static void RequireEmptyAlbums(SqliteCommand command)
+    {
+        try
+        {
+            ValidatePhotoTable(command);
+            // A bare database cannot restore originals, including those on archived plants or removed entries.
+            command.CommandText = "SELECT 1 FROM main.photos NOT INDEXED LIMIT 1;";
+            if (command.ExecuteScalar() is not null)
+                throw new IOException("A database-only copy cannot preserve this collection’s photos.");
+        }
+        catch (SqliteException error) when (IsCorruption(error))
+        {
+            // An unreadable album must never authorize replacement through damaged-file recovery.
+            throw new IOException("Cannot verify that the photo albums are empty.", error);
+        }
     }
 
     private static void ValidateCollectionTables(SqliteCommand command, bool allowPestControl)
@@ -55,6 +64,27 @@ public sealed partial class OrchidStore
         if ((long)command.ExecuteScalar()! != 3)
             throw CollectionError(CollectionProblem.InvalidData, "Unrecognized collection tables.");
         command.CommandText = """
+            SELECT count(*) FROM pragma_table_info('orchids')
+            WHERE name = 'id' OR (pk = 0 AND (
+                (name IN ('name', 'notes', 'seller') AND type = 'TEXT')
+                OR (name = 'classification' AND type = 'INTEGER')
+                OR (name IN ('purchase_price_cents', 'division_id') AND type = 'INTEGER' AND "notnull" = 0)
+                OR (name = 'acquisition_date' AND type = 'TEXT' AND "notnull" = 0)
+            ));
+            """;
+        if ((long)command.ExecuteScalar()! != 8)
+            throw CollectionError(CollectionProblem.InvalidData, "Unrecognized orchid columns.");
+        command.CommandText = """
+            SELECT count(*) FROM pragma_table_info('archives')
+            WHERE name = 'id' OR (pk = 0 AND (
+                (name = 'orchid_id' AND type = 'INTEGER')
+                OR (name IN ('reason', 'note', 'recorded_on') AND type = 'TEXT')
+                OR (name IN ('event_date', 'restored_on') AND type = 'TEXT' AND "notnull" = 0)
+            ));
+            """;
+        if ((long)command.ExecuteScalar()! != 7)
+            throw CollectionError(CollectionProblem.InvalidData, "Unrecognized archive columns.");
+        command.CommandText = """
             SELECT count(*) FROM pragma_table_info('events')
             WHERE name = 'id' OR (pk = 0 AND (
                 (name = 'orchid_id' AND type = 'INTEGER')
@@ -64,7 +94,11 @@ public sealed partial class OrchidStore
             """;
         if ((long)command.ExecuteScalar()! != 9)
             throw CollectionError(CollectionProblem.InvalidData, "Unrecognized event columns.");
+        ValidateEventDetails(command, allowPestControl);
+    }
 
+    private static void ValidateEventDetails(SqliteCommand command, bool allowPestControl)
+    {
         // A source can lack CHECK constraints or use a case-insensitive collation.
         // Include removed events and reject types that were illegal at the source version.
         command.CommandText = """
@@ -99,6 +133,12 @@ public sealed partial class OrchidStore
         if (command.ExecuteScalar() is not null)
             throw CollectionError(CollectionProblem.InvalidData, "Broken plant references.");
         command.CommandText = """
+            SELECT 1 FROM archives WHERE NOT EXISTS (SELECT 1 FROM orchids WHERE orchids.id = archives.orchid_id)
+            LIMIT 1;
+            """;
+        if (command.ExecuteScalar() is not null)
+            throw CollectionError(CollectionProblem.InvalidData, "Invalid archive link.");
+        command.CommandText = """
             SELECT 1 FROM orchids LEFT JOIN events ON events.id = orchids.division_id
             WHERE orchids.division_id IS NOT NULL
               AND (events.kind IS NOT 'Division' OR events.removed_at IS NOT NULL OR events.orchid_id >= orchids.id)
@@ -110,6 +150,25 @@ public sealed partial class OrchidStore
 
     private static void ValidateBackupValues(SqliteCommand command)
     {
+        // Historical sources may lack constraints that the destination will enforce.
+        command.CommandText = """
+            SELECT 1 FROM orchids
+            WHERE typeof(id) <> 'integer' OR typeof(name) <> 'text' OR typeof(notes) <> 'text' OR typeof(seller) <> 'text'
+               OR typeof(purchase_price_cents) NOT IN ('integer', 'null') OR purchase_price_cents < 0
+               OR typeof(acquisition_date) NOT IN ('text', 'null') OR typeof(division_id) NOT IN ('integer', 'null')
+               OR typeof(classification) <> 'integer' OR classification NOT IN (0, 1, 2)
+            UNION ALL
+            SELECT 1 FROM archives
+            WHERE typeof(id) <> 'integer' OR typeof(orchid_id) <> 'integer' OR typeof(note) <> 'text'
+               OR typeof(reason) <> 'text' OR reason COLLATE BINARY NOT IN ('Died', 'Sold', 'Given away', 'Other')
+               OR typeof(event_date) NOT IN ('text', 'null') OR typeof(recorded_on) <> 'text'
+               OR typeof(restored_on) NOT IN ('text', 'null')
+            UNION ALL
+            SELECT 1 FROM archives WHERE restored_on IS NULL GROUP BY orchid_id HAVING count(*) > 1
+            LIMIT 1;
+            """;
+        if (command.ExecuteScalar() is not null)
+            throw new IOException("Invalid orchid or archive details.");
         command.CommandText = "SELECT name FROM orchids;";
         using (var names = command.ExecuteReader())
         {
@@ -177,8 +236,11 @@ public sealed partial class OrchidStore
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA user_version;";
-            if ((long)command.ExecuteScalar()! is < 0 or > CurrentVersion)
+            var version = (long)command.ExecuteScalar()!;
+            if (version is < 0 or > CurrentVersion)
                 return false;
+            if (version == 13)
+                RequireEmptyAlbums(command);
             command.CommandText = "PRAGMA integrity_check;";
             return command.ExecuteScalar() as string != "ok";
         }
@@ -240,6 +302,7 @@ public sealed partial class OrchidStore
         using var transaction = connection.BeginTransaction();
         command.Transaction = transaction;
         // Reserve the writer before checking or backing up so no edit can fall between them.
+        RequireEmptyAlbums(command);
         string? safety = null;
         command.CommandText = "SELECT EXISTS (SELECT 1 FROM main.orchids);";
         if ((long)command.ExecuteScalar()! != 0)
@@ -305,7 +368,13 @@ public sealed partial class OrchidStore
 
             var options = new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false };
             using (var copy = new SqliteConnection(options.ToString()))
+            {
+                copy.Open();
                 source.BackupDatabase(copy);
+                // Inspect the exact snapshot that would be published, even if the live diary changes.
+                using var command = copy.CreateCommand();
+                RequireEmptyAlbums(command);
+            }
             File.Move(temporary, path, overwrite);
         }
         finally

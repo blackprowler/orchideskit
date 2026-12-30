@@ -33,7 +33,7 @@ public sealed class PestControlMigrationSpecs : IDisposable
             _ = new OrchidStore(Database);
 
         Assert.Equal(expected, ReadEvents(Database));
-        AssertVersionTwelve();
+        AssertVersionThirteen();
         AssertFamily(Database);
         var reopened = new OrchidStore(Database);
         Assert.Equal([expected[1].Entry, expected[5].Entry, expected[0].Entry, expected[2].Entry], reopened.History(5));
@@ -71,7 +71,7 @@ public sealed class PestControlMigrationSpecs : IDisposable
         new OrchidStore(Database).Recover(source);
         Assert.Equal(original, File.ReadAllBytes(source));
         Assert.Equal(expected, ReadEvents(Database));
-        AssertVersionTwelve();
+        AssertVersionThirteen();
         AssertFamily(Database);
     }
 
@@ -81,7 +81,7 @@ public sealed class PestControlMigrationSpecs : IDisposable
         var store = new OrchidStore(Database);
         Sql(Database, "INSERT INTO orchids (id, name) VALUES (5, 'Vanda');");
         Sql(Database, InsertPestControl);
-        AssertVersionTwelve();
+        AssertVersionThirteen();
         AssertCheckViolation(Database, "UPDATE events SET kind = 'Watering';");
         AssertCheckViolation(Database, "UPDATE events SET fertilizer = 'Grow';");
         Assert.Equal(new HistoryEntry(1, "Pest control", "2024-03", "Checked leaves"), Assert.Single(store.History(5)));
@@ -140,7 +140,7 @@ public sealed class PestControlMigrationSpecs : IDisposable
 
         Sql(Database, "DROP INDEX plant_events; CREATE INDEX plant_events ON events(orchid_id, event_date);");
         var store = new OrchidStore(Database);
-        AssertVersionTwelve();
+        AssertVersionThirteen();
         AssertFamily(Database);
         Assert.Equal(23L, store.SaveEvent(5, new(null, "Pest control", "2024", "Retry")));
         var latest = new OrchidStore(Database);
@@ -177,9 +177,9 @@ public sealed class PestControlMigrationSpecs : IDisposable
         Assert.Equal(275, failure.SqliteExtendedErrorCode); // SQLITE_CONSTRAINT_CHECK
     }
 
-    private void AssertVersionTwelve()
+    private void AssertVersionThirteen()
     {
-        Assert.Equal(12L, Sql(Database, "PRAGMA user_version;"));
+        Assert.Equal(13L, Sql(Database, "PRAGMA user_version;"));
         Assert.Equal(9L, Sql(Database, "SELECT count(*) FROM pragma_table_xinfo('events');"));
         Assert.Equal("orchid_id,event_date", Sql(Database, """
             SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info('plant_events') ORDER BY seqno);

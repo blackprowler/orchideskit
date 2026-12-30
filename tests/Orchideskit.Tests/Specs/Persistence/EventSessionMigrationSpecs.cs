@@ -26,7 +26,7 @@ public sealed class EventSessionMigrationSpecs : IDisposable
         }
 
         var store = new OrchidStore(Database);
-        Assert.Equal(12L, Sql(Database, "PRAGMA user_version;"));
+        Assert.Equal(13L, Sql(Database, "PRAGMA user_version;"));
         Orchid[] family =
         [
             new(17, "Vanda Blue", Origin: new(9, 5, "2023")),
@@ -85,7 +85,7 @@ public sealed class EventSessionMigrationSpecs : IDisposable
     {
         var newer = Database + ".newer";
         CreateLegacyCollection(newer, 9);
-        Sql(newer, "PRAGMA user_version = 13;");
+        Sql(newer, "PRAGMA user_version = 14;");
         var original = File.ReadAllBytes(newer);
         var live = new OrchidStore(Database);
         var plant = live.Add("Keep me");
@@ -105,7 +105,7 @@ public sealed class EventSessionMigrationSpecs : IDisposable
         var draft = new HistoryEntry(null, "Bloom", "2024", "Spike");
         var id = store.SaveEvent(plant.Id, draft);
         Assert.NotNull(id);
-        Assert.Equal(12L, Sql(Database, "PRAGMA user_version;"));
+        Assert.Equal(13L, Sql(Database, "PRAGMA user_version;"));
         AssertSession(ReadSessions(Database), plant.Id);
 
         var duplicate = Assert.Throws<SqliteException>(() => Sql(Database, """
@@ -124,7 +124,7 @@ public sealed class EventSessionMigrationSpecs : IDisposable
         var draft = new HistoryEntry(null, "Division", "2022", "Split");
         var first = store.SaveEvent(mother.Id, draft);
         var second = store.SaveEvent(mother.Id, draft);
-        Assert.Equal(12L, Sql(Database, "PRAGMA user_version;"));
+        Assert.Equal(13L, Sql(Database, "PRAGMA user_version;"));
         var rows = ReadSessions(Database);
         Assert.Equal([first, second], rows.Select(row => (long?)row.EventId));
         AssertSession([rows[0]], mother.Id);

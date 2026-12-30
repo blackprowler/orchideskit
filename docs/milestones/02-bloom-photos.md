@@ -110,7 +110,7 @@ Keep the two versions in separate folders (D117). In the [collection data direct
 
 ### Backup choices and safeguards
 
-**Decided (D127).** In **More → Back up**, let the collector choose whether to include original photos in the portable backup. Today [Back up](../../src/Orchideskit/OrchidStore.Backup.cs#L306-L309) and the [safety copy](../../src/Orchideskit/OrchidStore.Backup.cs#L250-L256) copy SQLite alone.
+**Decided (D127).** In **More → Back up**, let the collector choose whether to include original photos in the portable backup. Today [Back up](../../src/Orchideskit/OrchidStore.Backup.cs#L369-L379) and the [safety copy](../../src/Orchideskit/OrchidStore.Backup.cs#L313-L320) copy SQLite alone.
 
 **Agreed safeguards (D129).** Start each manual backup with **Include photos** checked. If the collector clears it, explain “This backup will save your collection and history. You won’t be able to restore your photos from it.” Identify the choice on completion and again before recovery. Making either backup leaves the live diary unchanged.
 
@@ -179,11 +179,11 @@ Checks C02.
 
 References [Migrations](../../src/Orchideskit/OrchidStore.Migrations.cs), [Backup store](../../src/Orchideskit/OrchidStore.Backup.cs), [Upgrade specs](../../tests/Orchideskit.Tests/Specs/Persistence/PestControlMigrationSpecs.cs), [Prior test updates](01.5-desktop-experience.md#m15-20-spec-gate).
 
-- [ ] Upgrade a collection without photos. Check active and archived orchids, History and Recently removed. Start with empty albums and keep older backup files unchanged.
-- [ ] In a fresh collection and an upgraded one, reopen prepared photo records for two same-name orchids and two same-date events. Verify each photo’s identity, album, orchid ID and applicable event ID. Check dates, captions, main picture and saved edits.
-- [ ] Interrupt the upgrade. Reopen the previous collection intact, then retry and verify the same records without duplicates.
-- [ ] Reopen and write after a v12 upgrade. Preserve IDs, divisions, sessions and removal times. Reject mismatched event owners, other plants’ main photos, event photos as main and multiple mains for one plant.
-- [ ] Back up and recover a current photo-free collection and recover a legacy backup. Verify unchanged sources, safety-copy undo and rejection of newer versions. List any passing test changes for human approval, preserving historical fixtures and rollback expectations.
+- [x] Upgrade a collection without photos. Check active and archived orchids, History and Recently removed. Start with empty albums and keep older backup files unchanged.
+- [x] In a fresh collection and an upgraded one, reopen prepared photo records for two same-name orchids and two same-date events. Verify each photo’s identity, album, orchid ID and applicable event ID. Check dates, captions, main picture and saved edits.
+- [x] Interrupt the upgrade. Reopen the previous collection intact, then retry and verify the same records without duplicates.
+- [x] Reopen and write after a v12 upgrade. Preserve IDs, divisions, sessions and removal times. Reject mismatched event owners, other plants’ main photos, event photos as main and multiple mains for one plant.
+- [x] Back up and recover a current photo-free collection and recover a legacy backup. Verify unchanged sources, safety-copy undo and rejection of newer versions. List any passing test changes for human approval, preserving historical fixtures and rollback expectations.
 
 #### M2-00b Import originals and rebuild previews
 
@@ -495,6 +495,19 @@ See the [M2-00a spec review](#m2-00a-spec-review) for the approved updates to pa
 - 2026-12-29 · Approved scope refinements D138–D144 across the same 15 stories. Defer cross-orchid correction and export. Keep the approved sketch as design evidence. Began the M2-00a proposal and spec phase only.
 - 2026-12-29 · Recorded [M2-00a Red](#m2-00a-spec-review). Await approval of D145, the specs and the listed version updates before implementation.
 - 2026-12-29 · The collector approved [D145](#d145-photo-storage-and-recovery), [all 35 M2-00a cases and the listed version updates](#m2-00a-spec-review). The collector requested documentation and commit only. Implementation remains paused.
+- 2026-12-29 · The collector started implementation. M2-00a passed Linux and Windows 11 verification. Tier 3 human inspection remains open.
+
+### M2-00a implementation review
+
+**Review scope.** Against `00305c0`, inspect the [v13 schema and transactional upgrade](../../src/Orchideskit/OrchidStore.Migrations.cs#L105-L226), [backup validation](../../src/Orchideskit/OrchidStore.Backup.cs#L29-L188), [replacement checks](../../src/Orchideskit/OrchidStore.Backup.cs#L227-L320) and [snapshot before publication](../../src/Orchideskit/OrchidStore.Backup.cs#L369-L379). The six test files changed only as [approved](#m2-00a-spec-review). SQLite checks profile date format and calendar validity. Apply the existing no-future rule at photo entry so a clock change cannot prevent reopening a collection.
+
+**Linux.** All 35 cases that failed at Red passed (6 PhotoStorageMigrationSpecs, 17 PhotoStorageRecordSpecs, 12 PhotoStorageBackupSpecs). The overlapping regression filter passed 175/175. No failures or skips. `bash scripts/scratch.sh verify` passed locked restore, diff, 39 Python tests, code health, formatting, Debug build and security. .NET passed 861/861 with no skips. Line coverage was 94.7% overall, 100% for Orchid and 98.1% for OrchidStore.
+
+**Native checks.** Both Release builds had 0 warnings and 0 errors. Native AOT publish and isolated `--smoke-check` passed on linux-x64 and win-x64. On Linux the SDK desktop opened empty on a virtual 1280×800 dark display, ignored blank Enter and kept duplicate names in ID order 2, 1 across restart. The database reported v13 and zero photos. Minimum size and interactive use of the published builds were untested.
+
+**Windows 11 Pro 26300.** On `573d3d1` the source and test patch matched SHA-256 `3d06f90715618e309ee6bcbfd31b37160babcbcbe15d2eebaddbe190d9f8b6fe`. All 12 file hashes matched before and after the checks. Setup and locked restore passed. Release passed 35/35 focused and 861/861 overall with no skips. Coverage was measured on Linux only.
+
+**Orca.** Run `run_82ff406189de` used Linux main for implementation `ctx_83dbec7c7b0f`, focused checks `ctx_d34c66657100`, verification `ctx_6de8615cbe9c` and smoke `ctx_1acc217ad447`. Windows verification `ctx_203a1a6fa877` reversed the patch. Cleanup `ctx_7805350412b2` and `ctx_12df2cf1caad` identified and shut down the private compiler server. All models and efforts matched. YOLO was verified except on the final cleanup resume. All workers released. Removed the clean Windows child and kept branch `blackprowler/m200a-check-82ff`.
 
 ### M2-00a spec review
 
@@ -527,4 +540,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**[M2-00a](#m2-00a-store-photo-identities-and-upgrade-collections) specs approved. Implementation paused at the collector’s request.** [D145](#d145-photo-storage-and-recovery), [35 cases and the listed version updates](#m2-00a-spec-review) are approved. Linux Red was limited to those 35 cases. Wait for an explicit request to start implementation.
+**M2-00a awaits line-by-line human inspection.** D145, the 35 specs and the six test version updates are approved. Review the [implementation and verification evidence](#m2-00a-implementation-review) before accepting the story. M2-00b has not started.
