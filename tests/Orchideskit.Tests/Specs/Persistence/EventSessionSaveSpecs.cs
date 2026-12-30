@@ -171,7 +171,7 @@ public sealed class EventSessionSaveSpecs
 
             var (_, safety) = store.Recover(backup, replace: true);
             Assert.NotNull(safety);
-            Assert.Equal(beforeReplace, ReadSessions(safety));
+            Assert.Equal(beforeReplace, ReadSessions(PortableBackupDriver.ExtractDatabase(safety)));
             Assert.Equal(bytes, File.ReadAllBytes(backup));
             await app.ReopenAsync();
             Assert.Equal(both, ReadSessions(app.DatabasePath));

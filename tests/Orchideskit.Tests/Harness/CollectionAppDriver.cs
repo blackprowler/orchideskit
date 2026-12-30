@@ -394,14 +394,13 @@ public sealed partial class CollectionAppDriver
 
     public async Task BackUpToAsync(string path, bool confirmOverwrite = false)
     {
-        Window.PickBackupPath = _ => Task.FromResult<string?>(path);
-        ChooseMoreItem("Back up");
-        await Task.Yield();
+        await StartPortableAsync(_ => Task.FromResult<string?>(path), includePhotos: true, keyboard: false);
+        await WaitUntilAsync(() => Window.OwnedWindows.Count > 0 || IsMoreEnabled);
         if (Window.OwnedWindows.Count > 0)
         {
             var confirm = Assert.Single(Window.OwnedWindows);
             confirm.UpdateLayout();
-            var label = confirmOverwrite ? "Replace backup" : "Cancel";
+            var label = confirmOverwrite ? "Replace" : "Cancel";
             Click(confirm, VisibleButton(confirm, label));
         }
         await WaitUntilAsync(() => Find<MenuItem>("BackupAction").IsEnabled);
@@ -412,22 +411,19 @@ public sealed partial class CollectionAppDriver
     {
         Window.PickRecoveryPath = () => Task.FromResult<string?>(path);
         ChooseMoreItem("Recover");
-        await Task.Yield();
-        if (Window.OwnedWindows.Count > 0)
+        // Loaded gives Cancel initial focus. Wait for that before choosing the Enter target.
+        if (await NextRecoveryDialogAsync() is { } confirm)
         {
-            var confirm = Assert.Single(Window.OwnedWindows);
-            confirm.UpdateLayout();
             var label = confirmReplace ? "Replace collection" : "Cancel";
-            VisibleButton(confirm, label).Focus();
+            var action = VisibleButton(confirm, label);
+            action.Focus();
+            Assert.True(action.IsFocused);
             await SubmitDialogAsync(confirm);
         }
 
-        await WaitUntilAsync(() => Window.OwnedWindows.Count > 0 || IsMoreEnabled);
         string? safetyPath = null;
-        if (Window.OwnedWindows.Count > 0)
+        if (await NextRecoveryDialogAsync() is { } receipt)
         {
-            var receipt = Assert.Single(Window.OwnedWindows);
-            receipt.UpdateLayout();
             safetyPath = receipt.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()?.Text;
             Click(receipt, VisibleButton(receipt, "Close"));
         }

@@ -35,8 +35,7 @@ public sealed partial class CollectionAppDriver
     {
         var picker = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var backup = Find<MenuItem>("BackupAction");
-        Window.PickBackupPath = _ => picker.Task;
-        ChooseMoreItem("Back up");
+        await StartPortableAsync(_ => picker.Task, includePhotos: true, keyboard: false);
         try
         {
             Assert.False(backup.IsEnabled);
@@ -65,8 +64,7 @@ public sealed partial class CollectionAppDriver
 
     private async Task<Window> OpenBackupConfirmationAsync(string destination)
     {
-        Window.PickBackupPath = _ => Task.FromResult<string?>(destination);
-        ChooseMoreItem("Back up");
+        await StartPortableAsync(_ => Task.FromResult<string?>(destination), includePhotos: true, keyboard: false);
         await WaitUntilAsync(() => Window.OwnedWindows.Count > 0 || IsMoreEnabled);
         var dialog = Assert.Single(Window.OwnedWindows);
         dialog.UpdateLayout();
@@ -90,7 +88,7 @@ public sealed partial class CollectionAppDriver
             // background copy can publish, even for the smallest real collection.
             if (message.Text == "Backing up collection…")
                 pending = TryClosingTwice();
-            else if (message.Text == "Backup saved." ||
+            else if (message.Text == "Backup saved with photos." ||
                 message.Text?.StartsWith("Couldn’t back up", StringComparison.Ordinal) == true)
                 lockedAtResult = Window.IsVisible && CollectionLocked();
         }
@@ -105,8 +103,7 @@ public sealed partial class CollectionAppDriver
             }
             else
             {
-                Window.PickBackupPath = _ => Task.FromResult<string?>(destination);
-                ChooseMoreItem("Back up");
+                await StartPortableAsync(_ => Task.FromResult<string?>(destination), includePhotos: true, keyboard: false);
             }
             // Drain the copy even if Close incorrectly released the window and lease.
             await WaitUntilAsync(() => backup.IsEnabled);
@@ -199,7 +196,7 @@ public sealed partial class CollectionAppDriver
 
     internal async Task RequireFreshCloseAfterBackupAsync()
     {
-        AssertBackupOutcome("Backup saved.");
+        AssertBackupOutcome("Backup saved with photos.");
         await CloseCollection(Window);
         Assert.False(CollectionLocked(), "The lease must be available after the window closes.");
     }

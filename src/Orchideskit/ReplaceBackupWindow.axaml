@@ -1,11 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Orchideskit.ReplaceBackupWindow"
-        Classes="dialog" Title="Replace file?" Width="400" SizeToContent="Height" MaxHeight="320"
+        Classes="dialog" Title="Replace file?" Width="510" SizeToContent="Height" MaxHeight="480"
         WindowStartupLocation="CenterOwner" CanResize="False">
-  <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="12" KeyboardNavigation.TabNavigation="Cycle">
     <TextBlock x:Name="Prompt" Text="Replace this file with a backup? Its current contents will be lost." TextWrapping="Wrap" />
-    <ScrollViewer Grid.Row="1">
+    <ScrollViewer Grid.Row="1" MinHeight="52" IsVisible="{Binding !#SafetyPath.IsVisible}">
       <TextBlock x:Name="Destination" TextWrapping="Wrap" />
     </ScrollViewer>
     <TextBox Grid.Row="1" x:Name="SafetyPath" IsReadOnly="True" TextWrapping="Wrap" IsVisible="False"

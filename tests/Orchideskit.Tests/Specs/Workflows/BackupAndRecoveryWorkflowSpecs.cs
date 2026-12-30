@@ -12,9 +12,9 @@ public sealed class BackupAndRecoveryWorkflowSpecs
     public Task BackupAndRecoverWithRepeatedIdsReplacesWorkspaceAndSupportsUndoViaSafetyCopy() =>
         CollectionAppDriver.RunAsync(async app =>
         {
-            var backupPath = Path.Combine(app.DataDirectory, "snapshot.db");
+            var backupPath = Path.Combine(app.DataDirectory, "snapshot.zip");
             await app.BackUpToAsync(backupPath);
-            Assert.Equal("Backup saved.", app.StatusMessage);
+            Assert.Equal("Backup saved with photos.", app.StatusMessage);
 
             // Replace the live database content with an unrelated plant sharing ID #1.
             var otherDbPath = Path.Combine(app.DataDirectory, "alternate.db");

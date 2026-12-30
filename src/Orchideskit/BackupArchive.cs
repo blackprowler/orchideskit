@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -52,18 +53,85 @@ internal static class BackupArchive
         output.Write(bytes);
     }
 
-    internal static Dictionary<string, BackupPayload> ReadManifest(ZipArchive zip, bool includePhotos)
+    // ZipArchive materializes the central directory on the first lookup. Bound its metadata
+    // before that allocation, even for an external ZIP with no usable manifest. The database
+    // itself can be arbitrarily large, so account for ZIP64 offsets as well as entry counts.
+    internal static ZipArchive Open(FileStream stream)
+    {
+        const int endSize = 22;
+        var tail = new byte[(int)Math.Min(endSize + ushort.MaxValue, stream.Length)];
+        stream.Position = stream.Length - tail.Length;
+        stream.ReadExactly(tail);
+        var index = tail.AsSpan().LastIndexOf("PK\x05\x06"u8);
+        if (index < 0 || index + endSize > tail.Length)
+            throw new IOException("Missing end of backup directory.");
+        var end = tail.AsSpan(index);
+        var offset = stream.Length - end.Length;
+        ulong count = BinaryPrimitives.ReadUInt16LittleEndian(end[10..]);
+        ulong size = BinaryPrimitives.ReadUInt32LittleEndian(end[12..]);
+        ulong start = BinaryPrimitives.ReadUInt32LittleEndian(end[16..]);
+        if (count == ushort.MaxValue || size == uint.MaxValue || start == uint.MaxValue)
+        {
+            offset = ReadZip64Directory(stream, offset);
+            Span<byte> header = stackalloc byte[56];
+            stream.ReadExactly(header);
+            if (!header.StartsWith("PK\x06\x06"u8))
+                throw new IOException("Missing ZIP64 directory.");
+            count = BinaryPrimitives.ReadUInt64LittleEndian(header[32..]);
+            size = BinaryPrimitives.ReadUInt64LittleEndian(header[40..]);
+            start = BinaryPrimitives.ReadUInt64LittleEndian(header[48..]);
+        }
+
+        // Every original consumes at least 96 manifest bytes in just its key and digest.
+        if (count > ManifestLimit / 96 + 2 || size > 2 * ManifestLimit || start > (ulong)offset ||
+            size != (ulong)offset - start)
+            throw new IOException("Invalid or oversized backup directory.");
+        stream.Position = 0;
+        return new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+    }
+
+    private static long ReadZip64Directory(FileStream stream, long end)
+    {
+        Span<byte> locator = stackalloc byte[20];
+        stream.Position = end - locator.Length;
+        stream.ReadExactly(locator);
+        var offset = BinaryPrimitives.ReadInt64LittleEndian(locator[8..]);
+        if (!locator.StartsWith("PK\x06\x07"u8) || offset < 0 || offset > end - 76)
+            throw new IOException("Invalid ZIP64 directory offset.");
+        stream.Position = offset;
+        return offset;
+    }
+
+    internal static (bool IncludePhotos, Dictionary<string, BackupPayload> Inventory) ReadManifest(
+        ZipArchive zip, bool? expectedMode)
     {
         var bytes = ReadBytes(Member(zip, Manifest), ManifestLimit);
+        LimitInventory(bytes, zip.Entries.Count);
         var manifest = JsonSerializer.Deserialize(bytes, BackupJson.Default.BackupManifest);
-        if (manifest is null || manifest.Version != Version || manifest.IncludePhotos != includePhotos ||
+        if (manifest is null || manifest.Version != Version || (expectedMode.HasValue && manifest.IncludePhotos != expectedMode) ||
             manifest.Entries.Count + 1 != zip.Entries.Count)
             throw new IOException("The backup format, photo choice or file count does not match.");
 
         if (manifest.Entries.Exists(item => item is null))
             throw new IOException("Missing backup inventory item.");
         // ToDictionary rejects duplicate names. VerifyArchive reports the invalid input as an I/O failure.
-        return manifest.Entries.ToDictionary(item => item.Name, StringComparer.Ordinal);
+        return (manifest.IncludePhotos, manifest.Entries.ToDictionary(item => item.Name, StringComparer.Ordinal));
+    }
+
+    private static void LimitInventory(ReadOnlySpan<byte> bytes, int members)
+    {
+        // Count before allocating the list. Even a small manifest can contain millions
+        // of nulls or empty objects, but there can only be one item per payload.
+        var reader = new Utf8JsonReader(bytes);
+        var count = 0;
+        while (reader.Read())
+        {
+            if (reader.CurrentDepth != 2 || reader.TokenType == JsonTokenType.EndObject)
+                continue;
+            count++;
+            if (reader.TokenType != JsonTokenType.StartObject || count >= members)
+                throw new IOException("Invalid backup inventory.");
+        }
     }
 
     // Consume each expected name once, deriving it from the database. With the exact ZIP count
@@ -133,11 +201,20 @@ internal static class BackupArchive
         var member = Member(zip, name);
         if (!inventory.Remove(name, out var item) || member.Length != item.Size)
             throw new IOException("The original does not match its photo record.");
+        PhotoImage.ValidateOriginal(ReadOriginal(member, frame.Digest, item.Sha256), frame);
+    }
+
+    internal static byte[] ReadOriginal(ZipArchive zip, PhotoFrame frame) =>
+        ReadOriginal(Member(zip, OriginalName(frame)), frame.Digest);
+
+    private static byte[] ReadOriginal(ZipArchiveEntry member, string digest, string? manifestDigest = null)
+    {
         var bytes = ReadBytes(member, PhotoImage.MaximumBytes);
-        var digest = SHA256.HashData(bytes);
-        // The manifest requires lowercase. SQLite hex() returns uppercase.
-        if (Convert.ToHexStringLower(digest) != item.Sha256 || Convert.ToHexString(digest) != frame.Digest)
+        var hash = SHA256.HashData(bytes);
+        // SQLite hex() returns uppercase. The manifest requires lowercase.
+        if (Convert.ToHexString(hash) != digest ||
+            (manifestDigest is not null && Convert.ToHexStringLower(hash) != manifestDigest))
             throw new IOException("The backed up original has changed.");
-        PhotoImage.ValidateOriginal(bytes, frame);
+        return bytes;
     }
 }

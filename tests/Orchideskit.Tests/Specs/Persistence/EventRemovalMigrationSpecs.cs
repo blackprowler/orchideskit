@@ -123,7 +123,7 @@ public sealed class EventRemovalMigrationSpecs : IDisposable
         var (plants, safety) = store.Recover(backup, replace: true);
         Assert.Equal(Family, plants);
         Assert.NotNull(safety);
-        Assert.Equal(later, ReadEvents(safety));
+        Assert.Equal(later, ReadEvents(Harness.PortableBackupDriver.ExtractDatabase(safety)));
         Assert.Equal(original, File.ReadAllBytes(backup));
         var reopened = new OrchidStore(Database);
         AssertFamily(reopened);

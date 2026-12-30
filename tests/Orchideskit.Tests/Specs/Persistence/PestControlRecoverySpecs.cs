@@ -71,8 +71,9 @@ public sealed class PestControlRecoverySpecs : IDisposable
         // Rejecting every v12 file would also reject the damaged copy. Its clean twin must replace safely.
         var (plants, safety) = live.Recover(clean, replace: true);
         Assert.NotNull(safety);
-        Assert.Equal(kept, Assert.Single(new OrchidStore(safety).ListAll()));
-        Assert.Equal(previous, ReadEvents(safety));
+        var saved = PortableBackupDriver.ExtractDatabase(safety);
+        Assert.Equal(kept, Assert.Single(new OrchidStore(saved).ListAll()));
+        Assert.Equal(previous, ReadEvents(saved));
         Assert.Equal(original, File.ReadAllBytes(clean));
         AssertFamily(Database);
         Assert.Equal(live.ListAll(), plants);
@@ -134,7 +135,7 @@ public sealed class PestControlRecoverySpecs : IDisposable
             var (plants, safety) = store.Recover(Backup, replace: true);
             Assert.Equal(family, plants);
             Assert.NotNull(safety);
-            Assert.Equal(later, ReadEvents(safety));
+            Assert.Equal(later, ReadEvents(PortableBackupDriver.ExtractDatabase(safety)));
             Assert.Equal(original, File.ReadAllBytes(Backup));
             await app.ReopenAsync();
             Assert.Equal(expected, ReadEvents(app.DatabasePath));

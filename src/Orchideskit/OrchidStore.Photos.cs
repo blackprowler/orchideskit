@@ -164,12 +164,16 @@ public sealed partial class OrchidStore
 
     private void StageOriginal(IncomingPhoto photo)
     {
-        var key = Convert.ToHexString(photo.Key);
-        var original = OriginalPath(key);
-        var temporary = StagedPath(key);
         var bytes = CollectionFiles.Read(photo.Path, PhotoImage.MaximumBytes);
         if (!SHA256.HashData(bytes).AsSpan().SequenceEqual(photo.Digest))
             throw new IOException("The selected picture changed during import.");
+        SaveOriginal(Convert.ToHexString(photo.Key), bytes);
+    }
+
+    private void SaveOriginal(string key, byte[] bytes)
+    {
+        var original = OriginalPath(key);
+        var temporary = StagedPath(key);
         CollectionFiles.WriteNew(temporary, bytes);
         CollectionFiles.CheckPath(original);
         Directory.CreateDirectory(Path.GetDirectoryName(original)!);

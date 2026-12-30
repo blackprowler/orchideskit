@@ -8,15 +8,9 @@ namespace Orchideskit;
 public partial class MainWindow
 {
     private string? _backupProgress;
-    private bool _portableBackup;
     private Action<string>? _backupStaged;
 
-    // Keep the normal picker on .db until recovery can read portable backups.
-    internal void EnablePortableBackup(Action<string>? staged = null)
-    {
-        _portableBackup = true;
-        _backupStaged = staged;
-    }
+    internal void EnablePortableBackup(Action<string>? staged = null) => _backupStaged = staged;
 
     public Func<FilePickerSaveOptions, Task<string?>>? PickBackupPath { get; set; }
     public Func<Task<string?>>? PickRecoveryPath { get; set; }
@@ -36,25 +30,19 @@ public partial class MainWindow
     }
 
     private static bool IsBackupFailure(Exception error) =>
-        error is DbException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException;
+        error is DbException or IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or ArgumentException;
 
-    private async Task<(string Path, bool Overwrite, bool? IncludePhotos)?> ChooseBackup()
+    private async Task<(string Path, bool Overwrite, bool IncludePhotos)?> ChooseBackup()
     {
-        bool? includePhotos = null;
-        if (_portableBackup)
-        {
-            var choice = new BackupOptionsWindow { RequestedThemeVariant = RequestedThemeVariant };
-            includePhotos = await choice.ShowDialog<bool?>(this);
-            if (includePhotos is null)
-                return null;
-        }
+        var choice = new BackupOptionsWindow { RequestedThemeVariant = RequestedThemeVariant };
+        if (await choice.ShowDialog<bool?>(this) is not { } includePhotos)
+            return null;
 
-        var extension = _portableBackup ? "zip" : "db";
         var path = await (PickBackupPath ?? SaveAs)(new FilePickerSaveOptions
         {
             Title = "Back up collection",
-            SuggestedFileName = $"Orchideskit-{DateTime.Today:yyyy-MM-dd}.{extension}",
-            DefaultExtension = extension,
+            SuggestedFileName = $"Orchideskit-{DateTime.Today:yyyy-MM-dd}.zip",
+            DefaultExtension = "zip",
             // Confirm the final path ourselves: some pickers append the extension afterwards.
             ShowOverwritePrompt = false
         });
@@ -85,17 +73,9 @@ public partial class MainWindow
             if (_backupProgress is null)
                 ShowBackupMessage("Backing up collection…");
             photoChoice = choice.IncludePhotos;
-            if (photoChoice is { } includePhotos)
-            {
-                var staged = _backupStaged;
-                await Task.Run(() => store.CreatePortableBackup(choice.Path, includePhotos, choice.Overwrite, staged: staged));
-                ShowBackupMessage(includePhotos ? "Backup saved with photos." : "Backup saved without photos.");
-            }
-            else
-            {
-                await Task.Run(() => store.Backup(choice.Path, choice.Overwrite));
-                ShowBackupMessage("Backup saved.");
-            }
+            var staged = _backupStaged;
+            await Task.Run(() => store.CreatePortableBackup(choice.Path, choice.IncludePhotos, choice.Overwrite, staged: staged));
+            ShowBackupMessage(choice.IncludePhotos ? "Backup saved with photos." : "Backup saved without photos.");
         }
         catch (Exception ex) when (IsBackupFailure(ex))
         {
@@ -136,44 +116,63 @@ public partial class MainWindow
         try
         {
             var path = await (PickRecoveryPath ?? OpenBackup)();
-            var replace = _damagedPath is not null || _orchids.Count != 0;
-            if (path is null || (replace && !await new ReplaceBackupWindow().ConfirmRecovery(this, path, _damagedPath is not null)))
+            if (path is null)
             {
                 Message.Text = "Recovery cancelled.";
                 return;
             }
 
-            Message.Text = "Recovering collection…";
-            if (_damagedPath is { } damaged)
+            var damaged = _damagedPath;
+            var store = _store;
+            RecoveryPlan? review = null;
+            if (damaged is not null || _orchids.Count != 0)
             {
-                var preserved = await Task.Run(() => OrchidStore.RecoverDamaged(damaged, path));
+                Message.Text = "Checking backup…";
+                review = await Task.Run(() => OrchidStore.InspectRecovery(path, store, damaged));
+                if (!await new ReplaceBackupWindow().ConfirmRecovery(this, review, damaged is not null))
+                {
+                    Message.Text = "Recovery cancelled.";
+                    return;
+                }
+            }
+
+            Message.Text = "Recovering collection…";
+            if (damaged is not null)
+            {
+                var preserved = await Task.Run(() => OrchidStore.RecoverDamaged(damaged, review!));
                 _damagedPath = null;
                 await OpenCollection(damaged);
-                await new ReplaceBackupWindow().ShowSafetyCopy(this, preserved, damaged: true);
+                await new ReplaceBackupWindow().ShowSafetyCopy(this, preserved, repair: true);
                 return;
             }
-            var (plants, safety) = await Task.Run(() => _store!.Recover(path, replace));
-            CloseActivity();
-            OrchidList.SelectedItem = null;
-            _orchids.Clear();
-            _orchids.AddRange(plants);
-            EndSelection();
-            UpdateCollectionActions();
-            DiscardAddDraft();
-            ClearTextAndUndoHistory(SearchInput);
-            RefreshResults();
-            Message.Text = "Collection recovered.";
+
+            var (plants, safety) = await Task.Run(() => review is null ? store!.Recover(path) : store!.RecoverReviewed(review));
+            ShowRecoveredCollection(plants);
             if (safety is not null)
-                await new ReplaceBackupWindow().ShowSafetyCopy(this, safety);
+                await new ReplaceBackupWindow().ShowSafetyCopy(this, safety, repair: review?.Missing is not null);
         }
         catch (Exception ex) when (IsBackupFailure(ex))
         {
-            Message.Text = FileLinkException.Guidance(ex) ?? "Couldn’t recover. Check the file and folder access.";
+            Message.Text = FileLinkException.Guidance(ex) ?? "Couldn’t recover. Review the backup, check access and space, then try again.";
         }
         finally
         {
             Workspace.IsEnabled = true;
             MoreAction.Focus(NavigationMethod.Tab);
         }
+    }
+
+    private void ShowRecoveredCollection(IReadOnlyList<Orchid> plants)
+    {
+        CloseActivity();
+        OrchidList.SelectedItem = null;
+        _orchids.Clear();
+        _orchids.AddRange(plants);
+        EndSelection();
+        UpdateCollectionActions();
+        DiscardAddDraft();
+        ClearTextAndUndoHistory(SearchInput);
+        RefreshResults();
+        Message.Text = "Collection recovered.";
     }
 }

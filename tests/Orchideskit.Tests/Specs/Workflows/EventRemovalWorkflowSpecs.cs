@@ -280,9 +280,9 @@ public sealed class EventRemovalWorkflowSpecs
 
     private static async Task ReplaceAndRecoverAsync(CollectionAppDriver app)
     {
-        var backup = Path.Combine(app.DataDirectory, "before.db");
+        var backup = Path.Combine(app.DataDirectory, "before.zip");
         await app.BackUpToAsync(backup);
-        Assert.Equal("Backup saved.", app.StatusMessage);
+        Assert.Equal("Backup saved with photos.", app.StatusMessage);
         var other = Path.Combine(app.DataDirectory, "other.db");
         var replacement = new OrchidStore(other);
         var plant = replacement.Add("Other collection");

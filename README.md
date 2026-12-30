@@ -116,17 +116,19 @@ Before milestone or release sign-off also build with `-c Release`. Run [security
 
 Open a collection in only one copy of Orchideskit at a time. If another copy has it open, close that copy and restart. The `collection.db-lock` file can remain in the data folder after closing; do not delete it.
 
-From **My orchids** or **Archive**, choose **More → Back up** to save an independent `.db` file. Keep a copy somewhere separate from the computer.
+From **My orchids** or **Archive**, choose **More → Back up** to save a portable `.zip` file. Leave **Include photos** checked to keep all originals, captions and edits, including pictures of archived orchids and removed events. Previews rebuild locally. Clearing the checkbox saves plants and history with empty albums. Keep a copy on another device.
 
 If you try to close Orchideskit during a backup, the window stays open and explains why. On Linux, the **Replace file?** dialog can block the close request before the explanation appears. Choose **Replace** or **Cancel** first. Wait for the result, then close the window again. If the backup fails, you can choose another destination and retry.
 
-The first time you open an older collection with Pest control support, Orchideskit upgrades it to version 12. Earlier releases cannot open the upgraded file. If you need to use an earlier release, keep a backup from before the upgrade. Recovering an older backup leaves the backup file unchanged.
+Opening an older supported collection upgrades it to database version 13. Keep a backup from before the upgrade if you need to use an earlier release. Recovering an older backup leaves the backup file unchanged.
 
 If Orchideskit reports an **unsupported collection version**, use a release that supports that version. If it reports **invalid data**, keep the original data folder intact and get help checking a copy. Both messages leave the collection closed. Changing folder permissions will not resolve either problem.
 
-Choose **More → Recover** to open a local backup. Recovery replaces the entire collection, including archived plants and history. It does not merge entries. If you have any plants, Orchideskit asks for confirmation, then saves and checks a safety copy in `Recovery backups` beside `collection.db` before replacing anything. To undo, choose **More → Recover** again and open the safety copy shown after recovery.
+Choose **More → Recover** and select the ZIP directly or an older photo-free `.db` backup. Recovery replaces the entire collection, including archived plants and history. Check the file and photo choice before confirming. A photo-free backup clears both albums and all main pictures, even when plant IDs match.
 
-If the app reports a **damaged collection** at startup, choose **More → Recover** and confirm the replacement. Orchideskit checks the backup first and keeps the original as `Recovery backups/Damaged-….db` for possible repair. This is not a working undo copy. If the file is a symbolic link or has SQLite journal files, recovery stops rather than risk mixing files. Keep the whole data folder intact, including any `-wal`, `-shm` or `-journal` files.
+If your current collection has plants, Orchideskit saves and verifies a full ZIP safety copy in `Recovery backups` beside `collection.db` before replacement. To undo, choose **More → Recover** again and open the safety copy shown after recovery. If verification fails, check the backup, originals, folder access and free space before retrying.
+
+If the app reports a **damaged collection** at startup or a **missing original** during recovery, read the separate warning carefully. **Verified undo is unavailable.** Cancel if you want to locate a missing original first. If you confirm, Orchideskit must preserve the database and all surviving files for repair before replacement. Keep the displayed `Damaged-….db` or `Incomplete-….db` together with its matching `.files` folder. Links or SQLite journals can block damaged collection recovery. Keep the whole data folder intact, including any `-wal`, `-shm` or `-journal` files.
 
 ## SDK and dependencies
 

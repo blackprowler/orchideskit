@@ -7,7 +7,11 @@ namespace Orchideskit;
 public sealed partial class OrchidStore
 {
     internal void CreatePortableBackup(string path, bool includePhotos, bool overwrite,
-        Action? snapshotTaken = null, Action<string>? staged = null)
+        Action? snapshotTaken = null, Action<string>? staged = null) =>
+        PublishBackup(path, includePhotos, overwrite, staged, output => CaptureBackup(output, includePhotos, snapshotTaken));
+
+    private void PublishBackup(string path, bool includePhotos, bool overwrite, Action<string>? staged,
+        Func<Stream, BackupPayload> capture)
     {
         path = CollectionFiles.External(path);
         if (!overwrite && File.Exists(path))
@@ -21,7 +25,7 @@ public sealed partial class OrchidStore
             using (output)
             {
                 CollectionFiles.CheckBackupDestination(_database, path, temporary);
-                captured = CaptureBackup(output, includePhotos, snapshotTaken);
+                captured = capture(output);
                 output.Flush(flushToDisk: true);
             }
 
@@ -49,6 +53,11 @@ public sealed partial class OrchidStore
         using var writer = CollectionConnection();
         writer.Open();
         using var reservation = writer.BeginTransaction();
+        return WriteBackup(output, includePhotos, snapshotTaken);
+    }
+
+    private BackupPayload WriteBackup(Stream output, bool includePhotos, Action? snapshotTaken)
+    {
         using var snapshot = new PrivateSnapshot();
         TakeSnapshot(snapshot.Path, includePhotos);
         snapshotTaken?.Invoke();
@@ -116,24 +125,31 @@ public sealed partial class OrchidStore
         try
         {
             CollectionFiles.RequireFile(path);
-            using var zip = ZipFile.OpenRead(path);
-            var inventory = BackupArchive.ReadManifest(zip, includePhotos);
+            using var stream = File.OpenRead(path);
             using var snapshot = new PrivateSnapshot();
-            BackupArchive.ReadDatabase(zip, inventory, snapshot.Path, captured);
-            using var copy = SnapshotConnection(snapshot.Path, SqliteOpenMode.ReadOnly);
-            copy.Open();
-            using var command = copy.CreateCommand();
-            ValidateSnapshot(command, includePhotos, new FileInfo(snapshot.Path).Length);
-            foreach (var frame in BackupFrames(command))
-                BackupArchive.ValidateOriginal(zip, inventory, frame);
-            if (inventory.Count != 0)
-                throw new IOException("The backup contains unexpected files.");
+            ReadArchive(stream, snapshot.Path, includePhotos, captured);
         }
         catch (Exception error) when (error is SqliteException or InvalidDataException or JsonException or
             UnauthorizedAccessException or NotSupportedException or ArgumentException or InvalidOperationException or OverflowException)
         {
             throw new IOException("Couldn’t read this portable backup. Check the file and try again.", error);
         }
+    }
+
+    private static bool ReadArchive(FileStream stream, string database, bool? expectedMode, BackupPayload? captured)
+    {
+        using var zip = BackupArchive.Open(stream);
+        var (includePhotos, inventory) = BackupArchive.ReadManifest(zip, expectedMode);
+        BackupArchive.ReadDatabase(zip, inventory, database, captured);
+        using var copy = SnapshotConnection(database, SqliteOpenMode.ReadOnly);
+        copy.Open();
+        using var command = copy.CreateCommand();
+        ValidateSnapshot(command, includePhotos, new FileInfo(database).Length);
+        foreach (var frame in BackupFrames(command))
+            BackupArchive.ValidateOriginal(zip, inventory, frame);
+        if (inventory.Count != 0)
+            throw new IOException("The backup contains unexpected files.");
+        return includePhotos;
     }
 
     private static void RequirePortableSchema(SqliteCommand command)

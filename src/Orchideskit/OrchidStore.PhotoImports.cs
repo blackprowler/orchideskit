@@ -72,11 +72,11 @@ public sealed partial class OrchidStore
         return hash.GetHashAndReset();
     }
 
-    private void TryReconcile(SqliteConnection connection)
+    private void TryReconcile(SqliteConnection connection, string? recovery = null)
     {
         try
         {
-            ReconcilePhotoFiles(connection);
+            ReconcilePhotoFiles(connection, recovery);
         }
         catch (Exception error) when (PhotoFailure(error))
         {
@@ -84,7 +84,7 @@ public sealed partial class OrchidStore
         }
     }
 
-    private void ReconcilePhotoFiles(SqliteConnection connection)
+    private void ReconcilePhotoFiles(SqliteConnection connection, string? recovery = null)
     {
         if (!Directory.Exists(Staging))
             return;
@@ -94,7 +94,8 @@ public sealed partial class OrchidStore
         CollectionFiles.CheckPath(Staging, directory: true);
         var operations = Directory.GetFiles(Staging, "*.import");
         var previews = Directory.GetFiles(Staging, "*.preview");
-        if (operations.Length == 0 && previews.Length == 0)
+        var replacements = Directory.GetFiles(Staging, "*.recovery");
+        if (operations.Length == 0 && previews.Length == 0 && replacements.Length == 0)
             return;
 
         using var command = connection.CreateCommand();
@@ -104,6 +105,10 @@ public sealed partial class OrchidStore
         command.CommandText = "SELECT 1 FROM orchids LIMIT 1;";
         if (command.ExecuteScalar() is null)
         {
+            // Only the writer handling this operation can establish that an empty
+            // collection belongs to it. Never infer ownership just from an empty reopen.
+            if (recovery is not null)
+                ReconcileRecovery(command, recovery);
             if (operations.Length == 0)
                 return;
             throw new IOException("Keep the photo files safe. The collection for this import is unavailable.");
@@ -113,6 +118,8 @@ public sealed partial class OrchidStore
             DiscardStagedPreviews(command, previews);
         foreach (var operation in operations)
             ReconcileImport(command, operation);
+        foreach (var replacement in replacements)
+            ReconcileRecovery(command, replacement);
     }
 
     private void ReconcileImport(SqliteCommand command, string operation)

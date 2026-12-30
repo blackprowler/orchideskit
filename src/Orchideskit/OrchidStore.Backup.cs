@@ -239,8 +239,6 @@ public sealed partial class OrchidStore
             var version = (long)command.ExecuteScalar()!;
             if (version is < 0 or > CurrentVersion)
                 return false;
-            if (version == 13)
-                RequireEmptyAlbums(command);
             command.CommandText = "PRAGMA integrity_check;";
             return command.ExecuteScalar() as string != "ok";
         }
@@ -250,95 +248,14 @@ public sealed partial class OrchidStore
         }
     }
 
-    internal static string RecoverDamaged(string databasePath, string backup)
-    {
-        databasePath = CollectionFiles.External(databasePath);
-        backup = CollectionFiles.External(backup);
-        if (Directory.Exists(databasePath + ".files"))
-            throw new IOException("Keep the damaged database and its photo files together for repair.");
-        // Import into a new database first. Never publish over a healthy collection or leave
-        // journals from the damaged one beside the new file.
-        var directory = Path.GetDirectoryName(databasePath)!;
-        var temporary = Path.Combine(directory, Path.GetRandomFileName());
-        File.Open(temporary, FileMode.CreateNew).Dispose();
-        try
-        {
-            new OrchidStore(temporary).Recover(backup);
-            // Even a read-only SQLite connection may create WAL sidecars. Check again after closing it.
-            if (!IsDamaged(databasePath) || CollectionFiles.HasJournal(databasePath))
-                throw new IOException("Cannot safely replace the current collection.");
-
-            var preserved = Path.Combine(RecoveryFolder(directory), $"Damaged-{Guid.NewGuid():N}.db");
-            CollectionFiles.RequireFile(temporary);
-            CollectionFiles.CheckPath(preserved);
-            CollectionFiles.RequireFile(databasePath);
-            File.Replace(temporary, databasePath, preserved);
-            return preserved;
-        }
-        finally
-        {
-            CollectionFiles.TryDelete(temporary);
-        }
-    }
-
     private static string RecoveryFolder(string directory) =>
         Directory.CreateDirectory(CollectionFiles.External(Path.Combine(directory, "Recovery backups"), directory: true)).FullName;
-
-    public (IReadOnlyList<Orchid> Plants, string? SafetyPath) Recover(string path, bool replace = false)
-    {
-        path = CollectionFiles.External(path);
-        using var connection = CollectionConnection();
-        connection.Open();
-        using var snapshot = new SqliteConnection("Data Source=:memory:;Pooling=False");
-        snapshot.Open();
-        try
-        {
-            LoadBackup(path, snapshot, connection.DataSource);
-        }
-        catch (SqliteException error)
-        {
-            throw new IOException("Cannot read this collection backup.", error);
-        }
-
-        using var command = connection.CreateCommand();
-        command.CommandText = "ATTACH DATABASE ':memory:' AS saved;";
-        command.ExecuteNonQuery();
-        snapshot.BackupDatabase(connection, "saved", "main");
-
-        using var transaction = connection.BeginTransaction();
-        command.Transaction = transaction;
-        // Reserve the writer before checking or backing up so no edit can fall between them.
-        CollectionFiles.RequireFile(path);
-        CollectionFiles.RequireFile(_database);
-        RequireEmptyAlbums(command);
-        string? safety = null;
-        command.CommandText = "SELECT EXISTS (SELECT 1 FROM main.orchids);";
-        if ((long)command.ExecuteScalar()! != 0)
-        {
-            if (!replace)
-                throw new IOException("The collection is not empty.");
-
-            var folder = RecoveryFolder(Path.GetDirectoryName(_database)!);
-            safety = Path.Combine(folder, $"Orchideskit-{DateTime.Now:yyyy-MM-dd-HHmmss}-{Guid.NewGuid():N}.db");
-            Backup(safety);
-            using var verification = new SqliteConnection("Data Source=:memory:;Pooling=False");
-            verification.Open();
-            LoadBackup(safety, verification, connection.DataSource);
-        }
-
-        // Copy data, not schema objects. Divisions reference events which reference plants.
-        CollectionFiles.RequireFile(_database);
-        CopyCollectionRows(command);
-        // Read the new rows before committing: a failed refresh must not leave the UI on old IDs.
-        var plants = ListAll(connection, transaction);
-        transaction.Commit();
-        return (plants, safety);
-    }
 
     private static void CopyCollectionRows(SqliteCommand command)
     {
         command.CommandText = """
             PRAGMA defer_foreign_keys = ON;
+            DELETE FROM main.photos;
             DELETE FROM main.archives;
             DELETE FROM main.events;
             DELETE FROM main.orchids;

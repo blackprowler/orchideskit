@@ -178,7 +178,7 @@ public sealed class PhotoHardLinkSpecs
         var (plants, safety) = diary.Store.Recover(diary.Backup, replace: true);
         Assert.Equal(previous, Assert.Single(plants));
         Assert.NotNull(safety);
-        Assert.Equal(live, new OrchidStore(safety).ListAll());
+        Assert.Equal(live, new OrchidStore(PortableBackupDriver.ExtractDatabase(safety)).ListAll());
     }
 
     private static long ImportCameraPhoto(PhotoFileData diary)

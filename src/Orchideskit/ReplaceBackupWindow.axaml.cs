@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -15,27 +16,38 @@ public partial class ReplaceBackupWindow : Window
 
     public Task<bool> Confirm(Window owner, string path)
     {
+        RequestedThemeVariant = owner.RequestedThemeVariant;
         Destination.Text = path;
         return ShowDialog<bool>(owner);
     }
 
-    public Task<bool> ConfirmRecovery(Window owner, string path, bool damaged)
+    internal Task<bool> ConfirmRecovery(Window owner, RecoveryPlan review, bool damaged)
     {
         Title = "Replace collection?";
-        Prompt.Text = damaged
-            ? "Replace the damaged collection with this backup? The damaged file will be kept separately, but may be unreadable."
-            : "Replace all orchids, including the archive and history, with this backup? " +
-                "Orchideskit will save a safety backup of your current collection first.";
+        var mode = review.IncludePhotos
+            ? "This backup includes photos. "
+            : "This backup has no photos. You’ll have empty albums and no main pictures. ";
+        var safeguard = (damaged, review.Missing) switch
+        {
+            (true, _) => "The damaged collection and its files will be kept for repair. Undo is unavailable.",
+            (_, not null) => "Original photos are missing. Replacing the collection will lose these photos. " +
+                "We’ll keep the remaining files and records for repair. You can’t undo this recovery.",
+            _ => "Orchideskit will save and check a safety backup of your current collection first."
+        };
+        Prompt.Text = mode + "Replace all orchids, including the archive and history? " + safeguard;
         ConfirmAction.Content = "Replace collection";
-        return Confirm(owner, path);
+        return Confirm(owner, review.Path);
     }
 
-    public Task ShowSafetyCopy(Window owner, string path, bool damaged = false)
+    internal Task ShowSafetyCopy(Window owner, string path, bool repair)
     {
+        RequestedThemeVariant = owner.RequestedThemeVariant;
         Title = "Collection recovered";
-        Prompt.Text = damaged
-            ? "The damaged file was kept here for possible repair. It is not a usable backup:"
-            : "To undo this recovery, choose More → Recover and open this safety backup of your previous collection:";
+        Prompt.Text = repair
+            ? "The damaged or incomplete collection and its files were kept here for repair only. Undo is unavailable."
+            : "To undo this recovery, choose More → Recover and open this safety backup of your previous collection.";
+        if (repair)
+            AutomationProperties.SetName(SafetyPath, "Collection kept for repair");
         SafetyPath.IsVisible = true;
         SafetyPath.Text = path;
         ConfirmAction.IsVisible = false;

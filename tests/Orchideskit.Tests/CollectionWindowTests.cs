@@ -60,23 +60,18 @@ public sealed partial class CollectionWindowTests
             await SubmitEditor(editor);
             window.UpdateLayout();
             Click(window, VisibleButton(window, "Archive"));
-            var backup = path + ".backup.db";
+            var backup = path + ".backup.zip";
             window.PickBackupPath = _ => Task.FromResult<string?>(backup);
-            ChooseMore(window, "Back up");
+            await ChooseFullBackup(window);
             await WaitForBackup(VisibleButton(window, "More"));
             Assert.True(File.Exists(backup));
             store.Add("Not in the backup");
             window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
             ChooseMore(window, "Recover");
-            var confirm = Assert.Single(window.OwnedWindows);
-            confirm.UpdateLayout();
+            var confirm = await WaitForBackupDialog(window);
             VisibleButton(confirm, "Replace collection").Focus();
             await SubmitEditor(confirm);
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            while (!window.OwnedWindows.Any())
-                await Task.Delay(10, timeout.Token);
-            var receipt = Assert.Single(window.OwnedWindows);
-            receipt.UpdateLayout();
+            var receipt = await WaitForBackupDialog(window);
             Click(receipt, VisibleButton(receipt, "Close"));
             window.UpdateLayout();
             Assert.Equal(first.Id, Assert.IsType<Orchid>(Assert.Single(list.Items)).Id);
@@ -292,9 +287,6 @@ public sealed partial class CollectionWindowTests
             window.PickRecoveryPath = () => Task.FromResult<string?>(path + ".missing");
             var dialogOwner = VisibleButton(window, "More");
             ChooseMore(window, "Recover", keyboard: true);
-            var confirmation = Assert.Single(window.OwnedWindows);
-            confirmation.UpdateLayout();
-            Click(confirmation, VisibleButton(confirmation, "Replace collection"));
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             while (!dialogOwner.IsEffectivelyEnabled)
                 await Task.Delay(10, timeout.Token);
@@ -392,24 +384,23 @@ public sealed partial class CollectionWindowTests
             Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
             Assert.Contains("More → Recover", window.FindControl<TextBlock>("Message")!.Text);
 
-            Window Confirm(string source)
+            async Task<Window> Confirm(string source)
             {
                 window.PickRecoveryPath = () => Task.FromResult<string?>(source);
                 ChooseMore(window, "Recover");
-                var dialog = Assert.Single(window.OwnedWindows);
-                dialog.UpdateLayout();
+                var dialog = await WaitForBackupDialog(window);
                 Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
                 Assert.Contains("damaged", dialog.FindControl<TextBlock>("Prompt")!.Text);
                 return dialog;
             }
 
-            var dialog = Confirm(backup);
+            var dialog = await Confirm(backup);
             Click(dialog, VisibleButton(dialog, "Cancel"));
             Assert.Equal(damaged, File.ReadAllBytes(path));
             var invalid = path + ".bad";
             File.WriteAllText(invalid, "Not a backup");
-            dialog = Confirm(invalid);
-            Click(dialog, VisibleButton(dialog, "Replace collection"));
+            window.PickRecoveryPath = () => Task.FromResult<string?>(invalid);
+            ChooseMore(window, "Recover");
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             while (!more.IsEffectivelyEnabled)
                 await Task.Delay(10, timeout.Token);
@@ -417,12 +408,9 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(damaged, File.ReadAllBytes(path));
             Assert.False(VisibleButton(window, "Add orchid").IsEffectivelyEnabled);
 
-            dialog = Confirm(backup);
+            dialog = await Confirm(backup);
             Click(dialog, VisibleButton(dialog, "Replace collection"));
-            while (!window.OwnedWindows.Any() && !more.IsEffectivelyEnabled)
-                await Task.Delay(10, timeout.Token);
-            var receipt = Assert.Single(window.OwnedWindows);
-            receipt.UpdateLayout();
+            var receipt = await WaitForBackupDialog(window);
             Assert.Contains("damaged", receipt.FindControl<TextBlock>("Prompt")!.Text);
             var saved = Assert.Single(receipt.GetVisualDescendants().OfType<TextBox>()).Text!;
             Assert.Equal(damaged, File.ReadAllBytes(saved));
@@ -450,8 +438,7 @@ public sealed partial class CollectionWindowTests
             var more = VisibleButton(window, "More");
             window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
             ChooseMore(window, "Recover");
-            var confirm = Assert.Single(window.OwnedWindows);
-            confirm.UpdateLayout();
+            var confirm = await WaitForBackupDialog(window);
             if (condition == "healthy")
             {
                 File.Copy(backup, path, overwrite: true);
@@ -513,8 +500,7 @@ public sealed partial class CollectionWindowTests
             var button = VisibleButton(window, "More");
             window.PickRecoveryPath = () => Task.FromResult<string?>(backup);
             ChooseMore(window, "Recover", keyboard: true);
-            var dialog = Assert.Single(window.OwnedWindows);
-            dialog.UpdateLayout();
+            var dialog = await WaitForBackupDialog(window);
             Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
             Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == backup);
             Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("safety backup", StringComparison.Ordinal) == true);
@@ -527,19 +513,14 @@ public sealed partial class CollectionWindowTests
             Assert.Equal([original], new OrchidStore(path).List());
 
             ChooseMore(window, "Recover");
-            dialog = Assert.Single(window.OwnedWindows);
-            dialog.UpdateLayout();
+            dialog = await WaitForBackupDialog(window);
             Click(dialog, VisibleButton(dialog, "Replace collection"));
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            while (!window.OwnedWindows.Any() && !button.IsEffectivelyEnabled)
-                await Task.Delay(10, timeout.Token);
-            var receipt = Assert.Single(window.OwnedWindows);
-            receipt.UpdateLayout();
+            var receipt = await WaitForBackupDialog(window);
             Assert.Contains("More → Recover", receipt.FindControl<TextBlock>("Prompt")!.Text);
             var safety = Assert.Single(receipt.GetVisualDescendants().OfType<TextBox>());
             Assert.True(safety.IsReadOnly);
             Assert.True(File.Exists(safety.Text));
-            Assert.Equal([original], new OrchidStore(safety.Text).List());
+            Assert.Equal([original], new OrchidStore(Harness.PortableBackupDriver.ExtractDatabase(safety.Text)).List());
             Click(receipt, VisibleButton(receipt, "Close"));
             Assert.True(button.IsFocused);
             Assert.True(string.IsNullOrEmpty(name.Text));
@@ -600,22 +581,24 @@ public sealed partial class CollectionWindowTests
             string? destination = null;
             window.PickBackupPath = options =>
             {
-                Assert.Equal($"Orchideskit-{DateTime.Today:yyyy-MM-dd}.db", options.SuggestedFileName);
+                Assert.Equal($"Orchideskit-{DateTime.Today:yyyy-MM-dd}.zip", options.SuggestedFileName);
+                Assert.Equal("zip", options.DefaultExtension);
                 return Task.FromResult(destination);
             };
-            ChooseMore(window, "Back up", keyboard: true);
+            await ChooseFullBackup(window, keyboard: true);
+            await WaitForBackup(button);
             Assert.Equal("Backup cancelled.", message.Text);
-            destination = Path.Combine(path, "missing.db");
-            ChooseMore(window, "Back up");
+            destination = Path.Combine(path, "missing.zip");
+            await ChooseFullBackup(window);
             await WaitForBackup(button);
             Assert.StartsWith("Couldn’t back up", message.Text);
             Assert.Equal(message.Text, ControlAutomationPeer.CreatePeerForElement(button)!.GetHelpText());
-            destination = path + ".copy.db";
-            ChooseMore(window, "Back up");
+            destination = path + ".copy.zip";
+            await ChooseFullBackup(window);
             await WaitForBackup(button);
-            Assert.Equal("Backup saved.", message.Text);
+            Assert.Equal("Backup saved with photos.", message.Text);
             Assert.Same(plant, list.SelectedItem);
-            Assert.Equal(new OrchidStore(path).List(), new OrchidStore(destination).List());
+            Assert.Equal(new OrchidStore(path).List(), new OrchidStore(Harness.PortableBackupDriver.ExtractDatabase(destination)).List());
         }, "Vanda", "Vanda");
 
     [Fact]
@@ -624,19 +607,15 @@ public sealed partial class CollectionWindowTests
         {
             await WaitForFeedback(window, window.Show);
             window.UpdateLayout();
-            var destination = path + ".previous.db";
+            var destination = path + ".previous.zip";
             var previous = new OrchidStore(destination);
             var plant = previous.Add("Previous");
             window.PickBackupPath = _ => Task.FromResult<string?>(destination);
             var button = VisibleButton(window, "More");
             async Task<Window> Confirm()
             {
-                ChooseMore(window, "Back up");
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                while (!button.IsEnabled && !window.OwnedWindows.Any())
-                    await Task.Delay(10, timeout.Token);
-                var dialog = Assert.Single(window.OwnedWindows);
-                dialog.UpdateLayout();
+                await ChooseFullBackup(window);
+                var dialog = await WaitForBackupDialog(window);
                 Assert.True(VisibleButton(dialog, "Cancel").IsFocused);
                 Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == destination);
                 return dialog;
@@ -649,8 +628,8 @@ public sealed partial class CollectionWindowTests
             var dialog = await Confirm();
             Click(dialog, VisibleButton(dialog, "Replace"));
             await WaitForBackup(button);
-            Assert.Equal("Backup saved.", window.FindControl<TextBlock>("Message")!.Text);
-            Assert.Equal("Vanda", Assert.Single(previous.List()).Name);
+            Assert.Equal("Backup saved with photos.", window.FindControl<TextBlock>("Message")!.Text);
+            Assert.Equal("Vanda", Assert.Single(new OrchidStore(Harness.PortableBackupDriver.ExtractDatabase(destination)).List()).Name);
         }, "Vanda");
 
     private static void ChooseMore(Window window, string label, bool keyboard = false)
@@ -680,6 +659,24 @@ public sealed partial class CollectionWindowTests
         else
             Click(popup, item);
         Assert.False(menu.IsOpen);
+    }
+
+    private static async Task<Window> WaitForBackupDialog(Window window)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!window.OwnedWindows.Any() || !window.OwnedWindows.Single().IsLoaded)
+            await Task.Delay(10, timeout.Token);
+        var dialog = Assert.Single(window.OwnedWindows);
+        dialog.UpdateLayout();
+        return dialog;
+    }
+
+    private static async Task ChooseFullBackup(Window window, bool keyboard = false)
+    {
+        ChooseMore(window, "Back up", keyboard);
+        var choice = await WaitForBackupDialog(window);
+        Assert.True(choice.FindControl<CheckBox>("IncludePhotos")!.IsChecked);
+        Click(choice, VisibleButton(choice, "Choose file…"));
     }
 
     private static async Task WaitForBackup(Button button)
@@ -3609,14 +3606,9 @@ public sealed partial class CollectionWindowTests
                     Assert.Equal(mother.Id, replacement.Id);
                     window.PickRecoveryPath = () => Task.FromResult<string?>(copy);
                     ChooseMore(window, "Recover");
-                    var dialog = Assert.Single(window.OwnedWindows);
-                    dialog.UpdateLayout();
+                    var dialog = await WaitForBackupDialog(window);
                     Click(dialog, VisibleButton(dialog, "Replace collection"));
-                    using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
-                        while (!window.OwnedWindows.Any())
-                            await Task.Delay(10, timeout.Token);
-                    var receipt = Assert.Single(window.OwnedWindows);
-                    receipt.UpdateLayout();
+                    var receipt = await WaitForBackupDialog(window);
                     Click(receipt, VisibleButton(receipt, "Close"));
                     Assert.Equal(replacement, Assert.Single(list.Items));
                     break;

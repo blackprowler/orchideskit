@@ -1,9 +1,9 @@
+using System.IO.Compression;
 using System.Reflection;
 using Xunit;
 
 namespace Orchideskit.Tests.Harness;
 
-// D145 keeps the normal picker and safety copies on the existing path until recovery is ready.
 // Bind the proposed operations at run time, as in PhotoFileDriver. Never emulate a missing operation.
 internal static class PortableBackupDriver
 {
@@ -24,6 +24,17 @@ internal static class PortableBackupDriver
 
     internal static void UsePortableBackups(this MainWindow window, Action<string>? staged = null) =>
         Bind<Action<Action<string>?>>(window, "EnablePortableBackup")(staged);
+
+    // Inspect the stored rows independently of recovery. The caller's disposable
+    // test directory owns the extracted file, and undo uses the original ZIP.
+    internal static string ExtractDatabase(string path)
+    {
+        using var zip = ZipFile.OpenRead(path);
+        var database = Assert.Single(zip.Entries, entry => entry.FullName == "collection.db");
+        var target = Path.Combine(Path.GetDirectoryName(path)!, $"{Guid.NewGuid():N}.db");
+        database.ExtractToFile(target);
+        return target;
+    }
 
     private static T Bind<T>(object target, string name) where T : Delegate
     {

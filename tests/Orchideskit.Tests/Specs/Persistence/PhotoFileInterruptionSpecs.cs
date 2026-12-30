@@ -78,31 +78,38 @@ public sealed class PhotoFileInterruptionSpecs
     }
 
     [Fact]
-    public async Task RecoveryCannotReplaceTheCollectionUnderAnImportThatHasAlreadyStagedItsOriginals()
+    public async Task RecoveryWaitsForTheStagedImportAndTheSafetyCopyRestoresBothOriginals()
     {
         using var diary = new PhotoFileData();
-        new OrchidStore(diary.Backup).Add("Replacement");
+        var replacement = new OrchidStore(diary.Backup).Add("Replacement");
         var a = diary.Download("a.jpg", Camera(3));
         var b = diary.Download("b.png", Picture());
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task? recovery = null;
+        Task<string?>? recovery = null;
         var plants = diary.Store.ListAll();
         await CaptureBeforeCommit(diary, a, b, () =>
         {
             recovery = Task.Run(() =>
             {
                 started.SetResult();
-                // Until full safety copies exist the just-committed diary blocks replacement.
-                Assert.ThrowsAny<IOException>(() => diary.Store.Recover(diary.Backup, replace: true));
+                return diary.Store.Recover(diary.Backup, replace: true).SafetyPath;
             });
             return started.Task;
         });
         Assert.NotNull(recovery);
-        await recovery;
+        var safety = await recovery;
+        Assert.NotNull(safety);
         var reopened = new OrchidStore(diary.Database);
+        Assert.Equal([replacement], reopened.ListAll());
+        Assert.Empty(diary.Rows());
+        reopened.Recover(safety, replace: true);
         Assert.Equal(plants, reopened.ListAll());
-        Assert.Equal(["A", "B"], diary.Rows().Select(row => row.Caption));
+        var restored = diary.Rows();
+        Assert.Equal(["A", "B"], restored.Select(row => row.Caption));
         Assert.Equal(2, Files(diary.Originals).Length);
+        Assert.Equal(Camera(3), await File.ReadAllBytesAsync(reopened.Original(restored[0].Id)));
+        AssertPicture(reopened.Preview(restored[0].Id), 96, 64, "YBGR");
+        diary.AssertCopies(reopened, restored[1], Picture());
     }
 
     private sealed record SavedFile(string Path, byte[] Bytes);

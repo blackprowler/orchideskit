@@ -39,8 +39,9 @@ public sealed class PhotoStorageBackupSpecs : IDisposable
         Assert.Equal(legacy ? 12L : 13L, Sql(Backup, "PRAGMA user_version;"));
         Assert.Equal(live.ListAll(), plants);
         AssertPreserved(Database, events);
-        AssertEmptyAlbums(safety);
-        Assert.Equal(previousEvents, ReadEvents(safety));
+        var saved = Harness.PortableBackupDriver.ExtractDatabase(safety);
+        AssertEmptyAlbums(saved);
+        Assert.Equal(previousEvents, ReadEvents(saved));
 
         var undo = File.ReadAllBytes(safety);
         new OrchidStore(Database).Recover(safety, replace: true);

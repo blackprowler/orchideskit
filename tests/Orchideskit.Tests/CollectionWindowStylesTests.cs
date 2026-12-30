@@ -547,12 +547,12 @@ public sealed partial class CollectionWindowTests
             Application.Current.Resources["ControlContentThemeFontSize"] = 18d;
             Application.Current.Resources["CaptionSize"] = 18d;
             await WaitForFeedback(window, window.Show);
+            new OrchidStore(path).Backup(path + ".backup");
             window.PickRecoveryPath = () => Task.FromResult<string?>(path + ".backup");
             ChooseMore(window, "Recover", keyboard: true);
-            var dialog = Assert.Single(window.OwnedWindows);
+            var dialog = await WaitForBackupDialog(window);
             try
             {
-                dialog.UpdateLayout();
                 var cancel = VisibleButton(dialog, "Cancel");
                 var replace = VisibleButton(dialog, "Replace collection");
                 Assert.True(cancel.IsFocused);

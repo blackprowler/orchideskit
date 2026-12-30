@@ -150,7 +150,7 @@ public sealed class OrchidStoreTests : IDisposable
         Assert.NotEqual(safety, next);
         Assert.Equal(original, new OrchidStore(DatabasePath).ListAll());
         Assert.Equal(history, store.History(id));
-        Assert.Equal([other], new OrchidStore(next!).ListAll());
+        Assert.Equal([other], new OrchidStore(Harness.PortableBackupDriver.ExtractDatabase(next!)).ListAll());
     }
 
     [Fact]

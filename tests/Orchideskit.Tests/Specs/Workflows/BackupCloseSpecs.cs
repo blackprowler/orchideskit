@@ -14,14 +14,14 @@ public sealed class BackupCloseSpecs
         CollectionAppDriver.RunWithSetupAsync(SeedCollection, async app =>
         {
             var folder = Directory.CreateDirectory(Path.Combine(app.DataDirectory, "copies"));
-            var destination = Path.Combine(folder.FullName, "snapshot.db");
+            var destination = Path.Combine(folder.FullName, "snapshot.zip");
             if (replace)
                 new OrchidStore(destination).Add("Previous collection");
             var plants = app.OpenStore().ListAll();
             var events = ReadSessions(app.DatabasePath);
 
             await app.CloseDuringBackupAsync(destination, replace);
-            Assert.Equal("Backup saved.", app.StatusMessage);
+            Assert.Equal("Backup saved with photos.", app.StatusMessage);
             await app.RequireFreshCloseAfterBackupAsync();
             Assert.Equal(destination, Assert.Single(Directory.GetFileSystemEntries(folder.FullName)));
             Assert.Equal(plants, app.OpenStore().ListAll());
@@ -36,7 +36,7 @@ public sealed class BackupCloseSpecs
         CollectionAppDriver.RunWithSetupAsync(SeedCollection, async app =>
         {
             var folder = Directory.CreateDirectory(Path.Combine(app.DataDirectory, "copies"));
-            var previous = Path.Combine(folder.FullName, "previous.db");
+            var previous = Path.Combine(folder.FullName, "previous.zip");
             new OrchidStore(previous).Add("Previous collection");
             var original = File.ReadAllBytes(previous);
             var plants = app.OpenStore().ListAll();
@@ -53,9 +53,9 @@ public sealed class BackupCloseSpecs
             Assert.Equal(plants, app.OpenStore().ListAll());
             Assert.Equal(events, ReadSessions(app.DatabasePath));
 
-            var next = Path.Combine(folder.FullName, "another.db");
+            var next = Path.Combine(folder.FullName, "another.zip");
             await app.BackUpToAsync(next);
-            Assert.Equal("Backup saved.", app.StatusMessage);
+            Assert.Equal("Backup saved with photos.", app.StatusMessage);
             app.AssertBackupCanRetry();
             Assert.Equal(original, File.ReadAllBytes(previous));
             AssertRecoverable(app, next);
@@ -67,7 +67,7 @@ public sealed class BackupCloseSpecs
         CollectionAppDriver.RunWithSetupAsync(SeedCollection, async app =>
         {
             var folder = Directory.CreateDirectory(Path.Combine(app.DataDirectory, "copies"));
-            var destination = Path.Combine(folder.FullName, "previous.db");
+            var destination = Path.Combine(folder.FullName, "previous.zip");
             new OrchidStore(destination).Add("Previous collection");
             var original = File.ReadAllBytes(destination);
             var plants = app.OpenStore().ListAll();
@@ -87,7 +87,7 @@ public sealed class BackupCloseSpecs
             Assert.Equal(destination, Assert.Single(Directory.GetFileSystemEntries(folder.FullName)));
 
             await app.CloseDuringBackupAsync(destination, replace: true);
-            Assert.Equal("Backup saved.", app.StatusMessage);
+            Assert.Equal("Backup saved with photos.", app.StatusMessage);
             await app.RequireFreshCloseAfterBackupAsync();
             Assert.Equal(destination, Assert.Single(Directory.GetFileSystemEntries(folder.FullName)));
             AssertRecoverable(app, destination);
