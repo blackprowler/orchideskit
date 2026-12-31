@@ -612,10 +612,15 @@ Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. St
 - 2026-12-31 · Committed the verified implementation as `b91aad8`. The collector requested a status update, commit, main sync and stop.
 - 2026-12-31 · Requested twice the preview size and a [review of the album and diary](#m2-01b-album-layout-review). Reconfirmed D113 and requested consistent interactions throughout the app.
 - 2026-12-31 · The collector approved the updated [diary sketch](../design/sketches/m2-photo-diary.html), including the matching action rows in the workspace and full screen. Native album acceptance remains open.
+- 2026-12-31 · Committed the preview change, approved sketch and consistency guidance as `b23cb5e`. The collector requested documentation of the feedback, commit, main sync and stop.
 
 ### M2-01b album layout review
 
+**Walkthrough feedback.** The collector could not switch screens in the local capture viewer. Replaced fragment links with a keyboard and pointer selector and **Show all** in `artifacts/m201b-4d6df991/native/index.html`. With JavaScript disabled, all 15 choices worked by pointer and keyboard without changing the URL. All 14 image links opened. The pictures are static. Use the tracked [diary sketch](../design/sketches/m2-photo-diary.html) to try the controls.
+
 The collector found **View photos** opened an inventory. The [profile sketch](../design/sketches/m2-profile.html) shows a grid. The [diary sketch](../design/sketches/m2-photo-diary.html) opens a viewer with a dated list. D155 covers profile photo changes. The implementation at `b91aad8` kept the management rows and the plan put browsing in M2-04.
+
+**Action placement.** The collector found the buttons detached from the pictures in the rows and the bold action links inconsistent with the viewer in both modes. Keep one set of actions for the selected picture. Reuse the viewing toolbar’s label weight, icons, spacing and focus treatment. The collector asked for the same consistency across the app, including date pickers and scrolling. The [desktop guide](../design/README.md#one-interaction-for-the-same-task) and [UI review checklist](../../.agents/skills/orchideskit-ui/SKILL.md#verify-and-report) carry that decision across stories.
 
 **One gallery.** The collector identified scene 3 of the [diary sketch](../design/sketches/m2-photo-diary.html) and its full-screen view as the reference. The approved sketch supersedes the earlier local comparison and the gallery in the profile sketch. Open the diary, switch albums, select another photo and press F. In the sketch, actions explain their effect without changing records. Only profile pictures offer the main choice. Before implementing the shared action row, reconcile the [per-photo command assertions](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.MainPhoto.cs#L216) with the collector. Keep coverage of every action and photo ID.
 
@@ -1042,4 +1047,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01b · Sketch approved, native album acceptance open.** [Larger previews implemented](#m2-01b-album-layout-review) (D156). Follow the [approved shared diary](#diary-layout) in scene 3 and full screen (D157–D158). Only profile pictures can be main. Next, resolve when to replace the interim rows with the shared viewer and confirm changes to per-row assertions before implementation. Keep M2-04a–c checks open until native review. Preserve D155, D148, deferred long Notes, [desktop gaps](#m2-01b-implementation-review) and M2-01c sidebar thumbnails.
+**Stop after commit and sync.** M2-01b [larger previews and feedback](#m2-01b-album-layout-review) at `b23cb5e` (D156). The collector approved the [shared diary sketch](#diary-layout) in the workspace and full screen (D157–D158). Only profile pictures can be main. Native album acceptance remains open. On resumption resolve when to replace the interim rows and confirm changes to per-row assertions before implementation. Keep M2-04a–c checks open until native review. Preserve D155, D148, deferred long Notes, [desktop gaps](#m2-01b-implementation-review) and M2-01c sidebar thumbnails.
