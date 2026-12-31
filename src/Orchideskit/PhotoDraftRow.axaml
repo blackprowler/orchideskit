@@ -2,30 +2,34 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:Orchideskit"
              x:Class="Orchideskit.PhotoDraftRow">
-  <Border Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-      <Border Width="80" Height="80" VerticalAlignment="Top" CornerRadius="6" ClipToBounds="True"
+  <Border x:Name="RowBorder" Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+    <Grid x:Name="Entry" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+      <Border x:Name="Frame" Width="80" Height="80" VerticalAlignment="Top" CornerRadius="6" ClipToBounds="True"
               IsVisible="{Binding #Preview.Source, Converter={x:Static ObjectConverters.IsNotNull}}"
               Background="{DynamicResource SystemRegionBrush}">
         <Image x:Name="Preview" Stretch="Uniform" AutomationProperties.AccessibilityView="Raw" />
       </Border>
-      <StackPanel Grid.Column="1" Spacing="6">
+      <StackPanel x:Name="Details" Grid.Column="1" Spacing="6">
         <TextBlock x:Name="FileName" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock x:Name="Problem" Classes="caption" TextWrapping="Wrap"
                    IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <CheckBox x:Name="AddAnyway" Content="Add anyway" IsChecked="False" IsVisible="False"
                   AutomationProperties.HelpText="{Binding #Problem.Text}" />
-        <StackPanel x:Name="Fields" Spacing="4">
-          <TextBlock Classes="fieldLabel" Text="Date (optional)" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox x:Name="DateInput"
-                     AutomationProperties.HelpText="Use YYYY, YYYY-MM or YYYY-MM-DD. Leave blank for an unknown date." />
-            <local:DateCalendarButton x:Name="CalendarAction" Grid.Column="1"
-                                      DateText="{Binding #DateInput.Text, Mode=TwoWay}" />
-          </Grid>
-          <TextBlock Classes="fieldLabel" Text="Caption (optional)" Margin="0,4,0,0" />
-          <TextBox x:Name="CaptionInput" TextWrapping="Wrap" MaxHeight="96" />
-        </StackPanel>
+        <Grid x:Name="Fields" ColumnDefinitions="0,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+          <StackPanel x:Name="DateField" Grid.Column="1" Spacing="4">
+            <TextBlock Classes="fieldLabel" Text="Date (optional)" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="DateInput"
+                       AutomationProperties.HelpText="Use YYYY, YYYY-MM or YYYY-MM-DD. Leave blank for an unknown date." />
+              <local:DateCalendarButton x:Name="CalendarAction" Grid.Column="1"
+                                        DateText="{Binding #DateInput.Text, Mode=TwoWay}" />
+            </Grid>
+          </StackPanel>
+          <StackPanel x:Name="CaptionField" Grid.Row="1" Grid.Column="1" Spacing="4">
+            <TextBlock Classes="fieldLabel" Text="Caption (optional)" />
+            <TextBox x:Name="CaptionInput" TextWrapping="Wrap" MaxHeight="96" />
+          </StackPanel>
+        </Grid>
       </StackPanel>
     </Grid>
   </Border>

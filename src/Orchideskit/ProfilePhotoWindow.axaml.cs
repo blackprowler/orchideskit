@@ -1,7 +1,9 @@
 using System.Data.Common;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 
 namespace Orchideskit;
 
@@ -41,6 +43,11 @@ public partial class ProfilePhotoWindow : Window
 
     internal async Task<bool> ShowReview(Window owner)
     {
+        if (_editing is null)
+            FitReview(owner);
+        else
+            Width = Math.Min(Width, owner.ClientSize.Width);
+
         try
         {
             foreach (var draft in _drafts)
@@ -52,6 +59,38 @@ public partial class ProfilePhotoWindow : Window
             foreach (var draft in _drafts)
                 draft.ReleasePreview();
         }
+    }
+
+    private void FitReview(Window owner)
+    {
+        var batch = _drafts.Length > 1;
+        var width = Math.Min(batch ? 928 : 760, owner.ClientSize.Width - 16);
+        var height = Math.Min(batch ? 760 : 480, owner.ClientSize.Height - 32);
+        if (owner.Screens.ScreenFromVisual(owner) is { } screen)
+        {
+            var bounds = new WindowPlacement(0, 0, width, height, false, null)
+                .Fit(screen.WorkingArea, screen.Scaling, new Size(MinWidth, MinHeight));
+            width = bounds.Width;
+            height = bounds.Height;
+        }
+        Width = width;
+        Height = height;
+
+        Editor.Margin = new Thickness(20, 12);
+        Editor.RowSpacing = 6;
+        PlantTitle.HorizontalAlignment = HorizontalAlignment.Left;
+        ReviewArea.SizeChanged += (_, e) =>
+        {
+            var sharedHeading = e.NewSize.Width >= 30 * FontSize;
+            Grid.SetRow(AlbumTitle, sharedHeading ? 0 : 1);
+            Grid.SetColumn(AlbumTitle, sharedHeading ? 1 : 0);
+            AlbumTitle.Margin = sharedHeading ? new Thickness(12, 0, 0, 0) : new Thickness(0, 8, 0, 0);
+
+            // Reserve the scrollbar even when it disappears as the rows reflow.
+            var rowWidth = e.NewSize.Width - Rows.Margin.Left - Rows.Margin.Right - 16;
+            foreach (var draft in _drafts)
+                draft.LayoutReview(rowWidth, batch);
+        };
     }
 
     private void StartReview(object? sender, RoutedEventArgs e)

@@ -104,7 +104,8 @@ public sealed partial class OrchidStore
             try
             {
                 var bytes = CollectionFiles.Read(PhotoSource(path), PhotoImage.MaximumBytes);
-                var (capture, thumbnail) = PhotoImage.Inspect(bytes, thumbnails);
+                // Cover the 282 DIP review square at 150% display scaling.
+                var (capture, thumbnail) = PhotoImage.Inspect(bytes, thumbnailEdge: thumbnails ? 424 : null);
                 var digest = Convert.ToHexString(SHA256.HashData(bytes));
                 review[index] = new(path, eventId is null ? capture : null, !seen.Add(digest), null, digest)
                 {
@@ -225,7 +226,7 @@ public sealed partial class OrchidStore
     private static byte[] InspectOriginal(string path)
     {
         var bytes = CollectionFiles.Read(path, PhotoImage.MaximumBytes);
-        PhotoImage.Inspect(bytes, thumbnail: false);
+        PhotoImage.Inspect(bytes);
         return SHA256.HashData(bytes);
     }
 

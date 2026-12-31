@@ -54,7 +54,7 @@ public sealed partial class CollectionAppDriver
         }, spec);
 
     public static async Task RunWithSetupAsync(Action<string> seedDatabase, Func<CollectionAppDriver, Task> spec,
-        Size? initialSize = null)
+        Size? initialSize = null, Type? entryPoint = null)
     {
         const string variable = "ORCHIDESKIT_DATA_DIR";
         var previous = Environment.GetEnvironmentVariable(variable);
@@ -65,7 +65,7 @@ public sealed partial class CollectionAppDriver
             var databasePath = Path.Combine(directory.FullName, "collection.db");
             seedDatabase(databasePath);
 
-            await using var session = HeadlessUnitTestSession.StartNew(typeof(App));
+            await using var session = HeadlessUnitTestSession.StartNew(entryPoint ?? typeof(App));
             await session.Dispatch(async () =>
             {
                 var window = new MainWindow();

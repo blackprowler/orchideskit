@@ -16,19 +16,19 @@ internal static class PhotoImage
     internal const int MaximumBytes = 128 * 1024 * 1024;
     private const int LongEdge = 2048;
 
-    internal static (string? CaptureDate, byte[]? Thumbnail) Inspect(byte[] bytes, bool thumbnail)
+    internal static (string? CaptureDate, byte[]? Thumbnail) Inspect(byte[] bytes, int? thumbnailEdge = null)
     {
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
         using var bitmap = Decode(codec, bytes);
         var date = PhotoMetadata.CaptureDate(bytes, codec.EncodedFormat);
-        return (date, thumbnail ? Thumbnail(bitmap, codec.EncodedOrigin) : null);
+        return (date, thumbnailEdge is int edge ? Thumbnail(bitmap, codec.EncodedOrigin, edge) : null);
     }
 
-    private static byte[] Thumbnail(SKBitmap bitmap, SKEncodedOrigin origin)
+    private static byte[] Thumbnail(SKBitmap bitmap, SKEncodedOrigin origin, int longEdge)
     {
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
-        using var small = Render(image, origin, null, 160);
+        using var small = Render(image, origin, null, longEdge);
         using var encoded = small.Encode(SKEncodedImageFormat.Jpeg, 90)
             ?? throw new IOException("Could not encode the thumbnail.");
         return encoded.ToArray();

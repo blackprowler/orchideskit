@@ -90,8 +90,7 @@ public partial class MainWindow
             var review = new ProfilePhotoWindow(plant, row, selection)
             {
                 Store = store,
-                RequestedThemeVariant = RequestedThemeVariant,
-                Width = Math.Min(760, ClientSize.Width)
+                RequestedThemeVariant = RequestedThemeVariant
             };
             if (await review.ShowReview(this))
             {

@@ -67,7 +67,7 @@ public sealed partial class OrchidStore
         var frame = CurrentFrame(id);
         if (frame is null || LoadPreview(id, frame) is not { } preview)
             throw new IOException("The photo is no longer available as shown.");
-        return PhotoImage.Inspect(preview.Bytes, thumbnail: true).Thumbnail!;
+        return PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 160).Thumbnail!;
     }
 
     private (string Path, byte[] Bytes)? LoadPreview(long id, PhotoFrame frame)
