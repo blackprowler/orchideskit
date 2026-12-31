@@ -137,8 +137,8 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-00c Create and validate backups](#m2-00c-create-and-validate-backups) | Done | M2-00b |
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Done | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
-| [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | In progress | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
-| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Backlog | M2-01a |
+| [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Done | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
+| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Ready | M2-01a |
 | [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Backlog | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
 | [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Backlog | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
@@ -578,6 +578,7 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 - 2026-12-31 · The collector found long Notes hard to read in the small scrolling area. Compared two ways to read the text below the photo. The D154 photo choices stand.
 - 2026-12-31 · The collector accepted the [profile sketch](../design/sketches/m2-profile.html) for now and deferred further work on long Notes. Commit, sync main and stop.
 - 2026-12-31 · Applied D154 to [Add photos on Linux and Windows](#m2-01a-native-add-photos-review). Native layout shown for acceptance.
+- 2026-12-31 · The collector accepted the native Add photos layout at `bd78ec2`. Marked M2-01a done and M2-01b ready for specs. Commit, sync main and stop.
 
 ### M2-01a native Add photos review
 
@@ -941,4 +942,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a · Native layout awaiting collector acceptance.** Review the [D154 native results](#m2-01a-native-add-photos-review) and local captures. Functionality and the [profile design](#m2-01a-photo-layout-review) were already accepted for now. Keep the D136 main square and **View photos** for [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Long Notes can wait. Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
+**Stop after commit and sync.** The collector accepted [M2-01a including the D154 native review](#m2-01a-native-add-photos-review). On resumption, start specs for [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Follow the [accepted profile design](#m2-01a-photo-layout-review) with the D136 main square and **View photos**. Long Notes remain deferred. Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
