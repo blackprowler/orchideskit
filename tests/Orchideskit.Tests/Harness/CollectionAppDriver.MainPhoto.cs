@@ -1,0 +1,253 @@
+using System.Reflection;
+using System.Runtime.Loader;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using Orchideskit.Tests.Specs.Persistence;
+using Xunit;
+
+namespace Orchideskit.Tests.Harness;
+
+// Avalonia 12 caches the first render interface in GlyphRun, beyond the lifetime of a
+// HeadlessUnitTestSession. Give the real-pixel cases their own Avalonia and app assemblies
+// so the default headless renderer never receives Skia state, or vice versa.
+internal sealed class MainPhotoSkia : AssemblyLoadContext
+{
+    private MainPhotoSkia() : base(isCollectible: true) { }
+
+    protected override Assembly? Load(AssemblyName assemblyName)
+    {
+        var name = assemblyName.Name;
+        if (name is "Orchideskit" or "Avalonia" || name?.StartsWith("Avalonia.", StringComparison.Ordinal) == true)
+            return LoadFromAssemblyPath(Default.LoadFromAssemblyName(assemblyName).Location);
+        return null;
+    }
+
+    internal static Task RunAsync(Func<Task> scenario) => RunIsolatedAsync(scenario, run => run());
+
+    internal static Task RunAsync(Func<bool, Task> scenario, bool main) =>
+        RunIsolatedAsync(scenario, run => run(main));
+
+    private static async Task RunIsolatedAsync<T>(T scenario, Func<T, Task> execute) where T : Delegate
+    {
+        var context = new MainPhotoSkia();
+        try
+        {
+            using var scope = context.EnterContextualReflection();
+            // Rebind the same static scenario in the identical test binary. Only framework
+            // delegate types cross the boundary, and failures propagate directly to xUnit.
+            var suite = context.LoadFromAssemblyPath(typeof(MainPhotoSkia).Assembly.Location);
+            var method = Assert.IsAssignableFrom<MethodInfo>(suite.ManifestModule.ResolveMethod(scenario.Method.MetadataToken));
+            await execute(method.CreateDelegate<T>());
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+}
+
+public sealed partial class CollectionAppDriver
+{
+    private const string MainLabel = "Main photo";
+    private const string ChooseMain = "Set as main photo";
+    private const string ReplacePicture = "Replace photo";
+    private const string RemovePicture = "Remove photo";
+    private const string BackToProfile = "Back to profile";
+
+    private static IEnumerable<Button> PhotoButtons(Control scope, string label) =>
+        scope.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible &&
+            button.Content is string text && (text == label || text.StartsWith(label + " (", StringComparison.Ordinal)));
+
+    private IEnumerable<Button> ViewPhotoButtons => PhotoButtons(ProfileViewer, "View photos");
+
+    private async Task<Button> ViewPhotosActionAsync()
+    {
+        // The old inline album is also a completed load. Report the missing action at Red.
+        await WaitUntilAsync(() => ViewPhotoButtons.Any() || NamedLists(Window, "Profile photos").Any());
+        Window.UpdateLayout();
+        var view = Assert.Single(ViewPhotoButtons);
+        Assert.Contains("View photos", AccessibleName(view), StringComparison.OrdinalIgnoreCase);
+        Assert.True(view.IsEffectivelyEnabled);
+        Assert.True(AddPhotos.IsEffectivelyEnabled);
+        Assert.Empty(NamedLists(Window, "Profile photos"));
+        return view;
+    }
+
+    private IEnumerable<Image> SavedProfilePictures => ProfileViewer.GetVisualDescendants().OfType<Image>()
+        .Where(image => image.IsEffectivelyVisible && image.Source is not null);
+
+    internal async Task AssertWaitingForMainAsync()
+    {
+        await ViewPhotosActionAsync();
+        Assert.Empty(SavedProfilePictures);
+        Assert.True(HoldsCollectionLease);
+    }
+
+    private async Task<Image> CurrentMainPictureAsync()
+    {
+        await ViewPhotosActionAsync();
+        await WaitUntilAsync(() => SavedProfilePictures.Any());
+        Window.UpdateLayout();
+        return Assert.Single(SavedProfilePictures);
+    }
+
+    // In the Skia session, inspect the displayed source itself. An updated database row or
+    // accessible label alone cannot distinguish stale pixels after a same-ID replacement.
+    internal async Task AssertMainPixelsAsync(int width, int height, string quadrants) =>
+        AssertDisplayedPicture(await CurrentMainPictureAsync(), width, height, quadrants);
+
+    internal void AssertAlbumPixels(long id, int width, int height, string quadrants) =>
+        AssertDisplayedPicture(Assert.Single(SavedPhotoRow(id).GetVisualDescendants().OfType<Image>(),
+            image => image.IsEffectivelyVisible), width, height, quadrants);
+
+    private void AssertDisplayedPicture(Image image, int width, int height, string quadrants)
+    {
+        var displayed = Assert.IsAssignableFrom<Bitmap>(image.Source);
+        var path = Path.Combine(DataDirectory, "displayed.png");
+        displayed.Save(path, PngBitmapEncoderOptions.Default);
+        try
+        {
+            PhotoFileImages.AssertPicture(path, width, height, quadrants);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    internal async Task AssertMainLayoutAsync()
+    {
+        var picture = await CurrentMainPictureAsync();
+        // Uniform images may occupy only part of the square in one dimension.
+        var frames = picture.GetVisualAncestors().OfType<Control>().Prepend(picture);
+        var frame = Require(frames.FirstOrDefault(control => control.Bounds.Width > WindowBounds(AddPhotos).Height * 3 &&
+            control.Bounds.Size == new Size(control.Bounds.Width, control.Bounds.Width)));
+        var square = WindowBounds(frame);
+        var heading = WindowBounds(Find<Control>("ProfileHeading"));
+        var actions = WindowBounds(Find<Control>("ProfileActions"));
+        var view = WindowBounds(Assert.Single(ViewPhotoButtons));
+        Assert.True(square.Right <= heading.Left && Math.Abs(square.Top - heading.Top) <= 1,
+            $"Expected the square {square} beside the top of the heading {heading}.");
+        Assert.True(actions.Top >= heading.Bottom && view.Top >= actions.Bottom);
+        Assert.False(square.Intersects(actions));
+        Assert.False(square.Intersects(view));
+        Assert.True(picture.Stretch is Stretch.Uniform or Stretch.UniformToFill);
+        Assert.Equal(0, ProfileViewer.ScrollBarMaximum.X);
+        AssertPlantLabel(ProfileViewer, Require(SelectedOrchid));
+    }
+
+    internal async Task AssertProfileSproutAsync()
+    {
+        if (PhotoButtons(Window, BackToProfile).Any())
+            UsePhotoControl(Window, VisibleButton(Window, BackToProfile), keyboard: true);
+        await WaitUntilAsync(() => PhotoButtons(ProfileViewer, "Add photos").Any(button => button.IsEffectivelyEnabled));
+        Window.UpdateLayout();
+        Assert.Empty(SavedProfilePictures);
+        Assert.Contains(ProfileViewer.GetVisualDescendants().OfType<Control>(), control =>
+            control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Bounds.Height > 0 &&
+            IsEmptyPhoto(AccessibleName(control)));
+
+        static bool IsEmptyPhoto(string name) => name.Contains("no profile photo", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("no main photo", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("no photo", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal async Task OpenProfileAlbumAsync(long main, long[] order, bool keyboard = false)
+    {
+        var plant = Require(SelectedOrchid);
+        var view = await ViewPhotosActionAsync();
+        UsePhotoControl(Window, view, keyboard);
+        await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any());
+        Window.UpdateLayout();
+        Assert.Empty(Window.OwnedWindows);
+        Assert.True(OrchidList.IsEffectivelyVisible);
+        Assert.Equal(plant, SelectedOrchid);
+        AssertPlantLabel(Find<Control>("ProfileSurface"), plant);
+        Assert.True(VisibleButton(Window, BackToProfile).IsEffectivelyEnabled);
+        await AssertProfileAlbumAsync(main, order);
+    }
+
+    private static bool DescribesPhoto(Button action, long id)
+    {
+        var words = AccessibleName(action).Split([' ', ',', '·', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
+        return words.Contains($"#{id}");
+    }
+
+    private Control SavedPhotoRow(long id) => Assert.Single(Album.GetRealizedContainers(),
+        row => DescribesPhoto(VisibleButton(row, "Edit photo"), id));
+
+    private Button PhotoCommand(long id, string label)
+    {
+        var action = VisibleButton(SavedPhotoRow(id), label);
+        Assert.Contains(label, AccessibleName(action), StringComparison.OrdinalIgnoreCase);
+        Assert.True(DescribesPhoto(action, id), $"Expected {label} to identify photo #{id}.");
+        return action;
+    }
+
+    internal async Task AssertProfileAlbumAsync(long main, params long[] order)
+    {
+        await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any(list => list.ItemCount == order.Length) &&
+            Album.GetVisualDescendants().OfType<Image>().Count(i => i.IsEffectivelyVisible && i.Source is not null)
+                == order.Length);
+        Window.UpdateLayout();
+        var rows = Album.GetRealizedContainers().ToArray();
+        Assert.Equal(order.Length, rows.Length);
+        Assert.Contains(main, order);
+        for (var index = 0; index < order.Length; index++)
+        {
+            var id = order[index];
+            var row = rows[index];
+            Assert.Same(row, SavedPhotoRow(id));
+            Assert.True(VisibleButton(row, "Edit photo").IsEffectivelyEnabled);
+            Assert.True(PhotoCommand(id, ReplacePicture).IsEffectivelyEnabled);
+            Assert.True(PhotoCommand(id, RemovePicture).IsEffectivelyEnabled);
+            if (id == main)
+            {
+                Assert.Equal(MainLabel, AccessibleName(VisibleLabel(row, MainLabel)));
+                Assert.Empty(PhotoButtons(row, ChooseMain));
+            }
+            else
+            {
+                Assert.DoesNotContain(MainLabel, VisibleText(row));
+                Assert.True(PhotoCommand(id, ChooseMain).IsEffectivelyEnabled);
+            }
+        }
+    }
+
+    internal async Task ChooseMainAsync(long id, bool keyboard = false)
+    {
+        UsePhotoControl(Window, PhotoCommand(id, ChooseMain), keyboard);
+        await WaitUntilAsync(() => IsMoreEnabled && NamedLists(Window, "Profile photos").Any() &&
+            Album.GetRealizedContainers().Any(row => VisibleText(row).Contains(MainLabel) &&
+                PhotoButtons(row, "Edit photo").Any(action => DescribesPhoto(action, id))));
+        Window.UpdateLayout();
+    }
+
+    internal async Task ReturnToProfileAsync(bool keyboard = false)
+    {
+        var plant = Require(SelectedOrchid);
+        UsePhotoControl(Window, VisibleButton(Window, BackToProfile), keyboard);
+        await WaitUntilAsync(() => ViewPhotoButtons.Any(button => button.IsFocused));
+        var view = await ViewPhotosActionAsync();
+        AssertFullyVisible(view, ProfileViewer);
+        Assert.Equal(plant, SelectedOrchid);
+    }
+
+    internal async Task VisitMainAlbumAsync(bool keyboard, long main, long[] order)
+    {
+        var view = await ViewPhotosActionAsync();
+        ReachPhotoControl(Window, view, keyboard);
+        var offset = ProfileViewer.Offset;
+        Assert.True(offset.Y > 0);
+        await OpenProfileAlbumAsync(main, order, keyboard);
+        await ReviewPhotoRemovalAsync(main, keyboard);
+        await CancelPictureChangeAsync(main, replace: false, keyboard);
+        await ReturnToProfileAsync(keyboard);
+        Assert.Equal(offset, ProfileViewer.Offset);
+        Assert.Equal("Vanda", Find<TextBox>("SearchInput").Text);
+        Assert.Equal(5L, SelectedOrchid?.Id);
+    }
+}

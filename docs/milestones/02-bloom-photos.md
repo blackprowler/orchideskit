@@ -138,7 +138,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Done | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
 | [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Done | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
-| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Ready | M2-01a |
+| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | In progress | M2-01a |
 | [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Backlog | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
 | [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Backlog | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
@@ -252,7 +252,7 @@ References [Diary design](../design/README.md#m2-photo-diary), [Profile](../../s
 
 #### M2-01b Choose and remove the main photo
 
-Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
+Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154, D155. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
 
 Checks C01, C02, C06, C07, C08, C09, C10.
 
@@ -460,6 +460,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D151 | M2-00d, M2-01a | **Approved · Tier 3 · 2026-12-30.** [Confirm a disappearing rollback journal](#d151-disappearing-rollback-journal) before replacing a working collection. |
 | D152 | M2-01a | **Reviewed · Tier 3 · 2026-12-30.** [Extend D150](#d152-profile-photo-failures-and-late-previews) for picker failures, late previews and changed file sizes. |
 | D154 | M2-01a, M2-01b | The collector chose [A for both layouts](#m2-01a-photo-layout-review). Keep one review row per file and triple the preview side length. Keep D136’s large main square and use **View photos** for the album. Omit the extra profile thumbnail strip. |
+| D155 | M2-01b | **Approved · Tier 3 · 2026-12-31.** [Choose, replace and remove a profile photo](#d155-profile-photo-changes) while protecting the original through commit and restart. |
 
 ### D145 Photo storage and recovery
 
@@ -523,6 +524,14 @@ Run one thumbnail load at a time per window. Skip queued loads for superseded se
 
 If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selection, name the changed file and require a fresh selection. Keep the same draft available for retry after a temporary access failure.
 
+### D155 Profile photo changes
+
+On active and archived profiles, show the current optimized picture in the [accepted square](#m2-01a-photo-layout-review) or a compact sprout for an empty album. Keep **Add photos**. With pictures, place **View photos** below the profile actions. Open **Profile photos** in the same pane. Return to the same orchid, search, reading position and focus. Keep [D152](#d152-profile-photo-failures-and-late-previews) and discard late images after a change, even if the photo ID stays the same.
+
+Mark **Main photo** on the chosen picture. Offer **Set as main photo** on the others. Keep **Edit photo**. Review one file for **Replace photo**. Keep the date, caption, position and main choice and reset framing. For [Remove photo](#removing-a-photo), focus **Cancel** first. Change the main choice or delete and choose the successor in one transaction. Check the orchid ID, profile album, photo ID and expected file key before acting.
+
+Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. Stop removal or replacement if the stored original is missing, changed or unsafe. Record the operation before staging a replacement under a fresh key. Keep old files until commit. On rollback discard only verified new files. On commit reclaim only the verified superseded original and preview. If cleanup fails, explain that the change was saved and private files may remain. Retry safe cleanup on reopening without repeating the change. Preserve uncertain files, downloads, other photos and earlier backups.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -579,6 +588,29 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 - 2026-12-31 · The collector accepted the [profile sketch](../design/sketches/m2-profile.html) for now and deferred further work on long Notes. Commit, sync main and stop.
 - 2026-12-31 · Applied D154 to [Add photos on Linux and Windows](#m2-01a-native-add-photos-review). Native layout shown for acceptance.
 - 2026-12-31 · The collector accepted the native Add photos layout at `bd78ec2`. Marked M2-01a done and M2-01b ready for specs. Commit, sync main and stop.
+- 2026-12-31 · Started M2-01b. Proposed [D155](#d155-profile-photo-changes) for the album and safe changes to a saved picture.
+- 2026-12-31 · Reached [M2-01b focused Red](#m2-01b-spec-review). The collector approved D155 and requested commit, sync and stop before implementation.
+
+### M2-01b spec review
+
+**D155 · Approved · Tier 3.** The [accepted sketch](../design/sketches/m2-profile.html) puts **View photos** below the existing three profile actions. The separate album follows D154 and keeps a large album from pushing Notes and History down the profile.
+
+**Approved decisions**
+
+- With photos, open the album in the profile pane and return with **Back to profile**. Keep the sprout and **Add photos** when empty. Update the [album steps](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotos.cs#L238) and [late preview steps](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfilePhotoReview.cs#L111) to enter the album. Preserve the existing checks for dates, captions, identity, keyboard access, focus, pending reads and Close.
+- Apply [D155](#d155-profile-photo-changes) to missing, changed or unsafe originals and incomplete cleanup. A later edit can invalidate the saved collection fingerprint. Recheck ownership before cleanup and preserve anything uncertain. Add failure cases for these decisions and the empty profile before implementation.
+
+| New workflows | Checks |
+| --- | --- |
+| [14 profile cases](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoWorkflowSpecs.cs) | First accepted picture, same-name plants, late images, both sizes and themes, reading position, cancellation, fallback, tied and unknown dates, duplicates, earlier backups and offline archive recovery. |
+| [11 changes](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoChangeSpecs.cs) | Replace main and other pictures with prepared edits, duplicate warning, changed source, rollback, retry and stale commands after changes to owner, album or file key. |
+| [5 interruptions](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoInterruptionSpecs.cs) | Reload a blocked preview after save. [Hold a SQLite reader](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.MainPhotoChanges.cs#L160) to capture the app files and reopen on each side of commit for replacement and removal. |
+
+**Linux Red · `99fae28` · SDK 10.0.405.** The source and test diff from `441773b` matched the [D154 baseline](#m2-01a-native-add-photos-review) with 1,139 .NET and 49 Python passing. SHA-256 of the `sha256sum` list for the two new `Harness/CollectionAppDriver.MainPhoto*.cs` files then the three `Specs/Workflows/MainPhoto*.cs` files from the repository root under `tests/Orchideskit.Tests/` was `d8d8b1c097487b8cd292b6a5c9034a81f0683d2a05b0e74273ae450ba3ffa265`. Production and existing tests are unchanged.
+
+The first build stopped on CS0618 and S1244. After correcting bitmap encoding and exact square comparison, five cases reached the missing action and 25 failed during setup. Avalonia reused the Skia renderer with a headless typeface. [Isolate the five pixel checks](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.MainPhoto.cs#L13) in collectible load contexts. Both subsequent scratch builds passed. The combined `Specs.Workflows.MainPhoto` and `Specs.Workflows.ProfilePhoto` filters passed all 49 existing cases and failed all 30 new ones. The isolated MainPhoto run passed 0 and failed 30. Both skipped 0. Every new case stopped at [View photos](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.MainPhoto.cs#L71). Later assertions remain unexercised. Green, coverage, full verification, independent review and both native desktops are pending.
+
+**Orca** `run_4d6df9914f86` on Linux main used Specs `ctx_24267e8434da`, `ctx_fb00256656c9`, `ctx_7a1dfd3fb3a0`, `ctx_5594c8d44466`, Architect `ctx_ba0ec4466426`, UI/UX `ctx_07585bea156e` and focused checks `ctx_e7bb636efc01`, `ctx_23426272b365`, `ctx_e92944211648`. Models and efforts matched. Fresh launches confirmed YOLO. The four reopened terminals lacked fresh YOLO confirmation. All workers closed. No child checkout. Local logs are in `artifacts/m201b-4d6df991/`.
 
 ### M2-01a native Add photos review
 
@@ -942,4 +974,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**Stop after commit and sync.** The collector accepted [M2-01a including the D154 native review](#m2-01a-native-add-photos-review). On resumption, start specs for [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Follow the [accepted profile design](#m2-01a-photo-layout-review) with the D136 main square and **View photos**. Long Notes remain deferred. Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
+**Stop after commit and sync.** The collector approved [D155](#d155-profile-photo-changes) and paused M2-01b before implementation. On resumption, finish the empty-profile and file safeguard cases and adapt the existing album navigation steps. Review focused Red alongside the [30 new workflows](#m2-01b-spec-review) before implementation. Keep sidebar thumbnails for M2-01c and long Notes deferred. Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
