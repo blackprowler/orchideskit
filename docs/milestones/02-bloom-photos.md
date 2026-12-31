@@ -575,6 +575,7 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 - 2026-12-31 · [Native file selection](#m2-01a-native-file-selection) passed on Linux and Windows 11. Updated the desktop guide’s Tab order to match D150.
 - 2026-12-31 · The collector accepted M2-01a functionality and requested a [visual review](#m2-01a-photo-layout-review) of Add photos and the saved profile. Keep the agreed main picture.
 - 2026-12-31 · Chose A for both views (D154). Tried larger previews and long Notes at both sizes in the sketch.
+- 2026-12-31 · The collector found long Notes hard to read in the small scrolling area. Compared two ways to read the text below the photo. The D154 photo choices stand.
 
 ### M2-01a photo layout review
 
@@ -582,7 +583,9 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 
 **Saved profile.** Keep the [approved square beside the name and ID](../design/README.md#m2-photo-diary) under D136. The [planning sketch](../design/sketches/m2-photo-diary.html) uses 384 DIPs at regular width and 228 at narrow width. Keep **Add photos** and **View photos** available. The [current album rows](../../src/Orchideskit/ProfilePhotoRow.axaml#L5) precede Notes and History. The main picture is pending in M2-01b.
 
-**Notes proposal.** Show up to five lines beside the picture or three lines below it at narrow width. Let longer text scroll independently. The [current stacked layout](../../src/Orchideskit/MainWindow.axaml.cs#L140) scrolls Notes and History together. Preserve [keyboard access through the last event](../../tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs#L705). The collector’s Notes choice is open.
+**Long Notes · choice open.** The collector found the five-line and three-line independently scrolling areas hard to read. Both new options place long Notes below the picture and details, preserve paragraphs and use the [current shared scrolling](../../src/Orchideskit/MainWindow.axaml.cs#L140) at 1280×800 and 720×600. Keep [keyboard access through the last event](../../tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs#L705). Short Notes stay beside the photo where they fit.
+
+Open `artifacts/m201a-30c1b64f/reading-notes.html` in the Linux checkout. **A · Full note** shows every paragraph immediately. **B · Expandable note** keeps History closer and adds a Tab stop. **Read full note** brings the heading to the top. **Show less** restores focus and reading position. Both sizes passed 110 Chromium checks in total, including overflow, expansion, return and access to the last event. UI/UX Designer `ctx_fd08de5136ad` recommended A. The resumed Astra session lacked fresh YOLO confirmation.
 
 **Local sketches.** In the Linux checkout, `artifacts/m201a-30c1b64f/compare.html` retains the initial options (100 Chromium checks). The revised `layout-a.html` beside it passed 120 browser checks for one and ten photos, both sizes and short and long Notes. Two complete rows fit at regular size. The sketch simulates the album and later features. Native review remains open. UI/UX Designer follow-up `ctx_e3a73148441b` ran on Astra at Extra High without fresh YOLO confirmation.
 
@@ -920,4 +923,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a remains in progress.** Functionality accepted. The collector chose [A for both layouts](#m2-01a-photo-layout-review) with larger previews (D154). Resolve long Notes before changing scrolling. Coordinate the D136 main picture with [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
+**M2-01a remains in progress.** Functionality accepted. Keep D154 and the D136 main picture for [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Review [full or expandable long Notes](#m2-01a-photo-layout-review) with the collector. Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
