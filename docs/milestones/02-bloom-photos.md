@@ -238,7 +238,7 @@ Start on the profile. Check the main picture there before exercising the same ch
 
 #### M2-01a Add and date profile photos
 
-Decisions D111, D112, D113, D116, D117, D131, D132, D133, D138, D139, D140, D141, D150, D151, D152. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
+Decisions D111, D112, D113, D116, D117, D131, D132, D133, D138, D139, D140, D141, D150, D151, D152, D154. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Profile photos.
 
 Checks C02, C03, C04, C05, C06, C07, C09.
 
@@ -252,7 +252,7 @@ References [Diary design](../design/README.md#m2-photo-diary), [Profile](../../s
 
 #### M2-01b Choose and remove the main photo
 
-Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
+Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
 
 Checks C01, C02, C06, C07, C08, C09, C10.
 
@@ -459,6 +459,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D150 | M2-01a | **Approved · Tier 3 · 2026-12-30.** [Review and edit profile photos](#d150-review-and-edit-profile-photos) with a local picker, safe retry and focus return. |
 | D151 | M2-00d, M2-01a | **Approved · Tier 3 · 2026-12-30.** [Confirm a disappearing rollback journal](#d151-disappearing-rollback-journal) before replacing a working collection. |
 | D152 | M2-01a | **Reviewed · Tier 3 · 2026-12-30.** [Extend D150](#d152-profile-photo-failures-and-late-previews) for picker failures, late previews and changed file sizes. |
+| D154 | M2-01a, M2-01b | The collector chose [A for both layouts](#m2-01a-photo-layout-review). Keep one review row per file and triple the preview side length. Keep D136’s large main square and use **View photos** for the album. Omit the extra profile thumbnail strip. |
 
 ### D145 Photo storage and recovery
 
@@ -573,12 +574,17 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 - 2026-12-30 · The collector approved controlling the timing of the eight recovery cases. [Final verification](#d151-recovery-regression) passed on both hosts. Commit, sync main and stop.
 - 2026-12-31 · [Native file selection](#m2-01a-native-file-selection) passed on Linux and Windows 11. Updated the desktop guide’s Tab order to match D150.
 - 2026-12-31 · The collector accepted M2-01a functionality and requested a [visual review](#m2-01a-photo-layout-review) of Add photos and the saved profile. Keep the agreed main picture.
+- 2026-12-31 · Chose A for both views (D154). Tried larger previews and long Notes at both sizes in the sketch.
 
 ### M2-01a photo layout review
 
-**Open.** The collector flagged small previews, empty space, repeated form fields and scrolling. Keep the [approved square beside the name and ID](../design/README.md#m2-photo-diary) under D136. The [planning sketch](../design/sketches/m2-photo-diary.html) uses 384 DIPs at regular width and 228 at narrow width. The current [80 DIP previews](../../src/Orchideskit/ProfilePhotoRow.axaml#L5) precede Notes and History. The main picture is still pending in M2-01b.
+**D154 · Add photos.** In A, triple the square from 94 to 282 DIPs at 1280×800 and from 84 to 252 at 720×600. Keep the filename, date, Calendar and caption beside each picture. Stack the fields at narrow width. Keep the counted Add button and Cancel visible as the rows scroll. The [current 160-pixel thumbnail](../../src/Orchideskit/PhotoImage.cs#L31) needs a sharper review preview for this size.
 
-**Local comparison.** Open `artifacts/m201a-30c1b64f/compare.html` in the Linux checkout. Compare compact rows with a large preview and filmstrip for Add photos. On the profile, compare **View photos** alone with an extra strip. The sketch simulates the album and later features. Both choices are pending. Chromium passed 100 layout and interaction checks across one and ten photos, both options per view and both sizes.
+**Saved profile.** Keep the [approved square beside the name and ID](../design/README.md#m2-photo-diary) under D136. The [planning sketch](../design/sketches/m2-photo-diary.html) uses 384 DIPs at regular width and 228 at narrow width. Keep **Add photos** and **View photos** available. The [current album rows](../../src/Orchideskit/ProfilePhotoRow.axaml#L5) precede Notes and History. The main picture is pending in M2-01b.
+
+**Notes proposal.** Show up to five lines beside the picture or three lines below it at narrow width. Let longer text scroll independently. The [current stacked layout](../../src/Orchideskit/MainWindow.axaml.cs#L140) scrolls Notes and History together. Preserve [keyboard access through the last event](../../tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs#L705). The collector’s Notes choice is open.
+
+**Local sketches.** In the Linux checkout, `artifacts/m201a-30c1b64f/compare.html` retains the initial options (100 Chromium checks). The revised `layout-a.html` beside it passed 120 browser checks for one and ten photos, both sizes and short and long Notes. Two complete rows fit at regular size. The sketch simulates the album and later features. Native review remains open. UI/UX Designer follow-up `ctx_e3a73148441b` ran on Astra at Extra High without fresh YOLO confirmation.
 
 **Native comparison.** At `89a26a9`, Ctrl+A in the GTK picker selected ten fictional PNGs. One save stored ten distinct pictures for #1. [Edit photo](../../src/Orchideskit/ProfilePhotoWindow.axaml.cs#L123) saved June 2025 and “Summer bloom” without changing the main choice. The Linux screenshots are beside the comparison. Run `run_30c1b64f20fd` used Git `ctx_cca7f4eb7c78`, Linux desktop `ctx_6c26260bdd5f` and UI/UX Designer `ctx_9efbf96a4bd0`. The reopened desktop worker lacked YOLO confirmation. Removed the clean Windows child after the compiler released the SDK and kept its branch.
 
@@ -914,4 +920,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01a remains in progress.** Functionality accepted. Resolve the [Add photos and profile layouts](#m2-01a-photo-layout-review) with the collector before UI changes. Keep D136 and coordinate the main picture with [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
+**M2-01a remains in progress.** Functionality accepted. The collector chose [A for both layouts](#m2-01a-photo-layout-review) with larger previews (D154). Resolve long Notes before changing scrolling. Coordinate the D136 main picture with [M2-01b](#m2-01b-choose-and-remove-the-main-photo). Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
