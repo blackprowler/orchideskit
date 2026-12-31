@@ -149,9 +149,9 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
 | [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Done | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
 | [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Done | M2-01a |
-| [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | In progress | M2-01b |
+| [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Done | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
-| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Ready | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
+| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | In progress | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
 | [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Backlog | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Backlog | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
@@ -300,7 +300,7 @@ Attach photos to individual events before testing corrections, sessions and fami
 
 #### M2-02a Attach photos in the editor and History
 
-Decisions D112, D113, D114, D116, D126, D131, D132, D133, D135, D136, D138, D141. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Event photos. Show the selected pictures in the draft and follow the [History layout](#history-and-diary-entries).
+Decisions D112, D113, D114, D116, D126, D131, D132, D133, D135, D136, D138, D141, D162. Apply the shared checks for [file selection, duplicates and captions](#adding-photos) to Event photos. Show the selected pictures in the draft and follow the [History layout](#history-and-diary-entries).
 
 Checks C02, C03, C04, C05, C06, C07, C09.
 
@@ -485,6 +485,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D159 | M2-01b | **Tier 3 · 2026-12-31.** The collector approved building the [profile diary](#d159-profile-diary) now and testing the shared actions on every selected photo in place of requiring buttons on every row. |
 | D160 | M2-01b, M2-04 | **Tier 3.** The collector requested the [complete viewing controls](#d160-profile-viewer) from scene 3 now for profile photos. Repeat the checks with both albums and History in M2-04. |
 | D161 | M2-01c | **Tier 3.** [Load sidebar thumbnails](#d161-sidebar-thumbnails) as rows come into view. Preserve selection, scroll and keyboard focus. |
+| D162 | M2-02a | **Approved · Tier 3.** [Save one event and its photos together](#d162-event-photos) and add more from History. |
 
 ### D145 Photo storage and recovery
 
@@ -578,6 +579,20 @@ Prioritize the selected profile. Read visible thumbnails one at a time off the U
 
 After a committed photo change, clear the affected thumbnail and reject earlier results. Check the collection, orchid, main picture and saved edits before displaying a result. Drop queued work on recovery or close. Finish active reads before swapping files or releasing the collection lock. No migration or additional disk cache.
 
+### D162 Event photos
+
+The collector approved the following editor and History actions for a single orchid. Review the running app with the collector after implementation.
+
+- In **Add event**, place **Add photos** after Note. Review multiple files, duplicates and optional captions before adding them to the draft. Show each selected picture with **Remove from draft**. Keep **Save changes** and **Cancel** available as the draft grows.
+- In **History**, keep **Edit** first. Wrap all square previews below the note or, when empty, below the heading. Offer **Add photos** on every manual event, including events with pictures. Show the count and **Edit captions** when pictures exist. Show and announce the event number when type, date and note match. Return focus to the same event after review.
+- Update the exact action lists and keyboard sequences when adding these controls. Preserve the existing edit, save and focus checks. Scope profile photo lookups to the profile album so History actions cannot match them.
+
+Keep the selected photos and captions in the event draft until **Save changes**. Review files against pending selections and the orchid’s Event photos, including pictures on other events. Use the event date. Removing a draft picture or cancelling the editor leaves the collection and source files alone.
+
+Use the existing import journal and transaction. Record the original collection state before inserting the event. Check the reviewed files again, save the event once and attach every accepted photo to its returned ID. Roll back together on failure. Preserve the draft for retry and require a fresh selection for changed files. No schema or backup format change.
+
+In History, check the exact orchid and event before adding files or editing captions, including on an archived plant. Distinguish matching type, date and note by event ID. A failed refresh after commit offers a reload without another save. Keep automatic entries read-only. Continue with event corrections in M2-02b, individual session recipients in M2-02c and diary navigation in M2-04.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -647,6 +662,33 @@ After a committed photo change, clear the affected thumbnail and reject earlier 
 - 2026-12-31 · The collector approved updating the [duplicate row test](../../tests/Orchideskit.Tests/CollectionWindowStylesTests.cs#L1097) for option B. The square starts at the old name position, 22 DIPs from the left. The name follows the square by 8 DIPs. Keep the ID, focus, selection and contrast checks.
 - 2026-12-31 · [Sidebar review](#m2-01c-sidebar-review). The collector chose pictures in both browsing and checkbox rows and approved the Skia renderer for four layout cases with unchanged assertions.
 - 2026-12-31 · The collector accepted the running sidebar and authorized M2-02a. The profile viewer UI review remains open.
+- 2026-12-31 · Started M2-02a with [event photo storage](#m2-02a-storage-review). The event editor and History workflow remain open.
+- 2026-12-31 · The collector approved [D162](#d162-event-photos), the related test updates and the Windows outage setup change. Stop after documenting, committing and synchronizing the storage work.
+
+### M2-02a storage review
+
+**Scope.** [D162](#d162-event-photos) uses the existing import journal and schema. [Draft review](../../src/Orchideskit/OrchidStore.Photos.cs) checks the Event album and pending files without creating a placeholder event. [Saving](../../src/Orchideskit/OrchidStore.EventPhotos.cs) ties all photos to the returned event ID. A caption update checks the orchid, live event, photo and file key for each picture before committing the batch.
+
+**Red.** The 1,277-test Linux Green at `35cfd3e` with SDK 10.0.405 supplied the baseline. After fixing CS8602 in a failure assertion, 23 cases failed on missing store operations, none skipped. These included ten [save and review](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoSaveSpecs.cs), seven [caption](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoCaptionSpecs.cs), four [rollback and retry](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoFailureSpecs.cs) and two [interruption](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoInterruptionSpecs.cs) cases. The restart tests capture the actual staged files while a SQLite reader delays commit and replay both possible database outcomes. See `artifacts/m202a/rerun-e992a213/`.
+
+**Linux.** All 324 focused tests passed. Independent review cleared the storage changes. Locked restore, whitespace, health, formatting, Debug build, 49 Python tests, 1,300 .NET tests and security passed with zero failures or skips. Line coverage was 93.8% overall, 100% Orchid and 95.4% OrchidStore. See `artifacts/m202a/storage-verify.log`. On `35cfd3e` the three production files and five test files had SHA-256 sums of their respective lists `de9aefed39054d1880276115489add26aff5973f42f72b87728a8acbafd9f0f6` and `e992a213555bb5299f0a3d7fcafc9ee4d42713b4521275e30d2f479abbc9202b` in C path order.
+
+**Windows 11.** Release built with no warnings or errors. The worker verified all 32 target hashes from `6ef9d0b` including the sidebar. Patch SHA-256 `d744c020fa26130cdf76bc7bf83ec4393ed92bb42c84b1043fcc35eb98908af3`. Both runs passed 326 of 327, including all 23 event photo cases. [History outage setup](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs#L375) could not rename the disposable database because a file was in use. The holder was unknown. Five isolated reruns passed. With the verified sidebar alone all 304 existing cases passed. See Orca run `run_4718fce3bcb6`, Windows dispatches `ctx_ea8c40636d23`, `ctx_829a5c23ba09`, `ctx_870e09dc8d67` and `ctx_892ed8a1e926`.
+
+**Windows comparison.** With storage code and the original tests, `ctx_d87bafd080b3` passed 303/304 then 304/304. The same [setup call](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs#L220) failed before the outage assertions. Three more runs on the sidebar revision alone passed 304/304 each (`ctx_5a58fa4ef4a4`). This rules out the 23 additional cases as a necessary trigger. The cause remains open. See Windows `%TEMP%\orchideskit-m202a-prod-control-066e1e8b647244b5bd42300eaa73a419` and `%TEMP%\orchideskit-m202a-baseline-cbad920d33da491db98118f4bae91578`. Removed the clean disposable Windows checkout and retained its branch.
+
+**Approved setup fix.** The two [synchronous saves](../../src/Orchideskit/OrchidStore.EventPhotos.cs#L7) dispose the command, transaction and unpooled connection before returning. [Waiting for History](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.cs#L435) still allows [background thumbnail reads](../../src/Orchideskit/MainWindow.Sidebar.cs#L87). The [pre-selection setup](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs#L237) retries only the initial rename on Windows sharing violation `0x80070020`, within the existing five-second budget. The outage, reload assertions and synchronous interruptions after commit are unchanged.
+
+**Final storage verification.** Independent review cleared the storage changes and the approved test setup (`ctx_789a98be937a`, `ctx_ebfab39a4977`). On `35cfd3e` the production files were unchanged from the first Linux run. The six test files had SHA-256 `b59425fc65ef356e8958788f14079e1c4352d97cbf2ce1ca89a6c334c075363c` for their list of SHA-256 sums in C path order.
+
+| Platform | Result |
+| --- | --- |
+| Linux Debug | Full verification passed, including build, security, 49 Python and 1,300 .NET tests with no skips. Line coverage was 93.8% overall, 100% Orchid and 95.3% OrchidStore. See `artifacts/m202a/storage-final-verify.log` (`ctx_eac1a567e10f`). |
+| Windows 11 Pro Release | All 33 files matched patch `338a8128c5541339dc23d79ec4a86b29c0516700a789ade9529f593cfd8554e5`. Build had zero warnings or errors. All 327 focused tests passed, including the 23 event photo cases. The outage test also passed separately. See `%TEMP%\orchideskit-m202a-windows-ctx_9fd3da808bf5\report.txt`. |
+
+Removed the clean Windows verification checkout and kept its branch. Fresh verification workers confirmed YOLO. Reopened Linux Specs lacked the launch flag and the coordinator ran with managed permissions. No host settings changed.
+
+**Editor and History.** The approved sketch is at `artifacts/m202a/flow.html` on Linux. See [D162](#d162-event-photos) for the decisions. Linux captures of the current app are in `artifacts/m202a/before/`. The twelve proposed workflow cases in `artifacts/m202a/workflow-proposal/` still need review and Red. The editor and History changes need implementation, independent review, full verification, desktop checks on both platforms and collector acceptance.
 
 ### M2-01c sidebar review
 
@@ -1142,4 +1184,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-01c accepted.** The collector authorized [M2-02a event photos](#m2-02a-attach-photos-in-the-editor-and-history). Start with the proposal and specs. Preserve the [sidebar verification](#m2-01c-sidebar-review) and its desktop gaps. The [profile viewer](#m2-01b-viewer-review) still needs UI adjustments. Revisit the running viewer with the collector before extending it to both albums and History in M2-04. See `artifacts/m201b-viewer/index.html` on Linux. Preserve D148 and deferred long Notes.
+**M2-02a paused after storage.** The collector accepted [sidebar thumbnails](#m2-01c-sidebar-review) at `35cfd3e` and approved [D162](#d162-event-photos) and the related test changes. Stop after commit and sync. On resumption, reuse the [storage verification](#m2-02a-storage-review) and take the [editor and History](#m2-02a-attach-photos-in-the-editor-and-history) workflow specs through Red. Keep desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.

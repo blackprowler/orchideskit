@@ -211,18 +211,16 @@ public sealed partial class OrchidStore
         return true;
     }
 
-    internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
-        long orchidId, HistoryEntry entry, string[] childNames)
+    private static string[] DivisionNames(HistoryEntry entry, string[] childNames)
     {
         if (childNames.Length > 0 && entry.Kind != "Division")
             throw new ArgumentException("Only divisions can create child plants.", nameof(childNames));
-        var names = childNames.Select(Orchid.NormalizeName).ToArray();
+        return childNames.Select(Orchid.NormalizeName).ToArray();
+    }
 
-        using var connection = CollectionConnection();
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
+    private static (long? Id, IReadOnlyList<Orchid> Children) WriteEvent(
+        SqliteCommand command, long orchidId, HistoryEntry entry, string[] names)
+    {
         PrepareEvent(command, entry).Value = orchidId;
         if (command.ExecuteScalar() is not long savedId)
             return (null, []);
@@ -239,7 +237,6 @@ public sealed partial class OrchidStore
                 return (null, []);
             children.Add(new Orchid(id, name, Origin: new DivisionOrigin(savedId, orchidId, entry.Date)));
         }
-        transaction.Commit();
         return (savedId, children);
     }
 

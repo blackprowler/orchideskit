@@ -217,7 +217,7 @@ public sealed class HistoryAndDivisionWorkflowSpecs
             await app.SelectOrchidAsync(first.Id);
             Assert.Equal("First", Assert.Single(app.TimelineEntries).Note);
 
-            InterruptAccess(app.DatabasePath);
+            await InterruptBeforeSelectionAsync(app.DatabasePath);
             try
             {
                 await app.SelectOrchidAsync(second.Id);
@@ -233,6 +233,26 @@ public sealed class HistoryAndDivisionWorkflowSpecs
             Assert.Equal(second, app.SelectedOrchid);
             Assert.Equal(new HistoryEntry(id, "Division", null, "Second"), Assert.Single(app.TimelineEntries));
         }, "Vanda", "Vanda");
+
+    private static async Task InterruptBeforeSelectionAsync(string path)
+    {
+        // Profile and sidebar reads can outlast History. Match the driver's WaitUntilAsync budget.
+        const int sharingViolation = unchecked((int)0x80070020);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (true)
+        {
+            try
+            {
+                File.Move(path, path + ".offline");
+                break;
+            }
+            catch (IOException error) when (OperatingSystem.IsWindows() && error.HResult == sharingViolation)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+        }
+        Directory.CreateDirectory(path);
+    }
 
     [Fact]
     public Task ReloadAfterACommittedChildSaveRecoversTheLinkWithoutCreatingAnotherChild() =>

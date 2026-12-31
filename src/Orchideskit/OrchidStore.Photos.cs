@@ -86,22 +86,39 @@ public sealed partial class OrchidStore
 
     internal ReviewedPhoto[] ReviewPhotos(long orchidId, long? eventId, string[] paths, bool thumbnails = true)
     {
+        var profile = eventId is null;
+        var seen = AlbumDigests(orchidId, eventId, profile);
+        return ReviewSelection(paths, seen, profile, thumbnails);
+    }
+
+    internal ReviewedPhoto[] ReviewEventPhotos(long orchidId, string[] paths, string[] pendingDigests)
+    {
+        var seen = AlbumDigests(orchidId, null, profile: false);
+        seen.UnionWith(pendingDigests);
+        return ReviewSelection(paths, seen, profile: false, thumbnails: true);
+    }
+
+    private HashSet<string> AlbumDigests(long orchidId, long? eventId, bool profile)
+    {
         using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
         RequireAlbum(command, orchidId, eventId);
-        // The digest covers every original byte, including metadata. Events share one album.
+        // All events share one album, including a draft without an event ID.
         command.CommandText = """
             SELECT hex(sha256) FROM photos
-            WHERE orchid_id = $orchid AND (event_id IS NULL) = ($event IS NULL);
+            WHERE orchid_id = $orchid AND (event_id IS NULL) = $profile;
             """;
+        command.Parameters.AddWithValue("$profile", profile);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        using (var reader = command.ExecuteReader())
-        {
-            while (reader.Read())
-                seen.Add(reader.GetString(0));
-        }
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            seen.Add(reader.GetString(0));
+        return seen;
+    }
 
+    private ReviewedPhoto[] ReviewSelection(string[] paths, HashSet<string> seen, bool profile, bool thumbnails)
+    {
         var review = new ReviewedPhoto[paths.Length];
         for (var index = 0; index < paths.Length; index++)
         {
@@ -112,7 +129,7 @@ public sealed partial class OrchidStore
                 // Cover the 282 DIP review square at 150% display scaling.
                 var (capture, thumbnail) = PhotoImage.Inspect(bytes, thumbnailEdge: thumbnails ? 424 : null);
                 var digest = Convert.ToHexString(SHA256.HashData(bytes));
-                review[index] = new(path, eventId is null ? capture : null, !seen.Add(digest), null, digest)
+                review[index] = new(path, profile ? capture : null, !seen.Add(digest), null, digest)
                 {
                     Thumbnail = thumbnail
                 };
@@ -156,14 +173,19 @@ public sealed partial class OrchidStore
         long[] ids;
         try
         {
-            ids = SavePhotos(orchidId, eventId, files, cancellationToken);
+            ids = SavePhotos(orchidId, eventId, files, cancellationToken).PhotoIds;
         }
         catch (Exception error) when (error is not (FileLinkException or PhotoChangedException) && PhotoFailure(error))
         {
             throw new IOException("Couldn’t save the photos. Check the source files, folder access and free space, then try again.", error);
         }
+        PreparePhotoPreviews(ids);
+        return ids;
+    }
 
-        // COMMIT acknowledges the selection. Nothing after it should invite a second import.
+    // COMMIT acknowledges the selection. Nothing after it should invite a second import.
+    private void PreparePhotoPreviews(long[] ids)
+    {
         foreach (var id in ids)
         {
             try
@@ -175,15 +197,17 @@ public sealed partial class OrchidStore
                 // A missing display copy is retried when the photo is next viewed.
             }
         }
-        return ids;
     }
 
-    private long[] SavePhotos(long orchidId, long? eventId, PhotoImport[] files, CancellationToken cancellationToken)
+    private (long[] PhotoIds, long? EventId, IReadOnlyList<Orchid> Children) SavePhotos(
+        long orchidId, long? eventId, PhotoImport[] files, CancellationToken cancellationToken,
+        (HistoryEntry Entry, string[] Names)? draft = null)
     {
         using var connection = CollectionConnection();
         connection.Open();
         string? operation = null;
         var ids = new long[files.Length];
+        IReadOnlyList<Orchid> children = [];
         try
         {
             // Reserve SQLite's writer through staging. Recovery checks the albums under the same lock.
@@ -191,14 +215,8 @@ public sealed partial class OrchidStore
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             RequireAlbum(command, orchidId, eventId);
-            var incoming = files.Select(file =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var path = PhotoSource(file.Path);
-                var digest = file.Digest is null ? InspectOriginal(path) : Convert.FromHexString(file.Digest);
-                return new IncomingPhoto(path, file.ProfileDate, file.Caption, RandomNumberGenerator.GetBytes(16), digest);
-            }).ToArray();
-
+            var incoming = files.Select(file => PrepareIncoming(file, cancellationToken)).ToArray();
+            // The import journal must describe the collection before the event and any children.
             CollectionFiles.RequireFile(_database);
             operation = RecordImport(command, incoming);
             foreach (var photo in incoming)
@@ -207,7 +225,14 @@ public sealed partial class OrchidStore
                 StageOriginal(photo);
             }
             CollectionFiles.RequireFile(_database);
-            PreparePhotoInsert(command);
+            if (draft is { } pending)
+            {
+                command.Parameters.Clear();
+                (eventId, children) = WriteEvent(command, orchidId, pending.Entry, pending.Names);
+                if (eventId is null)
+                    throw new IOException("Couldn’t save the event and its photos. Reload History and try again.");
+            }
+            PreparePhotoInsert(command, orchidId, eventId);
             for (var index = 0; index < incoming.Length; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -225,7 +250,15 @@ public sealed partial class OrchidStore
         }
 
         CollectionFiles.TryDelete(operation);
-        return ids;
+        return (ids, eventId, children);
+    }
+
+    private IncomingPhoto PrepareIncoming(PhotoImport file, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var path = PhotoSource(file.Path);
+        var digest = file.Digest is null ? InspectOriginal(path) : Convert.FromHexString(file.Digest);
+        return new IncomingPhoto(path, file.ProfileDate, file.Caption, RandomNumberGenerator.GetBytes(16), digest);
     }
 
     private static byte[] InspectOriginal(string path)
@@ -254,8 +287,9 @@ public sealed partial class OrchidStore
         CollectionFiles.Publish(temporary, original);
     }
 
-    private static void PreparePhotoInsert(SqliteCommand command)
+    private static void PreparePhotoInsert(SqliteCommand command, long orchidId, long? eventId)
     {
+        command.Parameters.Clear();
         command.CommandText = """
             INSERT INTO photos (orchid_id, event_id, profile_date, caption, main_for, file_key, sha256)
             VALUES ($orchid, $event, $date, $caption,
@@ -264,6 +298,8 @@ public sealed partial class OrchidStore
                 THEN $orchid END, $key, $digest)
             RETURNING id;
             """;
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        command.Parameters.AddWithValue("$event", eventId.HasValue ? eventId.Value : DBNull.Value);
         command.Parameters.Add("$date", SqliteType.Text);
         command.Parameters.Add("$caption", SqliteType.Text);
         command.Parameters.Add("$key", SqliteType.Blob);
