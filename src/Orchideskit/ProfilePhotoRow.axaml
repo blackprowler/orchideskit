@@ -18,7 +18,7 @@
   <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
           Padding="0,14,4,14" Container.Name="photoRow" Container.Sizing="Width">
     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
-      <Border x:Name="ThumbnailFrame" Width="96" Height="96" VerticalAlignment="Top" CornerRadius="6"
+      <Border x:Name="ThumbnailFrame" Width="192" Height="192" VerticalAlignment="Top" CornerRadius="6"
               ClipToBounds="True" Background="{DynamicResource SystemRegionBrush}">
         <Image x:Name="Picture" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
       </Border>

@@ -23,6 +23,8 @@ Read the [desktop design guide](../../../docs/design/README.md) for visual decis
 
 ## Before coding: define the change
 
+Follow [one interaction for the same task](../../../docs/design/README.md#one-interaction-for-the-same-task). Trace the existing component across entry points. Keep the agreed behavior in the acceptance checks even when delivery spans stories. Confirm proposed differences with the collector.
+
 Answer these briefly for the current behavior. No separate plan is needed. For a visual change, capture the affected states with disposable data before editing the UI.
 
 - **Reference:** Which approved decision and example govern this interaction? A sketch may show an older workflow. Resolve the action’s meaning and destination before choosing its placement. Ask if the agreed sources leave a product choice open.
@@ -46,6 +48,8 @@ For example, switching from a short name to a wrapped name may move the ID and b
 - Reserve exact pixel polish, native font antialiasing, OS popup/UIA/AT-SPI routing and rendered contrast checks for native verification (`desktop-smoke-test`), not brittle template-part assertions.
 
 ## Verify and report
+
+Compare the same task across affected entry points in the running app. Check command order, input, cancellation, selection, focus and scroll return. Identify any temporary gaps against the agreed design before requesting acceptance.
 
 Use [desktop-smoke-test](../desktop-smoke-test/SKILL.md) for UI changes. Run the affected flow by keyboard alone and then by pointer. Try cancellation, invalid input and a safe failure where applicable. Reopen to check saved changes. Check accessible names, reading order, announced feedback and [rendered contrast](../../../docs/design/README.md#color-by-role).
 

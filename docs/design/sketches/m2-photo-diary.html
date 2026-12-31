@@ -72,7 +72,7 @@ button:disabled{opacity:.55;cursor:default}
 .stage[data-zoomed]:active{cursor:grabbing}
 .icon{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:1px solid transparent;color:var(--control);border-radius:7px;background:transparent}
 .icon>svg,.toolText svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.icon:enabled:hover,.icon[aria-pressed=true],.toolText:hover{background:var(--selected);color:var(--accent)}
+.icon:enabled:hover,.icon[aria-pressed=true]{background:var(--selected);color:var(--accent)}
 .icon:disabled{opacity:.33}
 .icon.step{position:absolute;top:50%;transform:translateY(-50%);z-index:1;border-radius:50%;width:40px;height:40px;background:#161923bf;box-shadow:0 1px 5px #10142b21;color:white;border:1px solid #ffffff50}
 .step.left{left:12px}.step.right{right:12px}
@@ -83,17 +83,17 @@ button:disabled{opacity:.55;cursor:default}
 .tools .cluster{background:var(--surface);border-radius:9px;display:flex;align-items:center;gap:1px;padding:2px}
 .tools .cut{width:1px;height:21px;background:var(--edge);margin:0 3px}
 .tools .toolText{background:transparent;color:inherit;border:0;display:inline-flex;align-items:center;gap:7px;padding:7px 8px;font-size:14px}
-.tools .toolText:hover{color:var(--accent);background:var(--selected)}
+.tools button.toolText:hover{color:var(--accent);background:var(--selected)}
 .tools .toolText svg{width:17px;height:17px}
 .scale{font-size:13px;font-variant-numeric:tabular-nums;width:44px;text-align:center}
 .caption{margin:9px 0 0;text-align:center;color:var(--control);font-size:14px}
-#viewer .gridView{display:grid;grid-template-columns:repeat(3,minmax(0,182px));align-content:start;gap:12px 16px;overflow:auto;max-height:462px;padding:5px}
+#viewer .gridView{display:grid;grid-template-columns:repeat(auto-fill,192px);align-content:start;gap:12px 16px;overflow:auto;max-height:462px;padding:5px}
 .tile{padding:0 0 6px;border:0;background:transparent;overflow:hidden;color:var(--control);white-space:normal;align-self:start;text-align:left;font-size:13px}
 .tile:hover,.tile.picked{background:var(--selected);color:var(--accent)}
 .tile.picked{outline:2px solid var(--accent);outline-offset:2px}
 .tile>span{display:block;padding:6px 8px 0}
 .tile svg.preview{width:100%;height:auto;aspect-ratio:1/1}
-.small .stage{height:204px}
+.small .stage{height:178px}
 .small .photoHeading{margin-bottom:6px}
 .small .photoHeading h2,.small .photoHeading .kind{font-size:16px}
 .small .caption{margin-top:5px;font-size:13px}
@@ -102,7 +102,7 @@ button:disabled{opacity:.55;cursor:default}
 .small .tools .toolText{font-size:13px;padding:5px}
 .small .tools .toolText svg{display:none}
 .small .tools .cut{margin:0 2px}
-.small #viewer .gridView{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:253px}
+.small #viewer .gridView{gap:10px;max-height:253px}
 .small .tile>span{padding:4px 4px 0;font-size:12px}
 .small .diary .dates{max-height:91px}
 #lightbox[hidden]{display:none}
@@ -115,9 +115,21 @@ button:disabled{opacity:.55;cursor:default}
 #lightbox .icon.step:hover:enabled{background:#6b46c1}
 #lightbox .tools{width:min(100%,620px);margin:8px auto 0}
 #lightbox .caption{font-size:16px}
-#lightbox .gridView{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:20px;padding:9px;align-content:start;overflow:auto;flex:1}
+#lightbox .gridView{display:grid;grid-template-columns:repeat(auto-fill,192px);gap:20px;padding:9px;align-content:start;overflow:auto;flex:1}
 #lightbox button:focus-visible{outline-color:#ccb4ff}
 body.showing{overflow:hidden}
+.tools.photoActions,#lightbox .photoActions{margin-top:2px;flex-wrap:wrap}
+.photoActions .toolText{min-height:36px}
+.photoActions strong.toolText{font-weight:500;white-space:nowrap}
+.photoActions strong.toolText svg{fill:currentColor;color:var(--accent)}
+.photoActions .remove{margin-left:auto}
+.tools button.remove:hover{color:#a33149;background:#fcebf0}
+#lightbox button.remove:hover{color:#ffb5bd;background:#472b35}
+#actionPreview{width:min(92vw,450px);border:1px solid var(--edge);padding:22px;border-radius:12px;background:var(--surface);color:var(--control)}
+#actionPreview::backdrop{background:#12142180}
+#actionPreview p{margin:12px 0 18px}
+#actionPreview form{text-align:right}
+#actionPreview button{color:var(--control);background:var(--selected)}
 @media(max-width:750px){
  #lightbox{padding:0 10px 8px}
  #lightbox .top{gap:8px;min-height:58px;font-size:13px}
@@ -127,8 +139,14 @@ body.showing{overflow:hidden}
  #lightbox .tools .toolText{padding:4px;font-size:12px}
  #lightbox .tools .toolText svg{display:none}
  #lightbox .stage .step{width:36px;height:36px}
- #lightbox .gridView{grid-template-columns:repeat(2,minmax(0,1fr))}
  #lightbox .top .eventNote{display:none}
+}
+.small .photoActions .toolText svg,#lightbox .photoActions .toolText svg{display:block}
+.small .photoActions.profileActions{display:grid;grid-template-columns:1fr 1fr;justify-items:start}
+.small .photoActions.profileActions>:nth-child(even){justify-self:end}
+@media(max-width:600px){
+ #lightbox .photoActions{display:grid;grid-template-columns:1fr 1fr;justify-items:start}
+ #lightbox .photoActions>:nth-child(even){justify-self:end}
 }
 #window:not(.small) .event .actions{display:grid;grid-template-columns:86px auto auto;gap:5px}
 #window:not(.small) .event .actions .ghost{grid-column:3}
@@ -167,7 +185,7 @@ body.showing{overflow:hidden}
 
 <script>
 const $=q=>document.querySelector(q), win=$('#window')
-const tasks=['Find the two Blooms on 12 May. Open the sixth photo under the first note, then return to History.','You picked three files from History. Which photo will be added, and where will it appear?','Try full screen. Use ← and → to browse this event, then Escape to return.','Give each Vanda its own photo and leave the third plant without one. Check what all three will share.']
+const tasks=['Find the two Blooms on 12 May. Open the sixth photo under the first note, then return to History.','You picked three files from History. Which photo will be added, and where will it appear?','Switch albums and try full screen (F). Photo actions show a proposal for the selected picture. Escape returns.','Give each Vanda its own photo and leave the third plant without one. Check what all three will share.']
 const names=['Bloom','Bloom','Repotting','Bloom'],dates=['12 May 2026','12 May 2026','June 2025','21 May 2025'],notes=['First spike by the window','Second spike facing the room','Moved to a larger basket','Four flowers open']
 const title=()=>'<h1>Vanda Blue <span>#'+plant+'</span></h1>'
 const btn=(label,action,style='')=>'<button class="'+style+'" onclick="'+action+'">'+label+'</button>'
@@ -183,7 +201,9 @@ let plant,page,ev,photo,album,added,attached,shared,back,dup,extra
 let grid=false,full=false,zoom=1,panX=0,panY=0,original=false,homeScroll=0
 function fit(){zoom=1;panX=panY=0}
 function freshView(){fit();grid=false;original=false}
+let sampleAlbum=true
 function reset(withPhoto=true){
+ sampleAlbum=withPhoto
  added=withPhoto;extra=false;attached=[false,false,false,false];shared=[true,false,false]
  scene(0)
 }
@@ -260,6 +280,10 @@ function reviewSheet(){
  return '<div class="shade"><div class="sheet"><h1>Add photos to Vanda Blue #124</h1><div class="sub">'+target+'</div><div class="file row">'+pic(root?3:ev<0?0:eventPicture(ev,count(ev)),'little')+'<div><b>'+(root?'roots-02.jpg':ev<0?'portrait.jpg':'flower.jpg')+'</b><small>'+(ev<0?'Suggested date · 14 May 2026':root?'New roots near the crown':'Close-up')+'</small></div><span class="push">Ready</span></div>'+(root?'<div class="file row">'+pic(2,'little')+'<div><b>roots-01.jpg</b><small>Already in Event photos</small></div><label class="push"><input type="checkbox" '+(dup?'checked':'')+' onchange="dup=this.checked;render()"> Add anyway</label></div><div class="file row"><b>IMG_14.jpg</b><span class="warn push">Can’t read this file. It will be skipped.</span></div>':'')+'<div class="row bottom"><span class="push"></span>'+btn('Cancel','profile()')+btn(root&&dup?'Add 2 photos':'Add 1 photo','save()','primary')+'</div></div></div>'
 }
 const paths={
+ edit:'M4 20L5 15 16 4 20 8 9 19Z M13 7L17 11',
+ star:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3L7.5 14 3 9.6l6.2-.9Z',
+ replace:'M4 8h16l-4-4M20 16H4l4 4',
+ remove:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
  fit:'M4 8V5h4M16 5h4v3M4 16v3h4M20 16v3h-4M7 9h10v6H7Z',
  open:'M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5',
@@ -277,33 +301,63 @@ function selectLocation(kind,i){
  const target=kind?$('.dates .chosen'):$('.tabs .sel')
  target?.focus({preventScroll:true})
 }
+const profileDates=['14 May 2026','8 May 2026','26 April 2026']
+function profileLabel(i){return 'Photo #'+(i+1)+(i===0?' · Main photo':'')}
 function viewer(){
  const empty=album?plant!==124:plant===124&&!added
- const list=album?names.map((name,i)=>btn(eventText(i),'selectLocation(1,'+i+')',i===ev?'chosen':'')).join(''):'<button class="chosen"><span class="eventDate">14 May 2026</span><span class="eventCopy">Main photo</span></button>'
+ const list=album?names.map((name,i)=>btn(eventText(i),'selectLocation(1,'+i+')',i===ev?'chosen':'')).join(''):
+  profileDates.slice(0,total()).map((date,i)=>btn('<span class="eventDate">'+date+'</span><span class="eventCopy">'+profileLabel(i)+'</span>','pick('+i+')',i===photo?'chosen':'')).join('')
  return '<div class="row">'+title()+'<span class="push"></span>'+btn('Close diary','profile()')+'</div>'+
   '<div class="tabs">'+['Profile photos','Event photos'].map((name,i)=>btn(name,'selectLocation('+i+',0)',album===i?'sel':'')).join('')+'</div>'+
   (empty?'<p>'+(album?'No event photos yet.':'No profile photos yet.')+'</p>':'<div class="diary"><div class="dates">'+list+'</div><div id="viewer"></div></div>')
 }
-function total(){return album?count(ev):1}
-function pictureAt(j){return album?eventPicture(ev,j):plant===124?0:1}
+function total(){return album?count(ev):plant===124&&sampleAlbum?profileDates.length:1}
+function pictureAt(j){return album?eventPicture(ev,j):plant===124?[0,5,8][j]:1}
 function caption(j){
- if(!album)return ''
+ if(!album)return plant===124?['Both flowers open','Lower flower','Upper flower'][j]:'Side view'
  if(ev===2)return j===1?'New roots near the crown':'Roots before trimming'
  if(ev===0)return ['Both flowers open','Lower flower','Upper flower','Markings around the lip','View from the side','Lip detail','New close-up'][j]
  return j?'Close-up':''
 }
 const active=()=>$(full?'#lightbox':'#viewer')
+function photoActions(){
+ const action=(icon,label)=>btn(glyph(icon)+label,'previewAction(this)','toolText '+icon)
+ const main=album?'':photo===0?'<strong class="toolText">'+glyph('star')+'Main photo</strong>':action('star','Set as main photo')
+ return '<div class="tools photoActions'+(album?'':' profileActions')+'" role="group" aria-label="Actions for photo '+(photo+1)+'">'+
+  action('edit','Edit photo')+main+action('replace','Replace photo')+action('remove','Remove photo')+'</div>'
+}
+function previewAction(button){
+ const text={
+  'Edit photo':album?'Edit this caption. The photo keeps the date of its event.':'Edit the date and caption of this profile photo.',
+  'Set as main photo':'Show this picture on the profile and in the orchid list. Keep the other pictures in Profile photos.',
+  'Replace photo':'Choose another file. Keep the date, caption and position. Reset the crop and rotation.',
+  'Remove photo':'Show the picture and ask for confirmation with Cancel focused. Delete the stored picture and edits. Keep the source file'+(album?' and the event.':'.')
+ }
+ const dialog=document.createElement('dialog')
+ dialog.id='actionPreview'
+ dialog.setAttribute('aria-labelledby','actionTitle')
+ dialog.innerHTML='<h2 id="actionTitle"></h2><p></p><form method="dialog"><button autofocus>Close sketch note</button></form>'
+ dialog.querySelector('h2').textContent=button.textContent+' · Vanda Blue #'+plant
+ dialog.querySelector('p').textContent='Photo '+(photo+1)+' of '+total()+' · '+caption(photo)+'. '+text[button.textContent]
+ active().append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ dialog.showModal()
+}
 function draw(){
  const target=active()
  if(!target)return
- const n=total(),name=album?names[ev]+' · '+dates[ev]:'Main photo',note=album?notes[ev]:'14 May 2026'
+ const n=total(),name=album?names[ev]+' · '+dates[ev]:'Photo #'+(photo+1),note=album?notes[ev]:profileDates[photo]
+ if(!album&&!full){
+  document.querySelectorAll('.dates button').forEach((item,i)=>item.classList.toggle('chosen',i===photo))
+  reveal()
+ }
  const previous=target.contains(document.activeElement)?document.activeElement?.dataset.key:null
  const countLabel=grid?n+' photos':(photo+1)+' of '+n
  const expand=control(full?'close':'open',full?'Exit full screen (Esc)':'Full screen (F)',full?'exitFull()':'enterFull()')
  const heading=full?
   '<div class="top"><strong>Vanda Blue #'+plant+'</strong><span> / </span><span>'+name+'</span><span class="eventNote"> · '+note+'</span><span class="push" aria-live="polite">'+countLabel+'</span>'+expand+'</div>':
   '<div class="photoHeading"><div>'+(album?eventText(ev,true):'<h2>'+name+'</h2><span class="muted">'+note+'</span>')+'</div><span class="counter" aria-live="polite">'+countLabel+'</span></div>'
- const toggle=n>1?control(grid?'image':'grid',grid?'Show selected photo':'Gallery for this event','toggleGrid()','aria-pressed="'+grid+'"'):''
+ const toggle=n>1?control(grid?'image':'grid',grid?'Show selected photo':album?'Gallery for this event':'Gallery for profile photos','toggleGrid()','aria-pressed="'+grid+'"'):''
  const mode=full?'':expand
  if(grid){
   target.innerHTML=heading+'<div class="gridView">'+Array.from({length:n},(_,j)=>
@@ -318,7 +372,7 @@ function draw(){
     '<div class="tools">'+toggle+
     '<div class="cluster">'+control('minus','Zoom out (−)','magnify(-1)')+'<span class="scale"></span>'+
     control('plus','Zoom in (+)','magnify(1)')+'<span class="cut"></span>'+control('fit','Fit to window (0)','fit();transformPhoto()')+'</div>'+
-    '<span class="push"></span><button class="toolText" data-key="original" title="Simulated original" onclick="original=!original;fit();draw()">'+glyph('original')+originalLabel+'</button>'+mode+'</div>'
+    '<span class="push"></span><button class="toolText" data-key="original" title="Simulated original" onclick="original=!original;fit();draw()">'+glyph('original')+originalLabel+'</button>'+mode+'</div>'+photoActions()
   transformPhoto()
  }
  if(previous){
@@ -411,7 +465,7 @@ function group(){
  return '<div class="shade"><div class="sheet shared"><h1>Add event to 3 orchids</h1><div class="pair"><div><h2>Photos for each orchid</h2>'+['Vanda Blue #124','Vanda Blue #123','Cym. Snow #121'].map((name,i)=>'<div class="file"><b>'+name+'</b><div class="recipient">'+(shared[i]?pic([0,1,4][i])+'<small>'+['spike.jpg','basket.jpg','bud.jpg'][i]+'</small>':'<small>No photos</small>')+btn(shared[i]?'Clear photo':'Add photos','shared['+i+']=!shared['+i+'];render()')+'</div></div>').join('')+'</div><div><h2>Shared event details</h2><br>Event type<div class="field">General note</div>Event date<div class="field">2026-05-14</div>Note<div class="field">Moved closer to the window.</div></div></div><div class="row bottom"><small>'+shared.filter(Boolean).length+' of 3 orchids have photos</small><span class="push"></span>'+btn('Close sketch','scene(0)')+'</div></div></div>'
 }
 document.onkeydown=e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea'))return
+ if($('#actionPreview')||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea'))return
  if(e.key==='Escape'){
   if(full)exitFull()
   else if(page===2&&original){original=false;fit();draw()}

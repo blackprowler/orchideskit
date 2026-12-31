@@ -28,6 +28,16 @@ Choose **Later · Timeline** for the approved [M1.5-06](../milestones/01.5-deskt
 
 Measure the space left after the sidebar and padding, accounting for text size. At the default split and text size the sketch stacks at 720×600 and 1280×800 and uses two columns at 1600×900 and 1920×1080. Its 62 em threshold is a reference, not a fixed native window width. **Keep below notes** is a comparison control, not an app setting.
 
+### One interaction for the same task
+
+Use the same component and behavior wherever a task appears. Start from the agreed design and the existing implementation. Keep labels, command order, selection, keyboard and pointer input, cancellation, focus return and scrolling consistent. A narrower window can move or wrap controls. An entry point can select a different item. Neither changes how the task works.
+
+- **Photos.** [One diary](../milestones/02-bloom-photos.md#diary-layout) serves Profile photos, Event photos, History and Archive. Full screen keeps the same picture and commands. The chosen album determines which actions apply. Only profile pictures can be main.
+- **Dates.** Reuse [DateCalendarButton](../../src/Orchideskit/DateCalendarButton.axaml) for every editable date with a calendar. Keep typed precision, dismissal and focus behavior consistent. An event photo gets its date from the event.
+- **Scrolling.** Use the [shared vertical scrollbar](#verified-shared-styles) in lists, text fields, dialogs and embedded viewers. Preserve the selected item, reading position and visible focus across return and resize.
+
+For a shared change, compare the affected entry points with the same example. A delivery phase can leave a feature pending. Keep the agreed destination and its checks in the plan. Record any proposed difference, the user need and the decision before introducing a second interaction.
+
 ### Verified shared styles
 
 [M1.5-V01](../milestones/01.5-desktop-experience.md#m15-v01-verification) applies the samples to the native list, profile and app-owned dialogs. Use these roles from [App.axaml](../../src/Orchideskit/App.axaml) rather than copying colors or fixed text heights:
@@ -60,7 +70,7 @@ Place the primary **Add event** action beside the timeline’s History heading. 
 
 While **Add orchid** is saving, disable **Add event**, **Edit** and **Add child** in History. Enable them again after success or failure. A draft name alone leaves these actions available. Show event feedback and **Review entries** only when the selected orchid still has the saved ID. This also applies if History cannot reload ([D105](../milestones/01.5-desktop-experience.md#final-review-correction-verification)).
 
-Use the shared **Calendar** beside acquisition, archive and event dates. On Windows, open a [borderless window owned by the editor](../milestones/01.5-windows-validation.md#calendar-focus-in-orchideskit) so UI Automation follows the focused grid. Align it below the button, flip above near the taskbar and keep it inside the work area. Linux uses a native flyout. Return focus to **Calendar** on dismissal. Escape, Cancel and an outside press preserve the typed date, including its precision. Consume that press before it can activate an editor command. Only **Use date** changes the draft.
+Use the shared **Calendar** beside acquisition, archive, event and profile photo dates. On Windows, open a [borderless window owned by the editor](../milestones/01.5-windows-validation.md#calendar-focus-in-orchideskit) so UI Automation follows the focused grid. Align it below the button, flip above near the taskbar and keep it inside the work area. Linux uses a native flyout. Return focus to **Calendar** on dismissal. Escape, Cancel and an outside press preserve the typed date, including its precision. Consume that press before it can activate an editor command. Only **Use date** changes the draft.
 
 Give each manually recorded event a quiet **Edit** button on the right. Include the event type and date in its accessible name. Tab from **Add event** through these buttons in timeline order. Leave automatic archive and restoration entries read-only. Cancel returns focus to the same button. After a [correction](../milestones/01.5-desktop-experience.md#m15-08-verification), follow the event by ID to its new position and keep **Edit** visibly focused, even when the note is taller than the window.
 
@@ -140,10 +150,11 @@ Show the same saved photo and edits as the profile. A square thumbnail must leav
 [Open the offline sketch](sketches/m2-photo-diary.html) in a browser. Use the numbered scenes and switch between **1280 × 800** and **720 × 600**. The [approved walkthrough](../milestones/02-bloom-photos.md#collector-walkthrough) covers the whole task, including recovery.
 
 - **Profile.** Give the main photo a large square beside the name and ID. The sketch uses 384 × 384 at regular width and 228 × 228 at narrow width. These are reference sizes. Keep the [sidebar square](#m2-sidebar-thumbnails) at 32 DIPs. Try **Start without photo** to see the compact sprout.
-- **[Profile album](../milestones/02-bloom-photos.md#d155-profile-photo-changes).** With photos, Tab continues from **Archive orchid** or **Restore orchid** to **View photos**. Open the album in the same pane with focus on **Back to profile**. Keep the orchid list visible. Show the main choice and identify each picture by ID. On removal, focus **Cancel** and wait for the matching picture before enabling **Remove**. Return to the same search, orchid, reading position and action. After the last removal, focus **Add photos**.
+- **[Current profile album](../milestones/02-bloom-photos.md#d155-profile-photo-changes).** With photos, Tab continues from **Archive orchid** or **Restore orchid** to **View photos**. Open the album in the same pane with focus on **Back to profile**. Keep the orchid list visible. Show the main choice and identify each picture by ID. On removal, focus **Cancel** and wait for the matching picture before enabling **Remove**. Return to the same search, orchid, reading position and action. After the last removal, focus **Add photos**.
 - **History.** Show all previews below the note, each in a 64 × 64 DIP square. Wrap the pictures as the pane narrows. Selecting a picture opens it directly. The photo count opens that event. A square display frame leaves the saved crop and original untouched.
 - **Event identity.** In History, the diary list and the photo heading, place a smaller, muted date beside the event type and the note on its own line in regular body text. Match the event list’s type labels to the sidebar names. Try the two Blooms dated 12 May 2026 on Vanda Blue #124.
 - **Adding photos.** Review readable files, duplicates and failures before saving. Keep each shared event recipient’s pictures beside that orchid’s name and ID, separate from the shared event fields. The [approved refinements](../milestones/02-bloom-photos.md#adding-photos) go beyond the sketch. Keep **Add photos** available on populated profiles and History rows and support browsing several profile photos and changing the main one.
+- **[Shared diary](../milestones/02-bloom-photos.md#diary-layout).** **View photos** opens Profile photos. A History picture opens Event photos on the chosen picture. Use scene 3 and F in the sketch to review the same controls in the workspace and full screen. The collector approved the matching action rows on 2026-12-31. Use the same icon and label treatment as **Open original**. Keep **Remove photo** apart at the far end. The current management rows are temporary.
 - **Viewer.** Keep one picture in focus with its caption and position. Move the dated list below the viewer when space runs out. Keep the picture selected across resizes and full-screen transitions. Restore focus and reading position on return. If the opener disappeared, focus an available photo action on the same event or profile. Distinguish otherwise identical events by a stable identifier on screen and in accessible names.
 
 | Viewer action | Pointer | Keyboard in the sketch |
@@ -154,7 +165,7 @@ Show the same saved photo and edits as the profile. A square thumbnail must leav
 | Enter or leave full screen | Expand or restore icon | **F** to toggle, Escape to leave |
 | Inspect the unedited copy | **Open original**, then **Back to preview** | Tab to the action and activate it |
 
-The six-picture gallery grid is an optional idea in the sketch. The [approved viewer](../milestones/02-bloom-photos.md#diary-layout) shows one photo at a time. The sketch uses fictional records and sample crops. File selection, saves and opening the original are simulated. The native viewer must load the stored full-resolution original.
+The grid selects a picture within the same viewer in both albums. The [approved viewer](../milestones/02-bloom-photos.md#diary-layout) shows one photo at a time. The sketch uses fictional records and sample crops. Photo action buttons explain their effect. File selection, saves and opening the original are simulated. The native viewer must load the stored full-resolution original.
 
 **Sketch checks.** Linux Chromium at both sizes covered the six previews, same-date events, navigation, zoom, fit and focus when leaving full screen and returning to History. The sketch provides design evidence only. Native Windows 11 and Linux checks remain part of the [milestone plan](../milestones/02-bloom-photos.md#done-criteria).
 

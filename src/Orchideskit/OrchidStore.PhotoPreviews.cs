@@ -67,7 +67,8 @@ public sealed partial class OrchidStore
         var frame = CurrentFrame(photo.Id);
         if (frame is null || frame.Key != photo.Key || LoadPreview(photo.Id, frame) is not { } preview)
             throw new IOException("The photo is no longer available as shown.");
-        return photo.Main ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 160).Thumbnail!;
+        // A 384-pixel long edge gives a 2:1 photo 192 pixels across the album square.
+        return photo.Main ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 384).Thumbnail!;
     }
 
     private (string Path, byte[] Bytes)? LoadPreview(long id, PhotoFrame frame)
