@@ -581,7 +581,7 @@ If a reviewed source becomes empty or exceeds 128 MiB, roll back the whole selec
 
 **D154 · Add photos.** In A, triple the square from 94 to 282 DIPs at 1280×800 and from 84 to 252 at 720×600. Keep the filename, date, Calendar and caption beside each picture. Stack the fields at narrow width. Keep the counted Add button and Cancel visible as the rows scroll. The [current 160-pixel thumbnail](../../src/Orchideskit/PhotoImage.cs#L31) needs a sharper review preview for this size.
 
-**Saved profile.** Keep the [approved square beside the name and ID](../design/README.md#m2-photo-diary) under D136. The [planning sketch](../design/sketches/m2-photo-diary.html) uses 384 DIPs at regular width and 228 at narrow width. Keep **Add photos** and **View photos** available. The [current album rows](../../src/Orchideskit/ProfilePhotoRow.axaml#L5) precede Notes and History. The main picture is pending in M2-01b.
+**Saved profile.** Keep the [approved square beside the name and ID](../design/README.md#m2-photo-diary) under D136. Align the name and ID with the top of the main picture. Keep the details and actions directly below the name, in the same position for short and long Notes. The [planning sketch](../design/sketches/m2-photo-diary.html) uses 384 DIPs at regular width and 228 at narrow width. Keep **Add photos** and **View photos** available. The [current album rows](../../src/Orchideskit/ProfilePhotoRow.axaml#L5) precede Notes and History. The main picture is pending in M2-01b.
 
 **Long Notes · choice open.** The collector found the five-line and three-line independently scrolling areas hard to read. Both new options place long Notes below the picture and details, preserve paragraphs and use the [current shared scrolling](../../src/Orchideskit/MainWindow.axaml.cs#L140) at 1280×800 and 720×600. Keep [keyboard access through the last event](../../tests/Orchideskit.Tests/CollectionWindowTimelineTests.cs#L705). Short Notes stay beside the photo where they fit.
 
@@ -590,6 +590,8 @@ Open `artifacts/m201a-30c1b64f/reading-notes.html` in the Linux checkout. **A ·
 **Local sketches.** In the Linux checkout, `artifacts/m201a-30c1b64f/compare.html` retains the initial options (100 Chromium checks). The revised `layout-a.html` beside it passed 120 browser checks for one and ten photos, both sizes and short and long Notes. Two complete rows fit at regular size. The sketch simulates the album and later features. Native review remains open. UI/UX Designer follow-up `ctx_e3a73148441b` ran on Astra at Extra High without fresh YOLO confirmation.
 
 **Native comparison.** At `89a26a9`, Ctrl+A in the GTK picker selected ten fictional PNGs. One save stored ten distinct pictures for #1. [Edit photo](../../src/Orchideskit/ProfilePhotoWindow.axaml.cs#L123) saved June 2025 and “Summer bloom” without changing the main choice. The Linux screenshots are beside the comparison. Run `run_30c1b64f20fd` used Git `ctx_cca7f4eb7c78`, Linux desktop `ctx_6c26260bdd5f` and UI/UX Designer `ctx_9efbf96a4bd0`. The reopened desktop worker lacked YOLO confirmation. Removed the clean Windows child after the compiler released the SDK and kept its branch.
+
+The collector requested top alignment in both Notes layouts. The revised `reading-notes.html` passed 142 Chromium checks, including matching the top edges of the heading and photo at both window sizes with short and long Notes.
 
 ### M2-01a native file selection
 
