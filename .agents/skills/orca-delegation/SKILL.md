@@ -66,13 +66,36 @@ After Specs starts, [match the last full Green](../../../AGENTS.md#required-tdd-
 
 Record Run and Dispatch IDs, host, distinct terminal receipt, workspace identity, starting revision and any disposable checkout created here. Use `--keep-open` when requested. If Orca is unavailable and no worker may still be writing, use a fresh local Codex subagent with the same model, effort and brief unless the user required Orca. Report the route or blocker.
 
+## Manage coordinator context
+
+For a new [Tier 2/3 or other long assignment](../../../AGENTS.md#coordinator-context), copy the [template](references/checkpoint.md) after launching Specs or at kickoff if Specs is unnecessary. Keep one file per assignment in the coordinator checkout at `artifacts/coordinator/<run-id>/<task>.md`. Use a unique local ID if unbound. Include the path in any transfer summary. Only the coordinator writes it.
+
+- Replace stale fields at each phase change, before a pause and when authority, decisions or blockers change. Aim for under 1,000 words. Keep receipts, detailed findings and logs in separate local evidence files. Link by path or ID. Preserve the [milestone handoff](../../../AGENTS.md#milestone-work) at integration or review.
+- Group work by risks that can be investigated separately, such as image rendering and native window restoration. Give each package a boundary and a focused check. Share decisions and evidence across packages, then verify the integrated change. Reuse workers within a role and phase.
+- Before a broad read, name the decision it serves. Start with a reference, diff summary or targeted excerpt. Aim for at most 2,000 tokens per retrieval. Delegate long comparisons and log analysis. Expand for required review, contradictory evidence or a concrete gap.
+
+At phase boundaries check how much of the current window is used, if visible. The actions are cumulative.
+
+| Used | Action |
+| --- | --- |
+| Under 40% | Work normally. |
+| 40% or more | Ask workers to report only changes and new findings on follow-up. Narrow reads to changed sections and unresolved risks. |
+| 60% or more | Refresh the checkpoint and estimate remaining checks, including likely retries. |
+| 75% or more | Prepare for compaction at the next safe boundary. Confirm the active writer, pending replies, frozen specs and next action first. |
+
+If usage is unavailable, record `unknown`. Narrow reads after Specs, reassess before native checks and prepare for recovery before another substantial fix cycle. Continue authorized work without requiring a chat change or user intervention.
+
+**Recovery.** On resumption, reopen the matching checkpoint and read the required story brief before dispatching. Compare the record with the latest user instructions and handoff, branch, revision, pending changes including new files, and live worker ownership. Resolve discrepancies before dependent actions. Never infer permission or worker exit from a checkpoint. Preserve approved specs, reuse matching evidence and resume at the first open step. If the file is missing, rebuild from those sources and targeted receipts.
+
+**Trial.** Index the first three Tier 2/3 checkpoints in `artifacts/coordinator/trial.md` by assignment and path. Count each assignment once across resumes. Fill in their trial sections, then compare phase usage, compactions, repeated investigations and recovery prompts. Aim for zero mid-story compactions on Tier 2 and no lost decisions or obligations on Tier 3. Report the comparison after the third assignment and mark the trial complete.
+
 ## Brief and verify
 
 - Filter inventories and receipts to the relevant IDs and fields before reading them. Omit terminal previews, cursors and unrelated sessions. Preserve errors and next actions. Never replay a transcript to learn whether a task finished.
 - Send the goal, revision and pending changes, allowed actions/files, relevant IDs, skills, checks and stop condition. A fixed command needs only the target diff and check instructions. Reference shared sources by ID or path. Supply missing rules for older revisions. Only Specs and Implementation edit source files.
 - Pass the verified revision or diff reference and a short result between phases. For Git-only work, reuse matching evidence without dispatching verification or smoke workers. Report any mismatch to the coordinator. Keep sync reports to branch, commit and clean status unless blocked.
 - Require [scratch](../../../README.md#disposable-checks) in every test brief, even for older revisions. Without it use a unique temporary directory for all outputs and remove just that directory in an exit trap or PowerShell `finally`. Fresh absolute temporary data directory per UI run. Never link an SDK across checkouts.
-- Ask for **one short result per phase** with totals (passed, failed, skipped), measured coverage, decisive failures, blockers and an evidence reference. Keep logs local. Use the brief and launch receipt for host, agent, revision, paths and commands. Report deviations. Match `worker_done` by Dispatch ID, request only missing evidence and inspect the relevant diff once.
+- Ask for **one result per phase**, targeting 150 words. Include outcome, applicable totals (passed, failed, skipped), measured coverage, decisive errors with file/line, blockers and an evidence reference. Report deviations from the brief and receipt. Preserve every actionable finding, linking longer details. Match `worker_done` by Dispatch ID, request only missing evidence and inspect the relevant diff once.
 - Check Red against agreed behavior. Return corrections to Specs or proceed to Implementation. Take unresolved product and design choices to the user. Pause edits during verification and review. Record findings and results by platform.
 
 ## Finish the assignment

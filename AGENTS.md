@@ -28,6 +28,12 @@ Commit, push and sync do not trigger another test suite. Record the verified rev
 - In Linux Orca dispatch fresh local Specs **immediately on Tier 2/3 authorization, before baseline or design**. Specs owns the proposal, specs, tests and harness. The coordinator routes checks to Terra and failures to the editor. Review the diff and reported Red against agreed behavior without rerunning tests, then dispatch implementation.
 - Use fresh workers for substantial implementation, full Linux verification and desktop smoke, one per phase. One writer per checkout, edits paused during checks. The coordinator owns technical decisions, integration and milestone updates.
 
+### Coordinator context
+
+Coordinators keep a [local checkpoint](.agents/skills/orca-delegation/SKILL.md#manage-coordinator-context) under `artifacts/coordinator/` for Tier 2/3 and other long tasks. Record authorization, decisions, evidence and the next action. Refresh at phase boundaries and recover from it after a compaction or interruption.
+
+Split complex work by risk within the approved scope. Continue across packages without asking for routine approvals. Keep the integrated review, verification, acceptance and stop conditions intact. Delegate detailed investigation and read only what each decision needs.
+
 ### Specialist roles
 
 At initial scoping, proof of concept, milestone planning or review, and whenever a significant design choice arises (including Tier 3), assess each role independently. Dispatch only for a relevant question. Reuse settled decisions for routine work.
