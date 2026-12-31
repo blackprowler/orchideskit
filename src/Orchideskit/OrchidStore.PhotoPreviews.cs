@@ -41,6 +41,23 @@ public sealed partial class OrchidStore
         return OriginalPath(frame.Key);
     }
 
+    internal byte[] ProfileOriginal(long orchidId, ProfilePhoto photo)
+    {
+        using var connection = CollectionConnection();
+        connection.Open();
+        using var command = connection.CreateCommand();
+        BindProfileTarget(command, orchidId, photo);
+        command.CommandText = """
+            SELECT hex(file_key), hex(sha256), crop_x, crop_y, crop_width, crop_height, quarter_turns
+            FROM photos
+            WHERE id = $id AND orchid_id = $orchid AND event_id IS NULL AND file_key = $expected;
+            """;
+        using var row = command.ExecuteReader();
+        if (!row.Read())
+            throw new IOException("The profile photo is no longer available as shown.");
+        return ReadOriginal(ReadFrame(row));
+    }
+
     private byte[] ReadOriginal(PhotoFrame frame)
     {
         try

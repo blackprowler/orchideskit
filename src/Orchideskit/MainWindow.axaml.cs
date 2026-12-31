@@ -92,7 +92,7 @@ public partial class MainWindow : Window
         PropertyChanged += (_, change) =>
         {
             if (change.Property == WindowStateProperty)
-                ScheduleCapture();
+                WindowStateChanged(change);
             if (change.Property == FontSizeProperty)
                 LayoutHistory();
         };
@@ -171,7 +171,7 @@ public partial class MainWindow : Window
         // The last 24 DIPs are always reserved for spacing and the scrollbar.
         var space = ReadingArea.Bounds;
         var wide = space.Width - 24 >= 62 * FontSize;
-        ReadingArea.ColumnDefinitions[0].MaxWidth = wide ? 1484 : double.PositiveInfinity;
+        ReadingArea.ColumnDefinitions[0].MaxWidth = wide && _beforeScreen is null ? 1484 : double.PositiveInfinity;
         ProfileContent.ColumnDefinitions[0].Width = new GridLength(wide ? 2 : 1, GridUnitType.Star);
         ProfileContent.ColumnDefinitions[1].Width = wide ? new GridLength(3, GridUnitType.Star) : new GridLength(0);
         Grid.SetRow(HistorySection, wide ? 0 : 1);
@@ -205,6 +205,8 @@ public partial class MainWindow : Window
 
     private void CapturePlacement()
     {
+        if (_beforeScreen is not null)
+            return;
         if (WindowState == WindowState.Normal)
             _placement = new WindowPlacement(Position.X, Position.Y, ClientSize.Width, ClientSize.Height, false, _listShare);
         else if (WindowState == WindowState.Maximized)

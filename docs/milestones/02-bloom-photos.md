@@ -148,7 +148,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-00d Recover records and photos together](#m2-00d-recover-records-and-photos-together) | Done | M2-00c |
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
 | [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Done | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
-| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | In progress | M2-01a |
+| [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Done | M2-01a |
 | [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Backlog | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
 | [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Backlog | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
@@ -262,14 +262,15 @@ References [Diary design](../design/README.md#m2-photo-diary), [Profile](../../s
 
 #### M2-01b Choose and remove the main photo
 
-Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154, D155, D156, D157, D158, D159. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
+Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154, D155, D156, D157, D158, D159, D160. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
 
-Checks C01, C02, C06, C07, C08, C09, C10.
+Checks C01, C02, C06, C07, C08, C09, C10, C11.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Profile heading](../../src/Orchideskit/ProfileTitle.axaml), [Layout specs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileWidthSpecs.cs).
 
 - [x] Check [192 DIP album previews](#m2-01b-album-layout-review) at both window sizes with landscape and portrait photos.
-- [ ] Compare the running [profile diary](#d159-profile-diary) with scene 3. Select a second picture, resize from wide to narrow and back, try the grid and cancel removal. Check the selected picture, actions and focus throughout.
+- [x] Compare the running [profile diary](#d159-profile-diary) with scene 3. Select a second picture, resize from wide to narrow and back, try the grid and cancel removal. Check the selected picture, actions and focus throughout.
+- [x] Review the [profile viewer](#d160-profile-viewer) against scene 3 and F. Zoom and pan, fit the picture, open the original and return. Navigate in full screen, cancel removal and check the same selection and focus on exit.
 - [x] The first profile photo becomes the main photo automatically. Adding more pictures leaves the current choice in place.
 - [x] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
 - [x] With May, April and March in diary order, cancel removal of the main photo in April. Confirm on retry. Verify March after restart, then May when March is removed, then the sprout when the album is empty.
@@ -481,6 +482,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D157 | M2-01b, M2-04a, M2-04b, M2-04c | The collector approved the sketch for [selected photo actions](#diary-layout) in the diary and full screen. Reconfirmed D113 on 2026-12-31. Only Profile photos can be main. The management list is an interim view. |
 | D158 | All desktop workflows | The collector confirmed [one interaction for the same task](../design/README.md#one-interaction-for-the-same-task). Reuse the same gallery across entry points, the same calendar for editable dates and the same scrolling behavior across views. |
 | D159 | M2-01b | **Tier 3 · 2026-12-31.** The collector approved building the [profile diary](#d159-profile-diary) now and testing the shared actions on every selected photo in place of requiring buttons on every row. |
+| D160 | M2-01b, M2-04 | **Tier 3.** The collector requested the [complete viewing controls](#d160-profile-viewer) from scene 3 now for profile photos. Repeat the checks with both albums and History in M2-04. |
 
 ### D145 Photo storage and recovery
 
@@ -556,7 +558,13 @@ Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. St
 
 **Implemented · 2026-12-31.** On active and archived profiles, open [scene 3](#diary-layout) in the same pane with **Back to profile** focused and **Add photos** available. Select the first picture in diary order independently of the main choice. Put the dates beside the viewer at regular width and below it at narrow width. Show the fitted preview, ID, date, caption when present and position. Stop the arrows at each end. In the 192 DIP grid, activate a picture to return to the viewer.
 
-Keep the selected ID through resize, date correction and replacement. Use one [action row](#diary-layout) for the selected photo. Capture the target before opening a dialog and preserve [D155](#d155-profile-photo-changes) and [D152](#d152-profile-photo-failures-and-late-previews). Clear old pixels on replacement and ignore stale results. A failed operation keeps the saved state. A failed refresh offers reload. No storage change. Leave event photos, zoom, originals and full screen for their planned stories.
+Keep the selected ID through resize, date correction and replacement. Use one [action row](#diary-layout) for the selected photo. Capture the target before opening a dialog and preserve [D155](#d155-profile-photo-changes) and [D152](#d152-profile-photo-failures-and-late-previews). Clear old pixels on replacement and ignore stale results. A failed operation keeps the saved state. A failed refresh offers reload. No storage change. The [follow-up](#d160-profile-viewer) brings the viewing controls forward for profile pictures. Event photos remain separate.
+
+### D160 Profile viewer
+
+**Implemented · Tier 3.** Extend [D159](#d159-profile-diary) on active and archived profiles. Follow [scene 3 and F](../design/sketches/m2-photo-diary.html). Group **−**, the read-only scale, **+** and **Fit to window** beside the gallery button. Place **Open original** and **Full screen** at the other end. Zoom from Fit to 400% in 25% steps. Bound dragging and Shift with the arrow keys to the picture edges. Fit or 0 recenters the whole picture.
+
+Read the selected, verified original on demand at full resolution with orientation only. Preserve the edited preview for return or retry. Apply [D152](#d152-profile-photo-failures-and-late-previews) to late reads and close. A change of picture returns to a fitted preview. Keep the same viewer and selected actions in dark full screen. F toggles the mode. Escape leaves full screen before leaving original inspection or the diary. Restore window state, picture, reading position and focus on **Full screen**. No schema or saved framing changes.
 
 ## Session log
 
@@ -622,6 +630,29 @@ Keep the selected ID through resize, date correction and replacement. Use one [a
 - 2026-12-31 · The collector approved the updated [diary sketch](../design/sketches/m2-photo-diary.html), including the matching action rows in the workspace and full screen. Native album acceptance remains open.
 - 2026-12-31 · Committed the preview change, approved sketch and consistency guidance as `b23cb5e`. The collector requested documentation of the feedback, commit, main sync and stop.
 - 2026-12-31 · The collector brought the [profile diary](#d159-profile-diary) into M2-01b and approved testing all shared actions by selected photo ID. [Implementation and desktop review](#m2-01b-profile-diary-review) await collector acceptance.
+- 2026-12-31 · The collector requested the remaining viewing controls from scene 3 in M2-01b. [D160 implementation and verification](#m2-01b-viewer-review) cover profile pictures. Commit, sync main and stop before M2-01c.
+
+### M2-01b viewer review
+
+**Scope and Red.** [D160](#d160-profile-viewer) brings the scene 3 controls and dark full screen forward for profile pictures. `170bb07` matched the [1,231-test Green](#m2-01b-profile-diary-review) and SDK 10.0.405. After correcting a duplicate name and analyzer errors in the new driver, all 21 cases in [ProfileViewerSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileViewerSpecs.cs) and [ProfileViewerOriginalSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileViewerOriginalSpecs.cs) failed on missing viewer controls or full-screen state. No skips. The seven new files had SHA-256 `35685534d64db8901fb3a71fe381ea03f29b31add4d565ea05d08a22eda0140c` for their list of SHA-256 sums in C path order.
+
+**Corrections.** The first implementation passed all 21 new cases and 27 of 31 diary cases. The compact toolbar brought the wider run to 219 of 222 with three date visibility failures. In the 420 × 461 headless viewport, the controls needed 420 DIPs across with only 412 available. Reducing the gaps and padding kept the date in view. Independent review identified two more problems. Both gallery Escape paths and the rotated WebP in [ProfileViewerRegressionSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileViewerRegressionSpecs.cs) failed before correction. Escape now acts on the visible layer. Original rendering preserves translucent pixels during camera rotation. JPEG previews still use white. All 24 viewer and 31 diary cases passed together, none skipped. Independent review cleared both findings.
+
+**Native corrections.** Private Mutter 51.2 with Xwayland showed a light full screen and lost navigation after Escape. The [transition tests](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileViewerTransitionSpecs.cs) passed the ordinary color cycle and reproduced the hidden orchid list on a synchronous reversal. After a CA1508 build failure, the [window](../../src/Orchideskit/MainWindow.Album.cs) now prepares the viewer before requesting full screen and distinguishes repeated state notifications from exits. Reapplying client dimensions before the native frame returned shrank the window by 39 pixels twice, from 1308 × 868 to 1308 × 790. The window manager now restores the frame. Headless windows lack these decorations. On the same native replay the window stayed 1308 × 868 at (146, 88) before and after both cycles. Maximized bounds also held at 1600 × 1000. Independent technical review cleared the final change.
+
+**Linux desktop.** The [approved controls](../design/README.md#m2-photo-diary) matched the running diary at 1280 × 800 and 720 × 600. UI review confirmed photo #2, its visible date, caption, gallery focus, the original at 175%, dark full screen and focus on **Full screen** after returning to the light diary. Cancelling removal restored focus to **Remove photo**. Local screenshots and the two-cycle replay are in `artifacts/m201b-viewer/index.html` and `artifacts/m201b-viewer/replay-cycles-fixed.sh`.
+
+**Mixed input.** After a drag, **0** left the original at 175%. Both [mixed input cases](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileViewerMixedInputSpecs.cs) failed on pan or fit. The [picture area](../../src/Orchideskit/ProfileAlbum.Viewer.cs) now takes focus on drag without adding a Tab stop. All four mixed input and transition cases passed together. In private Mutter, dragging then pressing **0** restored Fit. Full screen retained the same original, and cancelling removal kept the same photo and returned focus to **Remove photo**. An Xlib probe showed the Mutter automation sent Right without Shift. In Xvfb, Shift+Right panned the same original at 175%. See `native/mixed-report.txt` under the same evidence directory.
+
+**Verification.** On `170bb07` the 22 source and test files including new files have SHA-256 `ec7d9e9863021a3cebf62dbab09b5a14e8255c2ecaa2a603915460f5a15f05b6` by the same method. The Windows patch from the shared `9b90de6` has SHA-256 `8044c15c6fb088ad0d69cccc458a04ecd855069181c359db7f8c53f85d6b54f1`.
+
+**Linux Green.** Locked restore, whitespace, health, formatting, Debug build and security passed. All 49 Python and 1,259 .NET tests passed, including 28 viewer and 31 diary cases. No .NET skips. Line coverage was 93.6% overall, 100% for Orchid and 95.2% for OrchidStore. See `artifacts/m201b-viewer/verify.log`.
+
+**Windows 11.** All 41 target files matched the patch manifest. Locked restore, Release build and all 229 focused tests across 15 groups passed. A temporary STA host on a private desktop exercised drag followed by Shift+Right and 0, selection, actions, dark full screen, cancellation, restart and maximized restoration twice. Two full-screen cycles preserved the 720 × 600 client and 736 × 639 native rectangles. The previous run also covered layered Escape and return to preview. The exact patch was reversed on the disposable child. See `%TEMP%\m201b-viewer-check-evidence\mixed-report.txt` and `geometry-report.txt` on Windows.
+
+**Remaining checks.** Collector acceptance stays open. Windows checks used programmatic input. Windows visual comparison, hardware input and a full 1280 × 800 walkthrough remain open. Neither platform covered spoken screen reader output, OS text scaling or keyboard zoom immediately after dragging. Retain the [earlier gaps](#m2-01b-profile-diary-review).
+
+**Orca.** Run `run_4d6df9914f86` continued on Linux main `wt2:local:9476f807-36da-44a9-8bcd-7999b88d43ea`. Dispatch IDs below omit `ctx_`. Linux Specs `157d56c2d362`, `68583c389d62`, `f72ed8f9b6b5`, `ff12500d0a75`, `a4d3f6ac2c0a`, `ddd21822d4bd`, `52beb3d32868`. Architecture `cdff55da4fb3`. Design `ef175071150a`, `32f5429a8f82`, `6e2b9f6cfbab`. Implementation `6fe668154498`, `297b357cf6c4`, `1108b3370377`, `dc02e39c2ab6`, `ced4632c5fa6`, `66731ff78aa0`, `a2f3502585ec`, `038334ffae91`. Focused checks `dec5d5ad571c`, `ebbe306067f1`, `de35477a05e8`, `62f7477e0fbc`, `e089ab3ed34a`, `3ae52e678e1a`, `5280520a968a`, `6aefc2e5f52c`, `64ff69307511`, `9fc3ab519c42`. Pi `abfc77c3df97`, `caa65206529f`, `e4532d859de4`, `8d782ae4e9b9`, `c1d4c5802aaa`, `de863e6885f1`. Desktop `831111ebafc1`, `3596220edbb8`, `a84375ef04e2`, `7cf333eb5a21`, `86b01182a0c8`. Linux verification `1e7f44726a39`. Windows `145727d50166`, `6224d3b82ba1`, `44df2dc72963`, `88e5a4ba052e`, `5356786af243`, `485198fa978b` on `m201b-viewer-check` (`wt2:local:ecd033ac-71e2-4489-bc21-ca1f398b0088`). Fresh Linux launches and the Windows terminal confirmed YOLO. Reopened Linux sessions lacked fresh confirmation. No settings changed. Verification terminals released. Initial Windows checkout removal was blocked by the Roslyn directory being in use. No forced cleanup.
 
 ### M2-01b profile diary review
 
@@ -1074,4 +1105,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**Collector review next.** M2-01b [profile diary](#m2-01b-profile-diary-review) implemented under D159. Review the running app captures in `artifacts/m201b-diary/final/index.html` before accepting the album and starting M2-01c sidebar thumbnails. Only profile pictures can be main. Keep M2-04a–c checks open for both albums, zoom, originals and full screen. Preserve D148, deferred long Notes and the [desktop gaps](#m2-01b-implementation-review). No push or sync authorized.
+**Stop after M2-01b.** The collector requested commit and main sync on Linux and Windows, then a stop. The [profile viewer](#m2-01b-viewer-review) is implemented and verified. Collector review of the running UI remains open. See `artifacts/m201b-viewer/index.html` on Linux. On resumption confirm acceptance before [M2-01c sidebar thumbnails](#m2-01c-show-sidebar-thumbnails). Repeat M2-04 with both albums and History. Preserve D148, deferred long Notes and the recorded desktop gaps.

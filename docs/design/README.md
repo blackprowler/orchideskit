@@ -154,15 +154,15 @@ Show the same saved photo and edits as the profile. A square thumbnail must leav
 - **History.** Show all previews below the note, each in a 64 × 64 DIP square. Wrap the pictures as the pane narrows. Selecting a picture opens it directly. The photo count opens that event. A square display frame leaves the saved crop and original untouched.
 - **Event identity.** In History, the diary list and the photo heading, place a smaller, muted date beside the event type and the note on its own line in regular body text. Match the event list’s type labels to the sidebar names. Try the two Blooms dated 12 May 2026 on Vanda Blue #124.
 - **Adding photos.** Review readable files, duplicates and failures before saving. Keep each shared event recipient’s pictures beside that orchid’s name and ID, separate from the shared event fields. The [approved refinements](../milestones/02-bloom-photos.md#adding-photos) go beyond the sketch. Keep **Add photos** available on populated profiles and History rows and support browsing several profile photos and changing the main one.
-- **[Shared diary](../milestones/02-bloom-photos.md#diary-layout).** **View photos** opens the [profile diary](../milestones/02-bloom-photos.md#d159-profile-diary) on the first picture in date order. Use the dated list, arrows or 192 DIP grid to choose a photo. Keep one set of actions below the viewer with the icon and label treatment of **Open original**. Keep **Remove photo** apart at the far end. M2-04 adds the History entry point on the chosen event picture, zoom, originals and full screen. Use scene 3 and F in the sketch to compare both modes.
+- **[Shared diary](../milestones/02-bloom-photos.md#diary-layout).** **View photos** opens the [profile diary](../milestones/02-bloom-photos.md#d159-profile-diary) on the first picture in date order. Use the dated list, arrows or 192 DIP grid to choose a photo. Keep one set of actions below the viewer with the icon and label treatment of **Open original**. Keep **Remove photo** apart at the far end. Use the [viewing controls](../milestones/02-bloom-photos.md#d160-profile-viewer) in the profile diary and full screen. M2-04 adds the History entry point on the chosen event picture. Use scene 3 and F in the sketch to compare both modes.
 - **Viewer.** Keep one picture in focus with its caption and position. Move the dated list below the viewer when space runs out. Keep the picture selected across resizes and full-screen transitions. Restore focus and reading position on return. If the opener disappeared, focus an available photo action on the same event or profile. Distinguish otherwise identical events by a stable identifier on screen and in accessible names.
 
-| Viewer action | Pointer | Keyboard in the sketch |
+| Viewer action | Pointer | Keyboard |
 | --- | --- | --- |
-| Browse the current event | Left and right arrows on the image | Left and Right |
+| Browse profile photos or the current event | Left and right arrows on the image | Left and Right |
 | Zoom and pan | **−** or **+**, then drag | **−** or **+**, then Shift with the arrow keys |
 | Recenter the whole photo | **Fit to window** beside the read-only zoom indicator | **0** |
-| Enter or leave full screen | Expand or restore icon | **F** to toggle, Escape to leave |
+| Enter or leave full screen | Expand or restore icon, or double-click the picture | **F** to toggle, Escape to leave |
 | Inspect the unedited copy | **Open original**, then **Back to preview** | Tab to the action and activate it |
 
 The grid selects a picture within the same viewer in both albums. The [approved viewer](../milestones/02-bloom-photos.md#diary-layout) shows one photo at a time. The sketch uses fictional records and sample crops. Photo action buttons explain their effect. File selection, saves and opening the original are simulated. The native viewer must load the stored full-resolution original.

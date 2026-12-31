@@ -104,11 +104,15 @@ public partial class MainWindow
                 : $"Photos saved for orchid #{plant.Id}.";
             Message.Text = status;
             await RefreshPhotos(saved: true);
+            if (result.CleanupPending && _beforeScreen is not null)
+                PhotoAlbum.ViewerNotice.Text = status;
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
             status = FileLinkException.Guidance(error) ??
                 "Couldn’t change the photos. Check file access or reopen the profile and try again.";
+            if (_beforeScreen is not null)
+                PhotoAlbum.ViewerNotice.Text = status;
         }
         finally
         {
@@ -168,7 +172,7 @@ public partial class MainWindow
         if (row is not null)
         {
             if (PhotoAlbum.Selected?.Photo.Id != row.Photo.Id)
-                action = PhotoAlbum.BackAction;
+                action = _beforeScreen is null ? PhotoAlbum.BackAction : PhotoAlbum.ExitScreen;
             else if (!action.IsVisible)
                 action = PhotoAlbum.EditAction;
         }
@@ -178,8 +182,12 @@ public partial class MainWindow
     private async void ReloadPhotos(object? sender, RoutedEventArgs e)
     {
         var target = PhotoAlbum.IsVisible ? PhotoAlbum.BackAction : AddPhotosAction;
+        if (_beforeScreen is not null)
+            target = PhotoAlbum.ExitScreen;
         target.Focus(NavigationMethod.Tab);
         await RefreshPhotos(reload: true);
+        if (PhotoAlbum.IsVisible && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
+            ReturnToProfile();
     }
 
     private bool CurrentAlbum(int request) => request == _photoRequest && !_closeAfterReads;
@@ -209,6 +217,7 @@ public partial class MainWindow
             {
                 ClearAlbum();
                 OfferPhotoReload(saved, error);
+                LeaveScreen();
             }
         }
         finally
@@ -260,10 +269,29 @@ public partial class MainWindow
                 if (!CurrentPicture(request))
                     return;
             }
+            if (PhotoAlbum.LoadingOriginal && PhotoAlbum.Selected is { } selected && OrchidList.SelectedItem is Orchid plant)
+                await LoadOriginal(store, request, plant.Id, selected.Photo);
         }
         finally
         {
             CompleteRead();
+        }
+    }
+
+    private async Task LoadOriginal(OrchidStore store, int request, long orchidId, ProfilePhoto photo)
+    {
+        try
+        {
+            var original = await Task.Run(() => ProfileAlbum.DecodeOriginal(store.ProfileOriginal(orchidId, photo)));
+            if (CurrentPicture(request) && PhotoAlbum.Selected?.Photo == photo && PhotoAlbum.LoadingOriginal)
+                PhotoAlbum.ShowOriginal(original);
+            else
+                original.Dispose();
+        }
+        catch (Exception error) when (IsPhotoFailure(error))
+        {
+            if (CurrentPicture(request))
+                PhotoAlbum.OriginalFailed();
         }
     }
 

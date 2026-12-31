@@ -60,7 +60,14 @@
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </Style>
-    <Style Selector="Border#ProfileSurface"><Setter Property="Padding" Value="40,32,16,12" /></Style>
+    <Style Selector="Border#ProfileSurface">
+      <Setter Property="Padding" Value="40,32,16,12" />
+      <Setter Property="Background" Value="{DynamicResource ProfileSurfaceBrush}" />
+    </Style>
+    <Style Selector="Border#ProfileSurface.expanded">
+      <Setter Property="Padding" Value="22,0,22,4" />
+      <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+    </Style>
     <Style Selector="ScrollViewer#Profile, ScrollViewer#Details">
       <Setter Property="FocusAdorner">
         <Template>
@@ -95,7 +102,7 @@
     </Style>
     <Style Selector="Border#Entry Button"><Setter Property="Padding" Value="9,6" /></Style>
     <ContainerQuery Name="workspace" Query="max-width:899">
-      <Style Selector="Border#ProfileSurface"><Setter Property="Padding" Value="24,22,0,12" /></Style>
+      <Style Selector="Border#ProfileSurface:not(.expanded)"><Setter Property="Padding" Value="24,22,0,12" /></Style>
       <Style Selector="local|ProfileFacts#Facts">
         <Setter Property="Margin" Value="0,18,0,16" />
         <Setter Property="ColumnSpacing" Value="12" />
@@ -113,7 +120,7 @@
       <ColumnDefinition Width="27*" MinWidth="260" MaxWidth="380" />
       <ColumnDefinition Width="73*" />
     </Grid.ColumnDefinitions>
-    <Border Grid.ColumnSpan="2" Padding="10,0,16,0" BorderThickness="0,0,0,1"
+    <Border x:Name="HeaderBar" Grid.ColumnSpan="2" Padding="10,0,16,0" BorderThickness="0,0,0,1"
             Background="{DynamicResource ProfileSurfaceBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}">
       <local:CollectionHeader x:Name="Header">
         <Grid>
@@ -219,7 +226,7 @@
     </Border>
 
     <local:ActivityView x:Name="Activity" Grid.Row="2" Grid.ColumnSpan="2" IsVisible="False" />
-    <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12" IsVisible="{Binding !#Activity.IsVisible}">
+    <Grid x:Name="Sidebar" Grid.Row="2" RowDefinitions="Auto,*" Margin="8,16,12,8" RowSpacing="12" IsVisible="{Binding !#Activity.IsVisible}">
       <StackPanel Spacing="12" Margin="8,0,4,0">
         <!-- Keep collection commands together before Add and More. From Search, Shift+Tab still reaches More. -->
         <Button x:Name="SelectionAction" IsVisible="False" IsEnabled="{Binding #Entry.IsEnabled}"
@@ -282,10 +289,9 @@
         </ControlTemplate>
       </Thumb.Template>
     </Thumb>
-    <Panel Grid.Row="2" Grid.Column="1" IsVisible="{Binding !#Activity.IsVisible}">
+    <Panel x:Name="ReadingPane" Grid.Row="2" Grid.Column="1" IsVisible="{Binding !#Activity.IsVisible}">
       <local:SelectionReview x:Name="Review" IsVisible="False" />
-      <Border x:Name="ProfileSurface" IsVisible="{Binding !#Review.IsVisible}"
-              Background="{DynamicResource ProfileSurfaceBrush}">
+      <Border x:Name="ProfileSurface" IsVisible="{Binding !#Review.IsVisible}">
         <Grid x:Name="ReadingArea" ColumnDefinitions="*">
           <TextBlock Text="Select an orchid to see its details." TextWrapping="Wrap"
                      Foreground="{DynamicResource SecondaryTextBrush}">
@@ -411,7 +417,7 @@
                   </StackPanel>
                 </Border>
               </Grid>
-              <local:ProfileAlbum x:Name="PhotoAlbum" IsVisible="False" KeyDown="AlbumKeyDown"
+              <local:ProfileAlbum x:Name="PhotoAlbum" IsVisible="False"
                                   IsEnabled="{Binding #MoreAction.IsEnabled}" />
             </Panel>
           </ScrollViewer>

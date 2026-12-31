@@ -33,6 +33,66 @@
     <Style Selector="Button.step:disabled">
       <Setter Property="Opacity" Value="0.55" />
     </Style>
+    <Style Selector="StackPanel.expanded Button.step">
+      <Setter Property="Width" Value="48" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="CornerRadius" Value="24" />
+    </Style>
+    <Style Selector="StackPanel.expanded Button.step /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ProfileSurfaceBrush}" />
+    </Style>
+    <Style Selector="StackPanel.expanded Button.step:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
+    </Style>
+    <Style Selector="Button.step Path.lineIcon">
+      <Setter Property="Stroke" Value="{DynamicResource ProfileSurfaceBrush}" />
+    </Style>
+    <Style Selector="StackPanel.expanded Button.step Path.lineIcon">
+      <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="Button.viewerIcon">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.viewerIcon Path.lineIcon">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.viewerIcon:disabled">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="StackPanel.compact Button.viewerIcon">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style Selector="FlexPanel#Tools">
+      <Setter Property="ColumnSpacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.compact FlexPanel#Tools">
+      <Setter Property="ColumnSpacing" Value="3" />
+    </Style>
+    <Style Selector="Border#ZoomGroup">
+      <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+    </Style>
+    <Style Selector="StackPanel#ZoomTools">
+      <Setter Property="Spacing" Value="1" />
+    </Style>
+    <Style Selector="StackPanel.compact StackPanel#ZoomTools">
+      <Setter Property="Spacing" Value="0" />
+    </Style>
+    <Style Selector="Border#FitSeparator">
+      <Setter Property="Margin" Value="3,0" />
+    </Style>
+    <Style Selector="StackPanel.compact Border#FitSeparator">
+      <Setter Property="Margin" Value="2,0" />
+    </Style>
+    <Style Selector="StackPanel.expanded Border#ZoomGroup">
+      <Setter Property="Background" Value="{DynamicResource ProfileSurfaceBrush}" />
+    </Style>
+    <Style Selector="StackPanel.expanded TextBlock#Caption">
+      <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+    </Style>
     <Style Selector="Button.tile">
       <Setter Property="Padding" Value="0" />
       <Setter Property="BorderThickness" Value="0,0,0,3" />
@@ -60,6 +120,10 @@
     <Style Selector="StackPanel.compact Button.photoCommand">
       <Setter Property="Padding" Value="4,2" />
     </Style>
+    <Style Selector="StackPanel.compact Button#OriginalAction">
+      <Setter Property="ContentTemplate" Value="{x:Null}" />
+      <Setter Property="Padding" Value="2" />
+    </Style>
     <Style Selector="Button.photoCommand:pointerover /template/ ContentPresenter">
       <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
     </Style>
@@ -69,10 +133,24 @@
     </Style>
   </UserControl.Styles>
   <StackPanel x:Name="AlbumBody" Margin="4,4,4,12" Spacing="8" VerticalAlignment="Top">
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <TextBlock x:Name="PlantLabel" FontWeight="SemiBold"
-                 TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
-      <Button Grid.Column="1" x:Name="BackAction" TabIndex="2" Content="Back to profile" Classes="quiet">
+    <Grid x:Name="TitleBar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+      <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
+        <TextBlock x:Name="PlantLabel" FontWeight="SemiBold"
+                   TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding #ExitScreen.IsVisible}">
+          <TextBlock Text="/" Classes="caption" AutomationProperties.AccessibilityView="Raw" />
+          <TextBlock Text="{Binding #Number.Text}" Classes="caption" />
+          <TextBlock Text="·" Classes="caption" AutomationProperties.AccessibilityView="Raw" />
+          <TextBlock Text="{Binding #DateLabel.Text}" Classes="caption" />
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock Grid.Column="1" Text="{Binding #Position.Text}" Classes="caption" AutomationProperties.LiveSetting="Polite"
+                 VerticalAlignment="Center" IsVisible="{Binding #ExitScreen.IsVisible}" />
+      <Button Grid.Column="2" x:Name="ExitScreen" Classes="viewerIcon" TabIndex="2" IsVisible="False"
+              AutomationProperties.Name="Exit full screen" ToolTip.Tip="Exit full screen (Esc)">
+        <Path Classes="lineIcon" Data="M2 7H7V2 M13 2V7H18 M2 13H7V18 M13 18V13H18" />
+      </Button>
+      <Button Grid.Column="2" x:Name="BackAction" TabIndex="2" Content="Back to profile" Classes="quiet">
         <Button.Tag>
           <StreamGeometry>M3 10H17 M9 4L3 10 9 16</StreamGeometry>
         </Button.Tag>
@@ -101,7 +179,7 @@
         </ListBox.ItemsPanel>
       </ListBox>
       <StackPanel x:Name="Viewer" Grid.Column="1" Spacing="6">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !#ExitScreen.IsVisible}">
           <StackPanel Spacing="2">
             <TextBlock x:Name="Number" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
             <TextBlock x:Name="DateLabel" Classes="caption" TextWrapping="Wrap" />
@@ -110,18 +188,19 @@
                      VerticalAlignment="Center" />
         </Grid>
         <Border x:Name="Stage" Background="{DynamicResource SystemRegionBrush}" CornerRadius="10"
-                Height="400" ClipToBounds="True">
+                Height="400" ClipToBounds="True" Focusable="True" IsTabStop="False"
+                AutomationProperties.Name="Photo viewer">
           <Panel>
-            <Image x:Name="Picture" Stretch="Uniform" AutomationProperties.Name="{Binding #Number.Text}" />
-            <TextBlock x:Name="PictureStatus" Classes="caption" HorizontalAlignment="Center"
+            <Image x:Name="Picture" Stretch="Uniform" IsHitTestVisible="False" AutomationProperties.Name="{Binding #Number.Text}" />
+            <TextBlock x:Name="PictureStatus" Classes="caption" HorizontalAlignment="Center" IsHitTestVisible="False"
                        VerticalAlignment="Center" Margin="60,0" TextWrapping="Wrap" TextAlignment="Center" />
             <Button x:Name="Previous" Classes="step" HorizontalAlignment="Left" TabIndex="3"
                     AutomationProperties.Name="Previous photo" ToolTip.Tip="Previous photo (←)">
-              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M13 3L6 10 13 17" Stroke="{DynamicResource ProfileSurfaceBrush}" />
+              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M13 3L6 10 13 17" />
             </Button>
             <Button x:Name="Next" Classes="step" HorizontalAlignment="Right" TabIndex="3"
                     AutomationProperties.Name="Next photo" ToolTip.Tip="Next photo (→)">
-              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M7 3L14 10 7 17" Stroke="{DynamicResource ProfileSurfaceBrush}" />
+              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M7 3L14 10 7 17" />
             </Button>
           </Panel>
         </Border>
@@ -130,10 +209,12 @@
           <WrapPanel x:Name="Tiles" Margin="4" ItemSpacing="8" LineSpacing="12" KeyboardNavigation.TabNavigation="Once"
                      TabIndex="3" />
         </ScrollViewer>
-        <Grid RowDefinitions="Auto,Auto">
-          <TextBlock x:Name="Caption" Classes="caption" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
-          <StackPanel x:Name="Tools" Grid.Row="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button x:Name="ToggleGallery" TabIndex="3" Width="36" Padding="0" BorderBrush="Transparent">
+        <TextBlock x:Name="Caption" Classes="caption" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock x:Name="ViewerNotice" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                   IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <FlexPanel x:Name="Tools" Wrap="Wrap" RowSpacing="4" AlignItems="Center">
+          <StackPanel Orientation="Horizontal" Spacing="{Binding #Tools.ColumnSpacing}">
+            <Button x:Name="ToggleGallery" TabIndex="3" Classes="viewerIcon">
               <Panel>
                 <Path Classes="lineIcon" HorizontalAlignment="Center" IsVisible="{Binding !#Gallery.IsVisible}"
                       Data="M2 2H8V8H2Z M12 2H18V8H12Z M2 12H8V18H2Z M12 12H18V18H12Z" />
@@ -142,8 +223,41 @@
               </Panel>
             </Button>
             <TextBlock Text="Gallery" Classes="caption" VerticalAlignment="Center" IsVisible="{Binding #Gallery.IsVisible}" />
+            <Border x:Name="ZoomGroup" IsVisible="{Binding !#Gallery.IsVisible}" Padding="2" CornerRadius="9">
+              <StackPanel x:Name="ZoomTools" Orientation="Horizontal">
+                <Button x:Name="ZoomOut" Classes="viewerIcon" TabIndex="3" IsEnabled="False"
+                        AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out (−)">
+                  <Path Classes="lineIcon" Data="M3 10H17" />
+                </Button>
+                <TextBlock x:Name="ScaleLabel" Text="Fit" MinWidth="44" FontSize="{DynamicResource CaptionSize}"
+                           VerticalAlignment="Center" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="ZoomIn" Classes="viewerIcon" TabIndex="3"
+                        AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in (+)">
+                  <Path Classes="lineIcon" Data="M3 10H17 M10 3V17" />
+                </Button>
+                <Border x:Name="FitSeparator" Width="1" Height="21" Background="{DynamicResource ControlEdgeBrush}" />
+                <Button x:Name="FitAction" Classes="viewerIcon" TabIndex="3"
+                        AutomationProperties.Name="Fit to window" ToolTip.Tip="Fit to window (0)">
+                  <Path Classes="lineIcon" Data="M2 6V3H6 M14 3H18V6 M2 14V17H6 M18 14V17H14 M5 7H15V13H5Z" />
+                </Button>
+              </StackPanel>
+            </Border>
           </StackPanel>
-        </Grid>
+          <Panel Flex.Grow="1">
+            <StackPanel Orientation="Horizontal" Spacing="{Binding #Tools.ColumnSpacing}" HorizontalAlignment="Right">
+              <Button x:Name="OriginalAction" Content="Open original" Classes="photoCommand" TabIndex="3"
+                      IsVisible="{Binding !#Gallery.IsVisible}" VerticalAlignment="Center">
+                <Button.Tag>
+                  <StreamGeometry>M11 2H18V9 M18 2L9 11 M7 3H3Q2 3 2 4V17Q2 18 3 18H16Q17 18 17 17V12</StreamGeometry>
+                </Button.Tag>
+              </Button>
+              <Button x:Name="EnterScreen" TabIndex="3" Classes="viewerIcon"
+                      AutomationProperties.Name="Full screen" ToolTip.Tip="Full screen (F)">
+                <Path Classes="lineIcon" Data="M7 2H2V7 M13 2H18V7 M2 13V18H7 M18 13V18H13" />
+              </Button>
+            </StackPanel>
+          </Panel>
+        </FlexPanel>
         <local:PhotoActions x:Name="Commands">
           <Button x:Name="EditAction" Content="Edit photo" Classes="photoCommand" TabIndex="3">
             <Button.Tag>

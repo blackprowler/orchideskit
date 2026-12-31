@@ -28,7 +28,7 @@ internal static class PhotoImage
     private static byte[] Thumbnail(SKBitmap bitmap, SKEncodedOrigin origin, int longEdge)
     {
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
-        using var small = Render(image, origin, null, longEdge);
+        using var small = Render(image, origin, null, longEdge, SKColors.White);
         using var encoded = small.Encode(SKEncodedImageFormat.Jpeg, 90)
             ?? throw new IOException("Could not encode the thumbnail.");
         return encoded.ToArray();
@@ -73,7 +73,7 @@ internal static class PhotoImage
         using var codec = SKCodec.Create(data);
         using var bitmap = Decode(codec, bytes);
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
-        using var preview = Render(image, codec.EncodedOrigin, frame, LongEdge);
+        using var preview = Render(image, codec.EncodedOrigin, frame, LongEdge, SKColors.White);
         using var jpeg = preview.Encode(SKEncodedImageFormat.Jpeg, 88)
             ?? throw new IOException("Could not encode the display copy.");
 
@@ -81,6 +81,19 @@ internal static class PhotoImage
         // and original, so checking the cache needs neither a directory scan nor a decode.
         var encoded = jpeg.ToArray();
         return [0xff, 0xd8, 0xff, 0xfe, 0, 34, .. Stamp(frame, encoded.AsSpan(2)), .. encoded.AsSpan(2)];
+    }
+
+    internal static SKImage Original(byte[] bytes)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        using var bitmap = Decode(codec, bytes);
+        var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not open the original.");
+        if (codec.EncodedOrigin == SKEncodedOrigin.TopLeft)
+            return image;
+
+        using (image)
+            return Render(image, codec.EncodedOrigin, null, Math.Max(image.Width, image.Height), SKColors.Transparent);
     }
 
     internal static bool Matches(ReadOnlySpan<byte> bytes, PhotoFrame frame) =>
@@ -117,7 +130,7 @@ internal static class PhotoImage
         return (width, height, crop);
     }
 
-    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame? frame, int longEdge)
+    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame? frame, int longEdge, SKColor background)
     {
         var (width, height, crop) = OrientedCrop(image.Width, image.Height, origin, frame);
         var turns = frame?.Turns ?? 0;
@@ -125,7 +138,7 @@ internal static class PhotoImage
         var scale = Math.Min(1, (double)longEdge / Math.Max(w, h));
         using var target = new SKBitmap(Math.Max(1, (int)Math.Round(w * scale)), Math.Max(1, (int)Math.Round(h * scale)));
         using var canvas = new SKCanvas(target);
-        canvas.Clear(SKColors.White);
+        canvas.Clear(background);
         // Work from the output centre back to the source. The clip is the oriented crop.
         canvas.Translate(target.Width / 2f, target.Height / 2f);
         canvas.Scale((float)target.Width / w, (float)target.Height / h);
@@ -133,6 +146,8 @@ internal static class PhotoImage
         canvas.Translate((width - crop.Width) / 2f - crop.X, (height - crop.Height) / 2f - crop.Y);
         ApplyOrigin(canvas, origin);
         canvas.DrawImage(image, -image.Width / 2f, -image.Height / 2f, new SKSamplingOptions(SKFilterMode.Linear));
+        // Share the completed pixels with SKImage, including for a full-size camera rotation.
+        target.SetImmutable();
         return SKImage.FromBitmap(target) ?? throw new IOException("Could not render the display copy.");
     }
 

@@ -10,7 +10,11 @@ The first picture you accept becomes the main photo. Adding more leaves that cho
 
 Select a date or use Left and Right to browse. With several pictures, choose **Gallery for profile photos** to see a grid. Click a picture or use the arrow keys and Enter to open it. Browsing leaves the main photo unchanged.
 
-The actions below the picture apply to the selected photo. Use **Set as main photo** to change the profile picture or **Edit photo** to change the date or caption. **Back to profile** or Escape returns to the same orchid.
+Use **+** and **−** to zoom. Drag the picture or hold Shift and use the arrow keys to pan. Choose **Fit to window** or press **0** to see the whole picture again. **Open original** shows the stored, full-resolution picture without crop or rotation edits. **Back to preview** returns to the same photo.
+
+Choose **Full screen**, double-click the picture or press **F**. Press **F** again to return. Escape leaves full screen first, then the original if open, then the diary.
+
+The actions below the picture apply to the selected photo in both views. Use **Set as main photo** to change the profile picture or **Edit photo** to change the date or caption. **Back to profile** returns to the same orchid.
 
 **Replace photo** keeps the date, caption, position and main choice. It resets the crop and rotation. **Remove photo** asks for confirmation and permanently removes the picture and its edits from the diary. If you remove the main photo, the next picture takes its place, wrapping to the first at the end. An empty profile shows a sprout.
 
