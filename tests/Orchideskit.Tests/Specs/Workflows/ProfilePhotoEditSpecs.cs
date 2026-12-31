@@ -29,6 +29,7 @@ public sealed class ProfilePhotoEditSpecs
             app.SwitchToArchive();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("April 2023", ""), ("2021", "Blue pot"));
+            await app.ReturnToProfileAsync();
             await app.ReviewPhotosAsync(Download(db, "original-before-crop.jpg", Camera()),
                 Download(db, "later.jpg", Camera(3)));
             app.AssertDuplicateChoices(0);
@@ -54,6 +55,7 @@ public sealed class ProfilePhotoEditSpecs
                 await app.SavePhotoChangesAsync();
                 index = date.Length == 0 ? 1 : 0;
                 app.AssertPhotoEditFocused(index);
+                await app.ReturnToProfileAsync();
                 await app.ReopenAsync();
                 app.SwitchToArchive();
                 await app.SelectOrchidAsync(5);
@@ -93,11 +95,14 @@ public sealed class ProfilePhotoEditSpecs
                 app.AssertPhotoDraft(0, "2023-04", expected[1].Caption);
                 app.SetPhotoDraft(0, caption: caption);
                 await app.SavePhotoChangesAsync();
+                await app.ReturnToProfileAsync();
                 await app.ReopenAsync();
                 await app.SelectOrchidAsync(5);
-                await app.AssertAlbumAsync(("April 2023", caption), ("2021", ""));
                 if (expected[1].Caption.Length > 0)
                     Assert.DoesNotContain(expected[1].Caption, app.VisibleProfileText);
+                await app.AssertAlbumAsync(("April 2023", caption), ("2021", ""));
+                if (expected[1].Caption.Length > 0)
+                    Assert.DoesNotContain(expected[1].Caption, app.VisibleAlbumText);
                 expected[1] = expected[1] with { Caption = caption };
                 Assert.Equal(expected, Rows(db));
                 Assert.Equal(files, ManagedFiles(db));
@@ -131,6 +136,7 @@ public sealed class ProfilePhotoEditSpecs
 
             app.SetPhotoDraft(0, "2022-10");
             await app.SavePhotoChangesAsync();
+            await app.ReturnToProfileAsync();
             await app.ReopenAsync();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("April 2023", ""), ("October 2022", "Keep my caption"));

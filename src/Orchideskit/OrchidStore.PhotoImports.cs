@@ -95,7 +95,8 @@ public sealed partial class OrchidStore
         var operations = Directory.GetFiles(Staging, "*.import");
         var previews = Directory.GetFiles(Staging, "*.preview");
         var replacements = Directory.GetFiles(Staging, "*.recovery");
-        if (operations.Length == 0 && previews.Length == 0 && replacements.Length == 0)
+        var changes = Directory.GetFiles(Staging, "*.change");
+        if (operations.Length == 0 && previews.Length == 0 && replacements.Length == 0 && changes.Length == 0)
             return;
 
         using var command = connection.CreateCommand();
@@ -120,6 +121,8 @@ public sealed partial class OrchidStore
             ReconcileImport(command, operation);
         foreach (var replacement in replacements)
             ReconcileRecovery(command, replacement);
+        foreach (var change in changes)
+            TryReconcilePictureChange(command, change);
     }
 
     private void ReconcileImport(SqliteCommand command, string operation)

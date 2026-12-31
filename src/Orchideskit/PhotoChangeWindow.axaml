@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.PhotoChangeWindow" x:DataType="local:Orchid"
+        Classes="dialog" Width="760" Height="500" MinWidth="440" MinHeight="360"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Grid x:Name="Editor" Margin="20,16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12"
+        KeyboardNavigation.TabNavigation="Cycle">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2"
+                 TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="1" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
+    </Grid>
+    <ScrollViewer Grid.Row="1" Focusable="True" AutomationProperties.Name="Review photo">
+      <StackPanel Margin="4,0,12,4" Spacing="12">
+        <TextBlock x:Name="Prompt" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+          <Border x:Name="Frame" Width="252" Height="252" VerticalAlignment="Top" CornerRadius="6"
+                  ClipToBounds="True" Background="{DynamicResource SystemRegionBrush}">
+            <Image x:Name="Picture" Stretch="Uniform" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="8">
+            <TextBlock x:Name="PhotoLabel" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="FileName" TextWrapping="Wrap" FontWeight="SemiBold"
+                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock x:Name="Warning" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock x:Name="DateLabel" Classes="caption" TextWrapping="Wrap" />
+            <TextBlock x:Name="Caption" TextWrapping="Wrap"
+                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock x:Name="Message" Grid.Row="2" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
+      <Button x:Name="Cancel" Content="Cancel" IsCancel="True" AutomationProperties.HelpText="{Binding #Prompt.Text}" />
+      <Button x:Name="ApplyAction" Click="ApplyChange" AutomationProperties.HelpText="{Binding #Message.Text}" />
+    </WrapPanel>
+  </Grid>
+</Window>

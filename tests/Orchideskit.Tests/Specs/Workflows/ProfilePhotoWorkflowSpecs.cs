@@ -25,6 +25,7 @@ public sealed class ProfilePhotoWorkflowSpecs
             app.SetPhotoDraft(0, caption: "Chipped pot in May");
             await app.AddReviewedPhotosAsync(1);
             await app.AssertAlbumAsync(("29 February 2024", "Chipped pot in May"));
+            await app.ReturnToProfileAsync();
             Assert.Empty(app.TimelineEntries);
             Assert.Equal(Camera(6), await File.ReadAllBytesAsync(source));
             AssertOriginals(db, Camera(6));
@@ -42,6 +43,7 @@ public sealed class ProfilePhotoWorkflowSpecs
             Assert.Equal(before, app.VisibleOrchids);
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("29 February 2024", "Chipped pot in May"));
+            await app.ReturnToProfileAsync();
             AssertPicture(preview, 64, 96, "BRYG");
             Assert.Empty(app.TimelineEntries);
             await app.SelectOrchidAsync(17);
@@ -103,6 +105,7 @@ public sealed class ProfilePhotoWorkflowSpecs
             await app.ReopenAsync();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("29 February 2024", ""), ("Date unknown", ""));
+            await app.ReturnToProfileAsync();
             Assert.Equal(bloom, Assert.Single(app.TimelineEntries));
             Assert.Equal("2022-05", bloom.Date);
             Assert.Equal(events, ReadEvents(db));
@@ -197,6 +200,7 @@ public sealed class ProfilePhotoWorkflowSpecs
             await app.EditPhotoAsync(1);
             app.SetPhotoDraft(0, caption: "Léa’s flowers");
             await app.SavePhotoChangesAsync();
+            await app.ReturnToProfileAsync();
             await app.ReopenAsync();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("29 February 2024", "First"), ("29 February 2024", "Léa’s flowers"));
@@ -226,6 +230,7 @@ public sealed class ProfilePhotoWorkflowSpecs
             await app.ReopenAsync();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("29 February 2024", ""));
+            await app.ReturnToProfileAsync();
             Assert.Null(Assert.Single(app.TimelineEntries).Date);
             Assert.Equal(events, ReadEvents(db));
             Assert.Equal(earlier, Rows(db)[..2]);

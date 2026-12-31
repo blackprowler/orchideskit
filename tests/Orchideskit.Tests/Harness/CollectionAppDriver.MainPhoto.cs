@@ -149,13 +149,40 @@ public sealed partial class CollectionAppDriver
         Assert.Contains(ProfileViewer.GetVisualDescendants().OfType<Control>(), control =>
             control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Bounds.Height > 0 &&
             IsEmptyPhoto(AccessibleName(control)));
+    }
 
-        static bool IsEmptyPhoto(string name) => name.Contains("no profile photo", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("no main photo", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("no photo", StringComparison.OrdinalIgnoreCase);
+    private static bool IsEmptyPhoto(string name) => name.Contains("no profile photo", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("no main photo", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("no photo", StringComparison.OrdinalIgnoreCase);
+
+    internal async Task AssertCompactEmptyProfileAsync()
+    {
+        await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any() || ViewPhotoButtons.Any() ||
+            ProfileViewer.GetVisualDescendants().OfType<Control>().Any(control =>
+                control.IsEffectivelyVisible && IsEmptyPhoto(AccessibleName(control))));
+        await AssertProfileSproutAsync();
+        AssertEmptyProfileAlbum();
+        Assert.Empty(ViewPhotoButtons);
+        Assert.Empty(NamedLists(Window, "Profile photos"));
+        AssertPlantLabel(ProfileViewer, Require(SelectedOrchid));
+        // The empty state should not reserve the large frame checked in AssertMainLayoutAsync.
+        var limit = WindowBounds(AddPhotos).Height * 3;
+        var sprout = Assert.Single(ProfileViewer.GetVisualDescendants().OfType<Control>(), control =>
+            control.IsEffectivelyVisible && IsEmptyPhoto(AccessibleName(control)));
+        AssertInWindow(sprout);
+        Assert.True(sprout.Bounds.Width <= limit && sprout.Bounds.Height <= limit);
+        Assert.DoesNotContain(sprout.GetVisualAncestors().OfType<Control>(), control =>
+            control.Bounds.Width > limit && control.Bounds.Size == new Size(control.Bounds.Width, control.Bounds.Width));
     }
 
     internal async Task OpenProfileAlbumAsync(long main, long[] order, bool keyboard = false)
+    {
+        await EnterProfileAlbumAsync(keyboard);
+        await AssertProfileAlbumAsync(main, order);
+    }
+
+    // Browsing and editing work as soon as the rows appear, even with image reads pending.
+    internal async Task EnterProfileAlbumAsync(bool keyboard)
     {
         var plant = Require(SelectedOrchid);
         var view = await ViewPhotosActionAsync();
@@ -167,7 +194,6 @@ public sealed partial class CollectionAppDriver
         Assert.Equal(plant, SelectedOrchid);
         AssertPlantLabel(Find<Control>("ProfileSurface"), plant);
         Assert.True(VisibleButton(Window, BackToProfile).IsEffectivelyEnabled);
-        await AssertProfileAlbumAsync(main, order);
     }
 
     private static bool DescribesPhoto(Button action, long id)

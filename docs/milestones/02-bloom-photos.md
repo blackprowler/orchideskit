@@ -258,12 +258,12 @@ Checks C01, C02, C06, C07, C08, C09, C10.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Profile heading](../../src/Orchideskit/ProfileTitle.axaml), [Layout specs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileWidthSpecs.cs).
 
-- [ ] The first profile photo becomes the main photo automatically. Adding more pictures leaves the current choice in place.
-- [ ] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
-- [ ] With May, April and March in diary order, cancel removal of the main photo in April. Confirm on retry. Verify March after restart, then May when March is removed, then the sprout when the album is empty.
-- [ ] After confirmed photo removal, verify the stored original, preview and edits are gone. Recover a new backup and verify they stay gone. Earlier backups remain unchanged.
-- [ ] Archive the orchid, back up and recover without the source downloads. The archived profile retains its photos and main photo choice. Restoring the orchid preserves both.
-- [ ] Start with a batch containing a skipped file and dates out of order. Make the first accepted picture main. Replace it and verify it remains main. Remove it among equal dates and again among undated photos. Verify the successor after recovery.
+- [x] The first profile photo becomes the main photo automatically. Adding more pictures leaves the current choice in place.
+- [x] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
+- [x] With May, April and March in diary order, cancel removal of the main photo in April. Confirm on retry. Verify March after restart, then May when March is removed, then the sprout when the album is empty.
+- [x] After confirmed photo removal, verify the stored original, preview and edits are gone. Recover a new backup and verify they stay gone. Earlier backups remain unchanged.
+- [x] Archive the orchid, back up and recover without the source downloads. The archived profile retains its photos and main photo choice. Restoring the orchid preserves both.
+- [x] Start with a batch containing a skipped file and dates out of order. Make the first accepted picture main. Replace it and verify it remains main. Remove it among equal dates and again among undated photos. Verify the successor after recovery.
 
 #### M2-01c Show sidebar thumbnails
 
@@ -590,6 +590,35 @@ Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. St
 - 2026-12-31 · The collector accepted the native Add photos layout at `bd78ec2`. Marked M2-01a done and M2-01b ready for specs. Commit, sync main and stop.
 - 2026-12-31 · Started M2-01b. Proposed [D155](#d155-profile-photo-changes) for the album and safe changes to a saved picture.
 - 2026-12-31 · Reached [M2-01b focused Red](#m2-01b-spec-review). The collector approved D155 and requested commit, sync and stop before implementation.
+- 2026-12-31 · Implemented D155 and the approved restart assertion correction. [Verification and desktop review](#m2-01b-implementation-review) passed with the recorded gaps. Await collector acceptance.
+
+### M2-01b implementation review
+
+**Resumed on Linux at `2f5ff86` · SDK 10.0.405.** The full baseline passed all 1,139 earlier tests. The 30 committed MainPhoto cases still stopped at **View photos**. No skips. Adapted the existing profile workflows to open the album and return, retaining checks for dates, captions, identity, keyboard and pointer access, focus, pending reads and Close.
+
+Added [20 safeguards](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoSafeguardSpecs.cs) and [one rollback case](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoInterruptionSpecs.cs#L99). They cover empty active and archived profiles, missing, changed and hard-linked originals, unrelated damage, cleanup warnings and retry, changes to old files and ownership, and changed bytes under a fresh key after interruption.
+
+**Focused Red.** The combined MainPhoto and ProfilePhoto filters ran 100 cases. Of the 86 failures, 84 reached the missing **View photos** action and two reached the absent accessible sprout. All 51 MainPhoto cases failed. Of the 49 ProfilePhoto cases, 14 passed and 35 failed at the new navigation step. None skipped. The later assertions still needed to run. The SHA-256 of the `sha256sum` list for the 12 changed and new test files in C path order was `c921a6eb8a3c7be71a58402bf7543413ae189353636377cc484a56aa64999558`.
+
+**Implementation.** [The profile](../../src/Orchideskit/ProfileIdentity.cs) places the main picture beside the name. [The album](../../src/Orchideskit/MainWindow.Album.cs) opens in the same pane. [Loading](../../src/Orchideskit/MainWindow.Photos.cs) checks the selected request and picture before displaying a result. [Photo changes](../../src/Orchideskit/OrchidStore.ProfilePhotos.cs) check the owner, album, ID and file key under the writer reservation. Removal and successor selection commit together. [Reconciliation](../../src/Orchideskit/OrchidStore.PictureChanges.cs) checks the collection state, file ownership and digests before deleting superseded copies. An uncertain file stays in place. A later collection change can prevent automatic cleanup.
+
+**Review corrections.** The first build stopped at S3776 in [ProfileFacts](../../src/Orchideskit/ProfileFacts.axaml.cs). Simplified the row mapping. Linux then passed 105 of 107 focused tests. Linux and Windows both failed the two replacement restart cases. The collector approved correcting the [crop assertion](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoInterruptionSpecs.cs#L156). The SQLite scalar for a cleared field is `DBNull`. C# `null` would indicate a missing row. Require exactly one row with all four crop fields SQL NULL and check zero rotation separately.
+
+UI review found that removal could proceed without a visible picture. All [four new cases](../../tests/Orchideskit.Tests/Specs/Workflows/MainPhotoRemovalPreviewSpecs.cs) failed, two on an enabled Remove action and two on missing guidance. [The confirmation](../../src/Orchideskit/PhotoChangeWindow.axaml.cs#L62) keeps Cancel focused and waits for the selected preview. On failure it explains how to cancel and reload. All four passed in the full run. Of 1,194 tests, 1,181 passed and 13 failed with no skips. Alongside the two restart cases, 11 backup and recovery cases tried to scroll the album. [Return to the profile](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.PortableBackup.cs#L28) before checking the reading position. Replaced five concatenated SQL expressions flagged by Semgrep with complete statements using the same parameters.
+
+**Final verification.** The 34 source and test files on `2f5ff86` have SHA-256 `e2f2cc49e5f804c75191f515022e1636e94246a2dc5904e1c29fe6506ad7bbf6` for the `sha256sum` list in C path order, including new files. The transferred patch has SHA-256 `287002425ec11d158030b346634146cf60f7868a9da1aea28813e59201f40fd3`.
+
+Linux full verification passed locked restore, whitespace, 49 Python tests, code health, formatting, Debug build and security. All 1,194 .NET tests passed with no skips. Line coverage was 93.1% overall, 100% Orchid and 95.2% OrchidStore. Windows 11 Pro build 26300 matched all 34 files. Release built with zero warnings and errors. All 145 selected photo, profile width, backup and recovery workflows passed with no skips. Independent technical and UI reviews found no outstanding material issue.
+
+**Native Linux.** On CachyOS under private Xvfb, the light walkthrough at 1264×752 and 720×600 covered main choice, removal and cancellation, next picture and wrap, replacement, restart and the empty sprout. At 1280×800 and 720×600, dark and enlarged text checks covered the profile and album. Keyboard checks reached removal, returned to the opener and cancelled replacement. With a missing preview, Remove stayed disabled until the picture was reloaded. At 720×600 with 150% app text, keeping **View photos** focused on return scrolled the heading out of view. The harness explicitly focused dialogs without a window manager. Local captures and the walkthrough are in `artifacts/m201b-4d6df991/native/index.html`.
+
+**Native Windows.** Four programmatic private desktop scenarios passed with the same UI before the final SQL and test corrections. Light and dark at 720×600 and 1280×781 covered import, selection, removal preview, Cancel and return focus, confirmed removal, replacement, reopening and empty fallback.
+
+**Gaps.** Keep [earlier desktop gaps](#m2-01a-native-file-selection) and [D148](#m2-00c-implementation-review). Physical input, screen reader speech, OS scaling, Windows visual comparison and exact 1280×800 remain open. The tests exercise deferred preview publication and verify replacement pixels after saving. They do not force a same-ID UI completion to arrive mid-replacement.
+
+**Orca** `run_4d6df9914f86` continued on Linux main. Specs `344d7df9f4a8`, `3845deb5832e`, `b58bd15e44eb`, `d240704f2512`, `5d70d3c05520`. Baseline and focused checks `22c9b1a3a3cc`, `48eddc3df24b`, `28e2b9b852a9`, `9ed530c367d2`, `bf644e64a0cf`. Implementation `546d972fb8d1`, `fab8072cddef`, `2e264f116055`, `3e85b6d69d38`. Linux verification `82fb14a1dbd6`, `541a470aab01`, desktop `7620bf961539`, `f490f7b1acd4`, UI review `0bcb313b0115`, `e1a8868b3c73`, Pi `15813f6c88f9`, `ceee77e253b1`, `45847cb9efce`. Windows `d52746867631`, `be49618fb645`, `59bc242f1b1e`. Dispatch IDs omit the `ctx_` prefix. Fresh Codex launches matched the requested models, effort and YOLO. Reopened Linux sessions lacked fresh YOLO confirmation.
+
+The Windows worker reversed the verified patch and confirmed the disposable checkout was clean at `2f5ff86`. Documentation checks `ctx_8396784fcc0c` verified 18 links, four line targets, the story brief and all 14 walkthrough screens in Chromium.
 
 ### M2-01b spec review
 
@@ -974,4 +1003,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**Stop after commit and sync.** The collector approved [D155](#d155-profile-photo-changes) and paused M2-01b before implementation. On resumption, finish the empty-profile and file safeguard cases and adapt the existing album navigation steps. Review focused Red alongside the [30 new workflows](#m2-01b-spec-review) before implementation. Keep sidebar thumbnails for M2-01c and long Notes deferred. Preserve D148 and the [desktop gaps](#m2-01a-native-file-selection).
+**Await collector review of M2-01b.** D155 and the restart assertion correction are approved. Review the [native profile, album and removal results](#m2-01b-implementation-review) for acceptance. Keep sidebar thumbnails for M2-01c, long Notes deferred, D148 and the recorded desktop gaps. No push or sync authorized.

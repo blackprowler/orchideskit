@@ -82,6 +82,7 @@ public sealed class ProfilePhotoFailureSpecs
             Assert.Equal(files, ManagedFiles(db));
             Sql(db, "DROP TRIGGER stop_edit;");
             await app.SavePhotoChangesAsync();
+            await app.ReturnToProfileAsync();
             await app.ReopenAsync();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("April 2023", ""), ("2022", "Blue pot in shade"));
@@ -106,6 +107,7 @@ public sealed class ProfilePhotoFailureSpecs
             var saved = Rows(db);
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("April 2023", ""), ("2021", "Blue pot"));
+            await app.ReturnToProfileAsync();
             await app.ReviewPhotosAsync(first, second);
             app.SetPhotoDraft(0, "2020", "First");
             app.SetPhotoDraft(1, "2019", "Second");

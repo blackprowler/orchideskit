@@ -158,7 +158,7 @@ public sealed partial class CollectionAppDriver
     // Let SQLite take the writer reservation and change the row, but pin the rollback
     // journal at COMMIT. Save the real files to reproduce either side of the interruption.
     internal async Task<(string Path, byte[] Bytes)[]> CapturePictureChangeAsync(bool replace,
-        Action<string>? afterStaging = null)
+        Action<string>? afterStaging = null, Action? beforeCommit = null)
     {
         var root = DatabasePath + ".files";
         var previous = Files(root);
@@ -193,6 +193,7 @@ public sealed partial class CollectionAppDriver
             Assert.True(HoldsCollectionLease);
             Assert.All(previous, file => Assert.True(File.Exists(file)));
             afterStaging?.Invoke(Assert.Single(Files(OriginalsFor(DatabasePath)).Except(previous)));
+            beforeCommit?.Invoke();
             return Require(snapshot);
         }
         finally
@@ -200,6 +201,15 @@ public sealed partial class CollectionAppDriver
             await transaction.RollbackAsync();
             await FinishPictureChangeAsync();
         }
+    }
+
+    internal void AssertPhotoCleanupWarning()
+    {
+        Assert.Empty(Window.OwnedWindows);
+        var warning = Assert.Single(VisibleAnnouncements(), notice =>
+            notice.Contains("saved", StringComparison.OrdinalIgnoreCase));
+        Assert.Matches("(?i)(files?|copies|copy|original|preview)", warning);
+        Assert.Matches("(?i)(remain|still|left|couldn.t|could not|unable|may be)", warning);
     }
 
     private static (string Path, byte[] Bytes)[]? CaptureStagedFiles(string root)

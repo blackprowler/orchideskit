@@ -15,6 +15,8 @@ public sealed partial class CollectionAppDriver
     private Button AddPhotos => VisibleButton(ProfileViewer, "Add photos");
     private Window PhotoDialog => Assert.Single(Window.OwnedWindows);
     private ItemsControl Album => Assert.Single(NamedLists(Window, "Profile photos"));
+    private ScrollViewer AlbumViewer => Require(Album.FindAncestorOfType<ScrollViewer>());
+    internal string[] VisibleAlbumText => VisibleText(Find<Control>("ProfileSurface"));
     private Control[] ReviewRows => Assert.Single(NamedLists(PhotoDialog, "Selected photos"))
         .GetRealizedContainers().ToArray();
 
@@ -90,7 +92,7 @@ public sealed partial class CollectionAppDriver
             notice.Contains("try again", StringComparison.OrdinalIgnoreCase));
     }
 
-    private async Task DismissPhotoDialogAsync(bool escape)
+    private async Task DismissPhotoDialogAsync(bool escape, bool editing = false)
     {
         var dialog = PhotoDialog;
         if (escape)
@@ -100,7 +102,7 @@ public sealed partial class CollectionAppDriver
         }
         else
             UsePhotoControl(dialog, VisibleButton(dialog, "Cancel"), keyboard: false);
-        await AssertPhotoReturnAsync();
+        await AssertPhotoReturnAsync(editing);
     }
 
     internal async Task CancelPhotosAsync(bool escape = false)
@@ -109,14 +111,17 @@ public sealed partial class CollectionAppDriver
         Assert.True(AddPhotos.IsFocused);
     }
 
-    private async Task AssertPhotoReturnAsync()
+    private async Task AssertPhotoReturnAsync(bool editing = false)
     {
         await WaitUntilAsync(() => Window.OwnedWindows.Count == 0 && IsMoreEnabled);
         await Task.Yield();
         Window.UpdateLayout();
         Assert.True(Window.IsVisible);
         Assert.True(HoldsCollectionLease);
-        Assert.True(AddPhotos.IsEffectivelyEnabled);
+        if (editing)
+            Assert.True(VisibleButton(Window, BackToProfile).IsEffectivelyEnabled);
+        else
+            Assert.True(AddPhotos.IsEffectivelyEnabled);
     }
 
     internal void AssertUnreadablePhoto(int index)
@@ -237,7 +242,13 @@ public sealed partial class CollectionAppDriver
 
     internal async Task AssertAlbumAsync(params (string Date, string Caption)[] expected)
     {
-        Assert.Contains("Profile photos", ProfileViewer.GetVisualDescendants().OfType<ItemsControl>()
+        await EnterProfileAlbumAsync(keyboard: false);
+        await AssertOpenAlbumAsync(expected);
+    }
+
+    internal async Task AssertOpenAlbumAsync(params (string Date, string Caption)[] expected)
+    {
+        Assert.Contains("Profile photos", Find<Control>("ProfileSurface").GetVisualDescendants().OfType<ItemsControl>()
             .Select(list => AutomationProperties.GetName(list)));
         await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any(list =>
             list.ItemCount == expected.Length && list.GetVisualDescendants().OfType<Image>()
@@ -258,7 +269,8 @@ public sealed partial class CollectionAppDriver
                 image.IsEffectivelyVisible && image.Source is not null && image.Bounds.Width > 0 && image.Bounds.Height > 0);
             Assert.True(VisibleButton(row, "Edit photo").IsEffectivelyEnabled);
         }
-        Assert.True(AddPhotos.IsEffectivelyEnabled);
+        // ViewPhotosActionAsync checks Add photos on the profile before entering the album.
+        Assert.True(VisibleButton(Window, BackToProfile).IsEffectivelyEnabled);
     }
 
     private Button EditPhotoAction(int index) =>
@@ -276,8 +288,8 @@ public sealed partial class CollectionAppDriver
     internal async Task SavePhotoChangesAsync(bool keyboard = false)
     {
         UsePhotoControl(PhotoDialog, PhotoSave(null), keyboard);
-        await AssertPhotoReturnAsync();
-        await WaitUntilAsync(() => ProfileViewer.GetVisualDescendants().OfType<Button>()
+        await AssertPhotoReturnAsync(editing: true);
+        await WaitUntilAsync(() => Album.GetVisualDescendants().OfType<Button>()
             .Any(action => action.IsFocused && Equals(action.Content, "Edit photo")));
     }
 
@@ -285,7 +297,8 @@ public sealed partial class CollectionAppDriver
     {
         var edit = EditPhotoAction(index);
         Assert.True(edit.IsFocused);
-        AssertFullyVisible(edit, ProfileViewer);
+        AssertFullyVisible(edit, AlbumViewer);
+        AssertInWindow(edit);
     }
 
     internal Task RecordBloomAfterPhotosAsync(string date, string note)

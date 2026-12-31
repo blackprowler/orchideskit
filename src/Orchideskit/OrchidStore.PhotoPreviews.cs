@@ -62,12 +62,12 @@ public sealed partial class OrchidStore
         return () => frame is null || CurrentFrame(id) != frame ? null : LoadPreview(id, frame)?.Path;
     }
 
-    internal byte[] PhotoThumbnail(long id)
+    internal byte[] ProfilePicture(ProfilePhoto photo)
     {
-        var frame = CurrentFrame(id);
-        if (frame is null || LoadPreview(id, frame) is not { } preview)
+        var frame = CurrentFrame(photo.Id);
+        if (frame is null || frame.Key != photo.Key || LoadPreview(photo.Id, frame) is not { } preview)
             throw new IOException("The photo is no longer available as shown.");
-        return PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 160).Thumbnail!;
+        return photo.Main ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 160).Thumbnail!;
     }
 
     private (string Path, byte[] Bytes)? LoadPreview(long id, PhotoFrame frame)

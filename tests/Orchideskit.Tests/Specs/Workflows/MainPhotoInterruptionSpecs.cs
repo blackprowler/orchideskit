@@ -95,6 +95,39 @@ public sealed class MainPhotoInterruptionSpecs
             Assert.Equal(Camera(3), await File.ReadAllBytesAsync(next));
         });
 
+    [Fact]
+    public Task RollingBackAReplacementCannotDiscardChangedBytesUnderTheFreshKey() =>
+        CollectionAppDriver.RunWithSetupAsync(SeedAlbum, async app =>
+        {
+            var db = app.DatabasePath;
+            var next = Download(db, "replacement.jpg", Camera(3));
+            await app.SelectOrchidAsync(5);
+            await app.OpenProfileAlbumAsync(1, [2, 1]);
+            var before = Rows(db);
+            var oldDatabase = await File.ReadAllBytesAsync(db);
+            await app.ReviewReplacementAsync(1, next);
+            var interrupted = await app.CapturePictureChangeAsync(replace: true);
+            var fresh = Path.Combine(OriginalsFor(db), Rows(db)[0].Key);
+            Assert.Contains(interrupted, entry => entry.Path == fresh && entry.Bytes.SequenceEqual(Camera(3)));
+            var changed = Camera(6);
+            await app.ReopenAsync(database =>
+            {
+                RestoreInterruptedFiles(database, interrupted);
+                File.WriteAllBytes(database, oldDatabase);
+                File.WriteAllBytes(fresh, changed);
+            });
+            Assert.Equal(before, Rows(db));
+            Assert.Equal(changed, await File.ReadAllBytesAsync(fresh));
+            await app.SelectOrchidAsync(5);
+            await app.OpenProfileAlbumAsync(1, [2, 1]);
+            await app.ReopenAsync();
+            Assert.Equal(before, Rows(db));
+            Assert.Equal(changed, await File.ReadAllBytesAsync(fresh));
+            Assert.Equal(Camera(3), await File.ReadAllBytesAsync(next));
+            Assert.Equal(Camera(), await File.ReadAllBytesAsync(Path.Combine(OriginalsFor(db), before[0].Key)));
+            AssertPicture(Path.Combine(PreviewsFor(db), before[0].Key + ".jpg"), 32, 48, "BRYG");
+        });
+
     private static Task ReviewChangeAsync(CollectionAppDriver app, bool replace, string next) => replace
         ? app.ReviewReplacementAsync(1, next)
         : app.ReviewPhotoRemovalAsync(1);
@@ -120,7 +153,10 @@ public sealed class MainPhotoInterruptionSpecs
             before[0] = before[0] with { Key = rows[0].Key, Digest = rows[0].Digest };
             Assert.Equal(before, rows);
             Assert.Equal(0L, Sql(db, "SELECT quarter_turns FROM photos WHERE id = 1;"));
-            Assert.Null(Sql(db, "SELECT crop_x FROM photos WHERE id = 1;"));
+            Assert.Equal(1L, Sql(db, """
+                SELECT count(*) FROM photos WHERE id = 1 AND crop_x IS NULL AND crop_y IS NULL
+                    AND crop_width IS NULL AND crop_height IS NULL;
+                """));
             Assert.Equal(Camera(3), File.ReadAllBytes(app.OpenStore().Original(1)));
             AssertPicture(app.OpenStore().Preview(1), 96, 64, "YBGR");
         }

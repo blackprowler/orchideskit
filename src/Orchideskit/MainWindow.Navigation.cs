@@ -235,6 +235,7 @@ public partial class MainWindow
 
         Receipt.Clear();
         DivisionLinks.Children.Clear();
+        HideAlbum();
         var profileLoad = Task.WhenAll(RefreshTimeline(), RefreshPhotos());
         if (OrchidList.SelectedItem is not Orchid plant)
         {
@@ -271,6 +272,7 @@ public partial class MainWindow
 
     private void FocusProfile(ReturnPoint? previous = null)
     {
+        HideAlbum();
         Details.ScrollToHome();
         Profile.ScrollToHome();
         _enteredProfile = true;

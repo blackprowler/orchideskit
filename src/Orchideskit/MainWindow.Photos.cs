@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Data.Common;
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -30,13 +31,13 @@ public partial class MainWindow
         }
     }
 
-    private async Task<ReviewedPhoto[]> ChoosePhotos(OrchidStore store, long orchidId)
+    private async Task<ReviewedPhoto[]> ChoosePhotos(OrchidStore store, long orchidId, bool replace)
     {
         Message.Text = "Choosing photos…";
         var options = new FilePickerOpenOptions
         {
-            Title = "Add profile photos",
-            AllowMultiple = true,
+            Title = replace ? "Replace profile photo" : "Add profile photos",
+            AllowMultiple = !replace,
             FileTypeFilter =
             [
                 new FilePickerFileType("Photos")
@@ -64,6 +65,8 @@ public partial class MainWindow
         if (paths.Length == 0)
             return [];
 
+        if (replace && paths.Length != 1)
+            throw new IOException("Choose one replacement photo.");
         Message.Text = "Checking photos…";
         return await Task.Run(() => store.ReviewPhotos(orchidId, null, paths));
     }
@@ -78,61 +81,93 @@ public partial class MainWindow
         var status = Message.Text;
         var position = Profile.Offset;
         var detailsPosition = Details.Offset;
-        // Hold the original selection, any open Add draft and the collection lease through dismissal.
+        // Hold the opening orchid, any Add draft and the collection lease through dismissal.
         Workspace.IsEnabled = false;
         try
         {
-            ReviewedPhoto[] selection = row is null ? await ChoosePhotos(store, plant.Id) : [];
-            if (row is null && selection.Length == 0)
+            var result = await RunPhotoCommand(store, plant, row, action);
+            if (!result.Saved)
                 return;
 
+            status = result.CleanupPending
+                ? "Photo change saved. Private files may remain. Reopen the collection to retry cleanup."
+                : $"Photos saved for orchid #{plant.Id}.";
             Message.Text = status;
-            var review = new ProfilePhotoWindow(plant, row, selection)
-            {
-                Store = store,
-                RequestedThemeVariant = RequestedThemeVariant
-            };
-            if (await review.ShowReview(this))
-            {
-                status = $"Photos saved for orchid #{plant.Id}.";
-                Message.Text = status;
-                await RefreshPhotos(saved: true);
-            }
+            await RefreshPhotos(saved: true);
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
-            status = "Couldn’t open the photos. Check file access and try again.";
+            status = FileLinkException.Guidance(error) ??
+                "Couldn’t change the photos. Check file access or reopen the profile and try again.";
         }
         finally
         {
             Message.Text = status;
             Workspace.IsEnabled = true;
             if (OrchidList.SelectedItem is Orchid current && current.Id == plant.Id)
-            {
-                Profile.UpdateLayout();
-                Profile.Offset = position;
-                Details.Offset = detailsPosition;
-                Profile.UpdateLayout();
-                var target = row is not null && Album.Items.Contains(row) ? row.EditAction : AddPhotosAction;
-                target.Focus(NavigationMethod.Tab);
-                target.BringIntoView();
-            }
+                FinishPhotoCommand(action, row, position, detailsPosition);
         }
+    }
+
+    private async Task<(bool Saved, bool CleanupPending)> RunPhotoCommand(OrchidStore store, Orchid plant,
+        ProfilePhotoRow? row, Button action)
+    {
+        if (row is not null && action == row.MainAction)
+        {
+            var photo = row.Photo;
+            Message.Text = "Saving main photo…";
+            if (!await Task.Run(() => store.SetMainPhoto(plant.Id, photo)))
+                throw new IOException("Reopen the profile to review the current photos.");
+            return (true, false);
+        }
+
+        var replace = action == row?.ReplaceAction;
+        ReviewedPhoto[] selection = [];
+        if (row is null || replace)
+        {
+            selection = await ChoosePhotos(store, plant.Id, replace);
+            if (selection.Length == 0)
+                return (false, false);
+        }
+
+        Message.Text = null;
+        if (row is not null && (replace || action == row.RemoveAction))
+        {
+            var change = new PhotoChangeWindow { Store = store };
+            var saved = await change.ShowChange(this, plant, row, replace ? selection.Single() : null);
+            return (saved, change.CleanupPending);
+        }
+
+        var review = new ProfilePhotoWindow(plant, row, selection)
+        {
+            Store = store,
+            RequestedThemeVariant = RequestedThemeVariant
+        };
+        return (await review.ShowReview(this), false);
+    }
+
+    private void FinishPhotoCommand(Button action, ProfilePhotoRow? row, Vector position, Vector details)
+    {
+        if (PhotoAlbum.IsVisible && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
+        {
+            ReturnToProfile();
+            return;
+        }
+        if (row is not null)
+        {
+            if (!PhotoAlbum.Rows.Items.Contains(row))
+                action = PhotoAlbum.BackAction;
+            else if (!action.IsVisible)
+                action = row.EditAction;
+        }
+        RestorePhotoFocus(action, position, details);
     }
 
     private async void ReloadPhotos(object? sender, RoutedEventArgs e)
     {
-        AddPhotosAction.Focus(NavigationMethod.Tab);
+        var target = PhotoAlbum.IsVisible ? PhotoAlbum.BackAction : AddPhotosAction;
+        target.Focus(NavigationMethod.Tab);
         await RefreshPhotos();
-    }
-
-    private void ClearAlbum()
-    {
-        foreach (var row in Album.Items.OfType<ProfilePhotoRow>())
-            row.ClearPicture();
-        Album.ItemsSource = null;
-        PhotoMessage.Text = null;
-        ReloadPhotosAction.IsVisible = false;
     }
 
     private bool CurrentAlbum(int request) => request == _photoRequest && !_closeAfterReads;
@@ -152,19 +187,8 @@ public partial class MainWindow
             if (!CurrentAlbum(request))
                 return;
 
-            // Show the rows immediately. Once the previous load finishes, only the
-            // current request can start another thumbnail on this window's UI thread.
-            var rows = ShowAlbum(photos);
-            await _thumbnailLoad;
-            foreach (var row in rows)
-            {
-                if (!CurrentAlbum(request))
-                    return;
-                if (row.Picture.Source is not null)
-                    continue;
-                _thumbnailLoad = LoadThumbnail(store, request, row, saved);
-                await _thumbnailLoad;
-            }
+            ShowAlbum(photos);
+            QueuePictures(saved);
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
@@ -180,51 +204,67 @@ public partial class MainWindow
         }
     }
 
-    private async Task LoadThumbnail(OrchidStore store, int request, ProfilePhotoRow row, bool saved)
+    private void QueuePictures(bool saved)
     {
-        var id = row.Photo.Id;
+        if (_store is not { } store || PhotoAlbum.Rows.ItemCount == 0)
+            return;
+        // Publish the rows first. Browsing and editing stay available while the one active
+        // read drains. Recheck the selection before starting any queued work.
+        _pendingReads++;
+        _thumbnailLoad = LoadPictures(store, _photoRequest, saved);
+    }
+
+    private async Task LoadPictures(OrchidStore store, int request, bool saved)
+    {
         try
         {
-            var bytes = await Task.Run(() => store.PhotoThumbnail(id));
-            if (CurrentAlbum(request))
-                row.Picture.Source = ProfilePhotoRow.DecodeThumbnail(bytes);
+            await _thumbnailLoad;
+            if (!CurrentAlbum(request))
+                return;
+
+            var rows = PhotoAlbum.Rows.Items.OfType<ProfilePhotoRow>().OrderByDescending(row => row.Photo.Main);
+            foreach (var row in rows)
+            {
+                if (!CurrentAlbum(request) || (!row.Photo.Main && !PhotoAlbum.IsVisible))
+                    return;
+                if (row.NeedsPicture)
+                    await LoadPicture(store, request, row, saved);
+            }
         }
-        catch (Exception error) when (IsPhotoFailure(error))
+        finally
         {
-            if (CurrentAlbum(request))
-                OfferPhotoReload(saved, error);
+            CompleteRead();
         }
     }
 
-    private List<ProfilePhotoRow> ShowAlbum(List<ProfilePhoto> photos)
+    private async Task LoadPicture(OrchidStore store, int request, ProfilePhotoRow row, bool saved)
     {
-        // Metadata edits and appends leave every existing picture and its framing unchanged.
-        var existing = Album.Items.OfType<ProfilePhotoRow>().ToDictionary(row => row.Photo.Id);
-        var rows = new List<ProfilePhotoRow>(photos.Count);
-        foreach (var photo in photos)
+        var photo = row.Photo;
+        try
         {
-            if (!existing.Remove(photo.Id, out var row))
-            {
-                row = new ProfilePhotoRow();
-                row.EditAction.Click += OpenPhotos;
-            }
-            row.ShowPhoto(photo);
-            rows.Add(row);
+            var bytes = await Task.Run(() => store.ProfilePicture(photo));
+            if (!CurrentAlbum(request) || row.Photo != photo)
+                return;
+            if (photo.Main)
+                MainPicture.Source = null;
+            row.ShowPicture(bytes);
+            if (photo.Main)
+                MainPicture.Source = row.Picture.Source;
         }
-        foreach (var removed in existing.Values)
-            removed.ClearPicture();
-        PhotoMessage.Text = null;
-        ReloadPhotosAction.IsVisible = false;
-        Album.ItemsSource = rows;
-        return rows;
+        catch (Exception error) when (IsPhotoFailure(error))
+        {
+            if (!CurrentAlbum(request) || row.Photo != photo)
+                return;
+            row.ClearPicture(failed: true);
+            OfferPhotoReload(saved, error);
+        }
     }
 
     private void OfferPhotoReload(bool saved, Exception error)
     {
         var confirmation = saved ? "Photos saved. " : "";
         var guidance = FileLinkException.Guidance(error) ?? "Couldn’t display all photos. Check folder access and free space.";
-        PhotoMessage.Text = $"{confirmation}{guidance} Choose Reload photos.";
-        ReloadPhotosAction.IsVisible = true;
+        PhotoFeedback($"{confirmation}{guidance} Choose Reload photos.");
     }
 
     private static bool IsPhotoFailure(Exception error) => error is DbException or IOException or

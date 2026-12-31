@@ -35,14 +35,16 @@ public sealed class ProfilePhotoInputSpecs
             var c = Download(db, "another.png", Picture());
             await app.VisitPhotoProfileAsync(dark, keyboard);
             await app.ReviewByInputAsync(keyboard, a, b, c);
-            await app.AssertAlbumAsync(("29 February 2024", ""), ("February 2023", "New roots"));
+            await app.EnterProfileAlbumAsync(keyboard);
+            await app.AssertOpenAlbumAsync(("29 February 2024", ""), ("February 2023", "New roots"));
             await app.CancelPhotoEditAsync(0, keyboard);
             await app.EditPhotoAsync(0, keyboard);
             app.AssertPhotoDraft(0, "2024-02-29", "");
             app.TypeSavedCaption("Fresh spike", keyboard);
             await app.SavePhotoChangesAsync(keyboard);
             app.AssertPhotoEditFocused(0);
-            await app.AssertAlbumAsync(("29 February 2024", "Fresh spike"), ("February 2023", "New roots"));
+            await app.AssertOpenAlbumAsync(("29 February 2024", "Fresh spike"), ("February 2023", "New roots"));
+            await app.ReturnToProfileAsync(keyboard);
             AssertOriginals(db, Picture(), Camera());
         }, new(width, height));
 
@@ -111,6 +113,7 @@ public sealed class ProfilePhotoInputSpecs
             await app.EditPhotoAsync(0);
             app.SetPhotoDraft(0, "2023", "Only once");
             await app.RepeatWhileSavingPhotosAsync(null);
+            await app.ReturnToProfileAsync();
             Assert.Equal(1L, Sql(db, "SELECT count(*) FROM writes;"));
             Assert.Equal(before[1].Id, Sql(db, "SELECT photo FROM writes;"));
             Sql(db, "DROP TRIGGER count_writes; DROP TABLE writes;");

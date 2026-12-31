@@ -71,6 +71,9 @@ public partial class MainWindow : Window
     {
         Choices.ChoiceChanged += Review.SetChecked;
         Review.AddEvent.Click += OpenSelectionEvent;
+        PhotoAlbum.BackAction.Click += (_, _) => ReturnToProfile();
+        PhotoAlbum.AddAction.Click += OpenPhotos;
+        PhotoAlbum.ReloadAction.Click += ReloadPhotos;
         Receipt.ReviewEntries.Click += OpenActivity;
         Activity.Reload.Click += OpenActivity;
         Activity.SwitchList.Click += OpenActivity;

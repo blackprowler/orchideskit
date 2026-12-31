@@ -25,6 +25,7 @@ public sealed partial class CollectionAppDriver
         Search("Vanda");
         await SelectOrchidAsync(5);
         await AssertAlbumAsync(("February 2024", PortableBackupData.PrivateCaption), ("Date unknown", ""));
+        await ReturnToProfileAsync();
         ProfileViewer.Offset = new Vector(0, 100);
         Window.UpdateLayout();
         Assert.True(ProfileViewer.Offset.Y > 0);

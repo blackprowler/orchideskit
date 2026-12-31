@@ -111,6 +111,7 @@ public sealed partial class CollectionAppDriver
     internal async Task SelectBeforeThumbnailAsync(long orchidId, long photoId, int index = 0)
     {
         await SelectOrchidAsync(orchidId);
+        await EnterProfileAlbumAsync(keyboard: false);
         await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any(list => list.ItemCount > index));
         Window.UpdateLayout();
         Assert.Equal(orchidId, SelectedOrchid?.Id);
@@ -142,9 +143,9 @@ public sealed partial class CollectionAppDriver
         Assert.True(PhotoSave(null).IsEffectivelyEnabled);
     }
 
-    internal async Task DismissOpenPhotoDialogAsync()
+    internal async Task DismissOpenPhotoDialogAsync(bool editing = false)
     {
         if (Window.OwnedWindows.Count > 0)
-            await DismissPhotoDialogAsync(escape: true);
+            await DismissPhotoDialogAsync(escape: true, editing: editing);
     }
 }

@@ -109,11 +109,11 @@ public sealed partial class CollectionAppDriver
     internal async Task CancelPhotoEditAsync(int index, bool keyboard)
     {
         await EditPhotoAsync(index, keyboard);
-        var position = ProfileViewer.Offset;
+        var position = AlbumViewer.Offset;
         TypePhotoText(PhotoField(0, "Caption"), "Discard", keyboard);
-        await DismissPhotoDialogAsync(escape: keyboard);
+        await DismissPhotoDialogAsync(escape: keyboard, editing: true);
         AssertPhotoEditFocused(index);
-        Assert.Equal(position, ProfileViewer.Offset);
+        Assert.Equal(position, AlbumViewer.Offset);
     }
 
     internal void TypeSavedCaption(string value, bool keyboard) =>
@@ -183,7 +183,7 @@ public sealed partial class CollectionAppDriver
         finally
         {
             await transaction.RollbackAsync();
-            await AssertPhotoReturnAsync();
+            await AssertPhotoReturnAsync(editing: count is null);
         }
     }
 

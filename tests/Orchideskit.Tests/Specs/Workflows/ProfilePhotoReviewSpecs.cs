@@ -64,10 +64,15 @@ public sealed class ProfilePhotoReviewSpecs
             await app.HoldPreviewPublicationAsync(async () =>
             {
                 await app.SelectBeforeThumbnailAsync(5, first.Id);
+                await app.ReturnToProfileAsync();
                 await app.SelectBeforeThumbnailAsync(17, other.Id);
+                await app.ReturnToProfileAsync();
                 await app.SelectBeforeThumbnailAsync(5, first.Id);
             });
-            await app.AssertAlbumAsync(("April 2023", ""), ("2021", "Blue pot"));
+            await app.AssertOpenAlbumAsync(("April 2023", ""), ("2021", "Blue pot"));
+            Assert.DoesNotContain("Other plant", app.VisibleAlbumText);
+            Assert.DoesNotContain("Reload photos", app.VisibleAlbumText);
+            await app.ReturnToProfileAsync();
             Assert.DoesNotContain("Other plant", app.VisibleProfileText);
             Assert.DoesNotContain("Reload photos", app.VisibleProfileText);
             // Close drains even superseded reads. A discarded result would still leave its
@@ -97,6 +102,7 @@ public sealed class ProfilePhotoReviewSpecs
             await app.CloseDuringPreviewPublicationAsync(async () =>
             {
                 await app.SelectBeforeThumbnailAsync(5, active.Id);
+                await app.ReturnToProfileAsync();
                 await app.SelectBeforeThumbnailAsync(17, queued.Id);
             });
             Assert.True(File.Exists(activePreview), "Close did not wait for the active preview to finish.");
@@ -125,9 +131,10 @@ public sealed class ProfilePhotoReviewSpecs
             }
             finally
             {
-                await app.DismissOpenPhotoDialogAsync();
+                await app.DismissOpenPhotoDialogAsync(editing: true);
             }
             app.AssertPhotoEditFocused(1);
+            await app.ReturnToProfileAsync();
             await app.ReopenAsync();
             await app.SelectOrchidAsync(5);
             await app.AssertAlbumAsync(("April 2023", ""), ("2022", "Blue pot in shade"));

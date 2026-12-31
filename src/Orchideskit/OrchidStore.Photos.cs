@@ -10,7 +10,7 @@ internal sealed record ReviewedPhoto(string Path, string? CaptureDate, bool Dupl
 
 internal sealed record PhotoImport(string Path, string? ProfileDate, string Caption, string? Digest);
 
-internal sealed record ProfilePhoto(long Id, string? Date, string Caption);
+internal sealed record ProfilePhoto(long Id, string? Date, string Caption, string Key, bool Main);
 
 internal sealed class PhotoChangedException(string path)
     : IOException($"“{Path.GetFileName(path)}” changed after review. Cancel and choose the photos again.")
@@ -42,8 +42,13 @@ public sealed partial class OrchidStore
         using var connection = CollectionConnection();
         connection.Open();
         using var command = connection.CreateCommand();
+        return ReadProfilePhotos(command, orchidId);
+    }
+
+    private static List<ProfilePhoto> ReadProfilePhotos(SqliteCommand command, long orchidId)
+    {
         command.CommandText = """
-            SELECT id, profile_date, caption FROM photos
+            SELECT id, profile_date, caption, hex(file_key), main_for IS NOT NULL FROM photos
             WHERE orchid_id = $orchid AND event_id IS NULL
             ORDER BY profile_date DESC, id;
             """;
@@ -51,7 +56,8 @@ public sealed partial class OrchidStore
         using var rows = command.ExecuteReader();
         var photos = new List<ProfilePhoto>();
         while (rows.Read())
-            photos.Add(new(rows.GetInt64(0), rows.IsDBNull(1) ? null : rows.GetString(1), rows.GetString(2)));
+            photos.Add(new(rows.GetInt64(0), rows.IsDBNull(1) ? null : rows.GetString(1), rows.GetString(2),
+                rows.GetString(3), rows.GetBoolean(4)));
         return photos;
     }
 
@@ -65,10 +71,9 @@ public sealed partial class OrchidStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE photos SET profile_date = $date, caption = $caption
-            WHERE id = $id AND orchid_id = $orchid AND event_id IS NULL;
+            WHERE id = $id AND orchid_id = $orchid AND event_id IS NULL AND file_key = $expected;
             """;
-        command.Parameters.AddWithValue("$id", photo.Id);
-        command.Parameters.AddWithValue("$orchid", orchidId);
+        BindProfileTarget(command, orchidId, photo);
         command.Parameters.AddWithValue("$date", (object?)photo.Date ?? DBNull.Value);
         command.Parameters.AddWithValue("$caption", photo.Caption);
         return command.ExecuteNonQuery() == 1;

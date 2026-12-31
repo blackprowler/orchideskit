@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Orchideskit.ProfileAlbum">
+  <StackPanel Margin="4,4,12,12" Spacing="12">
+    <WrapPanel ItemSpacing="16" LineSpacing="8">
+      <Button x:Name="BackAction" TabIndex="2" Content="Back to profile" Classes="quiet">
+        <Button.Tag>
+          <StreamGeometry>M3 10H17 M9 4L3 10 9 16</StreamGeometry>
+        </Button.Tag>
+      </Button>
+      <TextBlock x:Name="PlantLabel" Classes="section" TextWrapping="Wrap" VerticalAlignment="Center"
+                 AutomationProperties.HeadingLevel="1" />
+    </WrapPanel>
+    <WrapPanel ItemSpacing="20" LineSpacing="8">
+      <TextBlock Text="Profile photos" FontWeight="SemiBold" FontSize="{DynamicResource PlantTitleSize}"
+                 VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+      <Button x:Name="AddAction" TabIndex="2" Content="Add photos" />
+    </WrapPanel>
+    <StackPanel Spacing="6" IsVisible="{Binding #ReloadAction.IsVisible}">
+      <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <Button x:Name="ReloadAction" TabIndex="2" Content="Reload photos" IsVisible="False"
+              AutomationProperties.HelpText="{Binding #Message.Text}" />
+    </StackPanel>
+    <ItemsControl x:Name="Rows" AutomationProperties.Name="Profile photos" />
+  </StackPanel>
+</UserControl>
