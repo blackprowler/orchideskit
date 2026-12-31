@@ -161,16 +161,6 @@ public partial class MainWindow
         await RefreshTimeline();
     }
 
-    private void CompleteRead()
-    {
-        if (--_pendingReads == 0 && _closeAfterReads)
-        {
-            _closeAfterReads = false;
-            Workspace.IsEnabled = true;
-            Close();
-        }
-    }
-
     private void RevealSavedTimelineEvent(long? editedId, bool addingChildren)
     {
         Profile.UpdateLayout();

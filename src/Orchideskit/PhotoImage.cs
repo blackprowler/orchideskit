@@ -15,6 +15,7 @@ internal static class PhotoImage
     // One picture at a time. Bound both compressed input and the allocation before decoding.
     internal const int MaximumBytes = 128 * 1024 * 1024;
     private const int LongEdge = 2048;
+    private const int SidebarEdge = 128; // Fill a 32 DIP square at 2× even for a 2:1 photo.
 
     internal static (string? CaptureDate, byte[]? Thumbnail) Inspect(byte[] bytes, int? thumbnailEdge = null)
     {
@@ -22,19 +23,38 @@ internal static class PhotoImage
         using var codec = SKCodec.Create(data);
         using var bitmap = Decode(codec, bytes);
         var date = PhotoMetadata.CaptureDate(bytes, codec.EncodedFormat);
-        return (date, thumbnailEdge is int edge ? Thumbnail(bitmap, codec.EncodedOrigin, edge) : null);
+        return (date, thumbnailEdge is int edge ? Thumbnail(bitmap, codec, edge) : null);
     }
 
-    private static byte[] Thumbnail(SKBitmap bitmap, SKEncodedOrigin origin, int longEdge)
+    private static byte[] Thumbnail(SKBitmap bitmap, SKCodec codec, int longEdge)
     {
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
-        using var small = Render(image, origin, null, longEdge, SKColors.White);
+        using var small = Render(image, codec, null, longEdge, SKColors.White);
         using var encoded = small.Encode(SKEncodedImageFormat.Jpeg, 90)
             ?? throw new IOException("Could not encode the thumbnail.");
         return encoded.ToArray();
     }
 
-    private static SKBitmap Decode([NotNull] SKCodec? codec, ReadOnlySpan<byte> bytes)
+    internal static SKImage Sidebar(byte[] bytes, PhotoFrame? edits)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        using var bitmap = Decode(codec, bytes, sidebar: true, edits: edits);
+        using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
+        return Render(image, codec, edits, SidebarEdge, SKColors.White);
+    }
+
+    private static SKSizeI SidebarSize(SKCodec codec, PhotoFrame? edits)
+    {
+        // A tightly cropped original needs enough decoded pixels for the crop itself.
+        var source = codec.Info;
+        var crop = OrientedCrop(source.Width, source.Height, codec.EncodedOrigin, edits).Crop;
+        var edge = Math.Max(crop.Width, crop.Height);
+        return edge > SidebarEdge ? codec.GetScaledDimensions((float)SidebarEdge / edge) : source.Size;
+    }
+
+    private static SKBitmap Decode([NotNull] SKCodec? codec, ReadOnlySpan<byte> bytes,
+        bool sidebar = false, PhotoFrame? edits = null)
     {
         if (codec is null || !CompleteImage(bytes, codec.EncodedFormat))
             throw new IOException("Choose a complete JPEG, PNG or WebP picture.");
@@ -43,10 +63,12 @@ internal static class PhotoImage
             (long)info.Width * info.Height > 64_000_000)
             throw new IOException("The picture is too large to open safely.");
 
+        // Apply the source limits before asking the codec for a supported smaller raster.
+        var size = sidebar ? SidebarSize(codec, edits) : info.Size;
         var bitmap = new SKBitmap();
         try
         {
-            var pixels = new SKImageInfo(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            var pixels = new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
             if (!bitmap.TryAllocPixels(pixels) || codec.GetPixels(pixels, bitmap.GetPixels()) != SKCodecResult.Success)
                 throw new IOException("The picture could not be fully decoded.");
             bitmap.SetImmutable();
@@ -73,7 +95,7 @@ internal static class PhotoImage
         using var codec = SKCodec.Create(data);
         using var bitmap = Decode(codec, bytes);
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
-        using var preview = Render(image, codec.EncodedOrigin, frame, LongEdge, SKColors.White);
+        using var preview = Render(image, codec, frame, LongEdge, SKColors.White);
         using var jpeg = preview.Encode(SKEncodedImageFormat.Jpeg, 88)
             ?? throw new IOException("Could not encode the display copy.");
 
@@ -93,7 +115,7 @@ internal static class PhotoImage
             return image;
 
         using (image)
-            return Render(image, codec.EncodedOrigin, null, Math.Max(image.Width, image.Height), SKColors.Transparent);
+            return Render(image, codec, null, Math.Max(image.Width, image.Height), SKColors.Transparent);
     }
 
     internal static bool Matches(ReadOnlySpan<byte> bytes, PhotoFrame frame) =>
@@ -130,9 +152,10 @@ internal static class PhotoImage
         return (width, height, crop);
     }
 
-    private static SKImage Render(SKImage image, SKEncodedOrigin origin, PhotoFrame? frame, int longEdge, SKColor background)
+    private static SKImage Render(SKImage image, SKCodec codec, PhotoFrame? frame, int longEdge, SKColor background)
     {
-        var (width, height, crop) = OrientedCrop(image.Width, image.Height, origin, frame);
+        var source = codec.Info;
+        var (width, height, crop) = OrientedCrop(source.Width, source.Height, codec.EncodedOrigin, frame);
         var turns = frame?.Turns ?? 0;
         var (w, h) = turns % 2 == 0 ? (crop.Width, crop.Height) : (crop.Height, crop.Width);
         var scale = Math.Min(1, (double)longEdge / Math.Max(w, h));
@@ -144,7 +167,9 @@ internal static class PhotoImage
         canvas.Scale((float)target.Width / w, (float)target.Height / h);
         canvas.RotateDegrees(turns * 90);
         canvas.Translate((width - crop.Width) / 2f - crop.X, (height - crop.Height) / 2f - crop.Y);
-        ApplyOrigin(canvas, origin);
+        ApplyOrigin(canvas, codec.EncodedOrigin);
+        // Saved edits use original coordinates even when the codec downsampled during decode.
+        canvas.Scale((float)source.Width / image.Width, (float)source.Height / image.Height);
         canvas.DrawImage(image, -image.Width / 2f, -image.Height / 2f, new SKSamplingOptions(SKFilterMode.Linear));
         // Share the completed pixels with SKImage, including for a full-size camera rotation.
         target.SetImmutable();

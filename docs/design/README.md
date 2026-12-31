@@ -132,7 +132,7 @@ In **Select entries**, Space checks an entry or group. Enter expands a group and
 
 ### M2 sidebar thumbnails
 
-The collector chose **B** in the [sidebar study](sketches/m2-sidebar.html) ([still image](sketches/m2-sidebar.png), [D118](../milestones/02-bloom-photos.md#sidebar-thumbnails)). This is the target for [M2-01](../milestones/02-bloom-photos.md#m2-01-add-photos-to-an-orchid-profile). The [current collection row](../../src/Orchideskit/OrchidResults.axaml) still shows text alone.
+The collector chose **B** in the [sidebar study](sketches/m2-sidebar.html) ([still image](sketches/m2-sidebar.png), [D118](../milestones/02-bloom-photos.md#sidebar-thumbnails)). Use the same [thumbnail](../../src/Orchideskit/SidebarThumbnail.axaml) in [My orchids and Archive](../../src/Orchideskit/OrchidResults.axaml) and [Select orchids](../../src/Orchideskit/OrchidChoices.axaml).
 
 | From left to right | Regular list | Narrow list or larger text |
 | --- | --- | --- |
@@ -142,6 +142,8 @@ The collector chose **B** in the [sidebar study](sketches/m2-sidebar.html) ([sti
 | ID | Align `#ID` at the trailing edge. | Keep it on one line beside the wrapped name. |
 
 Keep the row a single selection target. Clicking the picture selects the orchid. Arrows move through the list. Enter or double-click still focuses the profile heading. Announce the name and ID once, with no extra Tab stop for the image. Keep keyboard focus distinct from selection.
+
+In **Select orchids**, put the picture inside the checkbox and give the distinguishing note the full width below the picture, name and ID. Clicking the picture toggles the checkbox once. Preserve the [selection controls](../milestones/01.5-desktop-experience.md#decision-log) and checked plants across searches.
 
 Show the same saved photo and edits as the profile. A square thumbnail must leave the saved crop untouched. Reserve its space while the preview loads. Filtering, scrolling or switching plants must never show a previous row’s picture. Event photos never fill this space. Follow the [main photo removal rule](../milestones/02-bloom-photos.md#removing-a-photo) in both places.
 

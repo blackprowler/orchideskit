@@ -77,7 +77,12 @@ internal sealed partial class ProfileAlbum
     internal static Bitmap DecodeOriginal(byte[] bytes)
     {
         using var image = PhotoImage.Original(bytes);
-        using var pixels = image.PeekPixels() ?? throw new IOException("Could not read the original.");
+        return CopyPixels(image);
+    }
+
+    internal static Bitmap CopyPixels(SkiaSharp.SKImage image)
+    {
+        using var pixels = image.PeekPixels() ?? throw new IOException("Could not read the picture.");
         var format = pixels.ColorType == SkiaSharp.SKColorType.Bgra8888 ? PixelFormat.Bgra8888 : PixelFormat.Rgba8888;
         return new Bitmap(format, AlphaFormat.Premul, pixels.GetPixels(), new PixelSize(image.Width, image.Height),
             new Vector(96, 96), pixels.RowBytes);

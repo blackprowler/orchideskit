@@ -4,11 +4,15 @@
              x:Class="Orchideskit.OrchidChoices">
   <UserControl.DataTemplates>
     <DataTemplate DataType="local:Orchid" x:DataType="local:Orchid">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto"
-            AutomationProperties.AccessibilityView="Raw">
-        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="1" Text="{Binding Id, StringFormat='#{0}'}" Classes="caption" />
-        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Notes}" Classes="caption"
+      <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto"
+            Background="Transparent" AutomationProperties.AccessibilityView="Raw">
+        <local:SidebarThumbnail />
+        <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"
+                   AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Grid.Column="2" Text="{Binding Id, StringFormat='#{0}'}" Classes="caption" VerticalAlignment="Center"
+                   AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Notes}" Classes="caption" Margin="0,4,0,0"
+                   AutomationProperties.AccessibilityView="Raw"
                    MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap"
                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </Grid>

@@ -12,7 +12,7 @@
     </Style>
     <Style Selector="ListBoxItem" x:DataType="local:Orchid">
       <Setter Property="MinHeight" Value="40" />
-      <Setter Property="Padding" Value="1,7,12,7" />
+      <Setter Property="Padding" Value="1,2,12,2" />
       <Setter Property="CornerRadius" Value="7" />
       <Setter Property="BorderThickness" Value="2" />
       <Setter Property="AutomationProperties.Name">
@@ -34,11 +34,15 @@
   </ListBox.Styles>
   <ListBox.ItemTemplate>
     <DataTemplate x:DataType="local:Orchid">
-      <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="3,32,*,Auto" ColumnSpacing="8" Background="Transparent"
+            AutomationProperties.AccessibilityView="Raw">
         <Border CornerRadius="2" Height="20" VerticalAlignment="Center" Background="{DynamicResource SystemControlBackgroundAccentBrush}"
                 IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
-        <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
+        <local:SidebarThumbnail Grid.Column="1" />
+        <TextBlock Grid.Column="2" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"
+                   AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center"
+                   AutomationProperties.AccessibilityView="Raw" />
       </Grid>
     </DataTemplate>
   </ListBox.ItemTemplate>

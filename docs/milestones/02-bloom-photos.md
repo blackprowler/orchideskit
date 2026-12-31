@@ -149,9 +149,9 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-01 Add photos to an orchid profile](#m2-01-add-photos-to-an-orchid-profile) | Group | M2-01a–M2-01c |
 | [M2-01a Add and date profile photos](#m2-01a-add-and-date-profile-photos) | Done | M2-00d, [M1.5-01](01.5-desktop-experience.md#m15-01-browse-without-leaving-the-list) |
 | [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Done | M2-01a |
-| [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Backlog | M2-01b |
+| [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | In progress | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
-| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Backlog | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
+| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Ready | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
 | [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Backlog | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Backlog | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
@@ -280,18 +280,19 @@ References [Diary design](../design/README.md#m2-photo-diary), [Profile heading]
 
 #### M2-01c Show sidebar thumbnails
 
-Decisions D118, D119, D125, D128, D136, D139, D143, D144. Use a prepared event photo until M2-02a supports attachments. Check the [sidebar design](#sidebar-thumbnails) as previews load.
+Decisions D118, D119, D125, D128, D136, D139, D143, D144, D161. Use a prepared event photo until M2-02a supports attachments. Check the [sidebar design](#sidebar-thumbnails) as previews load.
 
 Checks C02, C06, C11.
 
 References [Row design](../design/README.md#m2-sidebar-thumbnails), [Rows](../../src/Orchideskit/OrchidResults.axaml), [Selection specs](../../tests/Orchideskit.Tests/Specs/Workflows/OrchidSelectionWorkflowSpecs.cs).
 
-- [ ] Add an event photo first. The sidebar still shows the sprout. Add the first profile photo and verify it becomes the main photo automatically. Adding more pictures leaves the current choice in place.
-- [ ] Give two same-name orchids different main photos. Change one and verify that only its profile and sidebar thumbnail update, including after restart. An orchid without a main photo shows the sprout even if it has event photos.
-- [ ] Add profile photos out of date order. With May, April and March displayed and April set as main, cancel removal and keep April. Confirm removal and verify March on the profile and sidebar after restart. Remove March to wrap to May, then May to see both sprouts. Removing a different picture never changes the main photo.
-- [ ] Check [option B](#sidebar-thumbnails) at regular width, at the 240 DIP minimum and back. Keep the 40 DIP minimum row height, wrap long names and keep IDs aligned. Verify a single accessible name with plant name and ID, visible selection and distinct keyboard focus. Clicking the image selects the row.
-- [ ] Filter, scroll and switch #124 → #123 → #124 while previews load. Verify each photo stays with its own ID, the list keeps its position and Enter still focuses the profile heading.
-- [ ] Replace the main picture. Check the profile and thumbnail update together even if a previous load finishes late. Verify both with a photo-heavy collection.
+- [x] Add an event photo first. The sidebar still shows the sprout. Add the first profile photo and verify it becomes the main photo automatically. Adding more pictures leaves the current choice in place.
+- [x] Give two same-name orchids different main photos. Change one and verify that only its profile and sidebar thumbnail update, including after restart. An orchid without a main photo shows the sprout even if it has event photos.
+- [x] Add profile photos out of date order. With May, April and March displayed and April set as main, cancel removal and keep April. Confirm removal and verify March on the profile and sidebar after restart. Remove March to wrap to May, then May to see both sprouts. Removing a different picture never changes the main photo.
+- [x] Check [option B](#sidebar-thumbnails) at regular width, at the 240 DIP minimum and back. Keep the 40 DIP minimum row height, wrap long names and keep IDs aligned. Verify a single accessible name with plant name and ID, visible selection and distinct keyboard focus. Clicking the image selects the row.
+- [x] In **Select orchids**, check the same picture or sprout beside the name, ID and distinguishing note. Clicking the picture toggles the checkbox once. Keep one Tab stop for the list, move with arrows and toggle with Space. Keep checked plants across searches.
+- [x] Filter, scroll and switch #124 → #123 → #124 while previews load. Verify each photo stays with its own ID, the list keeps its position and Enter still focuses the profile heading.
+- [x] Replace the main picture. Check the profile and thumbnail update together even if a previous load finishes late. Verify both with a photo-heavy collection.
 
 ### M2-02 Manage event photos
 
@@ -483,6 +484,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D158 | All desktop workflows | The collector confirmed [one interaction for the same task](../design/README.md#one-interaction-for-the-same-task). Reuse the same gallery across entry points, the same calendar for editable dates and the same scrolling behavior across views. |
 | D159 | M2-01b | **Tier 3 · 2026-12-31.** The collector approved building the [profile diary](#d159-profile-diary) now and testing the shared actions on every selected photo in place of requiring buttons on every row. |
 | D160 | M2-01b, M2-04 | **Tier 3.** The collector requested the [complete viewing controls](#d160-profile-viewer) from scene 3 now for profile photos. Repeat the checks with both albums and History in M2-04. |
+| D161 | M2-01c | **Tier 3.** [Load sidebar thumbnails](#d161-sidebar-thumbnails) as rows come into view. Preserve selection, scroll and keyboard focus. |
 
 ### D145 Photo storage and recovery
 
@@ -566,6 +568,16 @@ Keep the selected ID through resize, date correction and replacement. Use one [a
 
 Read the selected, verified original on demand at full resolution with orientation only. Preserve the edited preview for return or retry. Apply [D152](#d152-profile-photo-failures-and-late-previews) to late reads and close. A change of picture returns to a fitted preview. Keep the same viewer and selected actions in dark full screen. F toggles the mode. Escape leaves full screen before leaving original inspection or the diary. Restore window state, picture, reading position and focus on **Full screen**. No schema or saved framing changes.
 
+### D161 Sidebar thumbnails
+
+Keep the [approved square](#sidebar-thumbnails) in place while the main picture loads. Show the sprout for an orchid without a main profile photo. Keep one accessible selection target per row. Preserve the existing list for screen readers.
+
+The collector chose thumbnails in **My orchids**, **Archive** and **Select orchids**. In the checkbox list, keep the picture inside the checkbox and preserve the distinguishing note. Keep the review and its actions unchanged.
+
+Prioritize the selected profile. Read visible thumbnails one at a time off the UI thread, decode at small sizes and release pictures that leave view. Apply saved edits. A missing or unreadable preview must leave other rows usable. Allow a retry on refresh. Sidebar reads leave the collection and its files unchanged.
+
+After a committed photo change, clear the affected thumbnail and reject earlier results. Check the collection, orchid, main picture and saved edits before displaying a result. Drop queued work on recovery or close. Finish active reads before swapping files or releasing the collection lock. No migration or additional disk cache.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -631,6 +643,31 @@ Read the selected, verified original on demand at full resolution with orientati
 - 2026-12-31 · Committed the preview change, approved sketch and consistency guidance as `b23cb5e`. The collector requested documentation of the feedback, commit, main sync and stop.
 - 2026-12-31 · The collector brought the [profile diary](#d159-profile-diary) into M2-01b and approved testing all shared actions by selected photo ID. [Implementation and desktop review](#m2-01b-profile-diary-review) await collector acceptance.
 - 2026-12-31 · The collector requested the remaining viewing controls from scene 3 in M2-01b. [D160 implementation and verification](#m2-01b-viewer-review) cover profile pictures. Commit, sync main and stop before M2-01c.
+- 2026-12-31 · The collector authorized M2-01c while deferring UI adjustments to the profile viewer. Viewer acceptance remains open. Revisit the concerns before extending the viewer to both albums in M2-04.
+- 2026-12-31 · The collector approved updating the [duplicate row test](../../tests/Orchideskit.Tests/CollectionWindowStylesTests.cs#L1097) for option B. The square starts at the old name position, 22 DIPs from the left. The name follows the square by 8 DIPs. Keep the ID, focus, selection and contrast checks.
+- 2026-12-31 · [Sidebar review](#m2-01c-sidebar-review). The collector chose pictures in both browsing and checkbox rows and approved the Skia renderer for four layout cases with unchanged assertions.
+- 2026-12-31 · The collector accepted the running sidebar and authorized M2-02a. The profile viewer UI review remains open.
+
+### M2-01c sidebar review
+
+**Specification.** The previous 1,259-test Green at `b0a4732` matched `6ef9d0b` and SDK 10.0.405. The [workflow](../../tests/Orchideskit.Tests/Specs/Workflows/SidebarThumbnailSpecs.cs), [reads](../../tests/Orchideskit.Tests/Specs/Workflows/SidebarThumbnailReadSpecs.cs), [layout](../../tests/Orchideskit.Tests/Specs/Workflows/SidebarThumbnailLayoutSpecs.cs) and [checkbox](../../tests/Orchideskit.Tests/Specs/Workflows/SidebarThumbnailChoiceSpecs.cs) specs add 18 cases. The two existing contrast cases now check the square at 22 DIPs and the name 8 DIPs beyond it.
+
+**Red.** The first build failed S1244. Two runs then crashed in Avalonia glyph finalization after repeated renderer unloads. The new pixel cases now share one isolated Skia renderer and retain a fresh window and data directory per case. After correcting CA1711 and S2699, all 20 cases failed twice on the missing 32 DIP slot. Three existing photo checks passed in the second run. No skips. Under `artifacts/m201c/`, see `focused-red-bd312b59/`. The ten test files had SHA-256 `bd312b59f819a17a0f25dbea89107fde41025be645bcad022ff7a66403318e20` for their list of SHA-256 sums in C path order.
+
+**Layout investigation.** Independent review and the compiler identified two unavailable visibility events (CS1061). The [window](../../src/Orchideskit/MainWindow.Sidebar.cs) now listens for visibility changes on both lists and their ancestors. Independent production review cleared the change. Linux passed 193 of 196 focused cases and Windows 178 of 181. At 720 × 600 with 125% text, the headless renderer measured a 315 DIP row inside a 274 DIP viewport. Full Linux verification passed 1,273 of 1,277 with the same three layout failures and a fourth in [Add](../../tests/Orchideskit.Tests/CollectionWindowTests.cs#L1293). In the running Linux app at the same window size and 20 DIP control fonts, the new row occupied 90 DIPs of a 282 DIP list. See `linux-verify.log` and `add/report.txt`.
+
+**Linux desktop.** The local comparison at `artifacts/m201c/index.html` includes 32 captures with fictional plants under Xvfb at 1×. Both themes, 720 × 600, 1280 × 800 and a 240 DIP sidebar matched option B. A long word can break midword in a narrow checkbox row. At 125% application text and 240 DIPs, keyboard navigation reached #124, #123 and the wrapped #122. Filtering to two Vanda Blue Cascade plants, Space checked each independently. Cancel returned focus to **Select orchids**. Clicking a photo selected its row and double-clicking focused its heading. Changing the main photo, cancelling removal, confirming fallback, reopening an archived profile and restarting with matching pixels passed. See `interactions/report.txt` and `add/report.txt`.
+
+**Resource observations.** On Linux, startup opened only the ten visible originals among 240 small photos. After 25 rapid Down and Up pairs and one Down, the heading and both pictures matched #239. Peak process RSS was 321,864 KiB. Disk use rose 61,576 bytes including generated profile previews. See `performance/report.txt`. On Windows 11 a private desktop host checked focus and selection at 240 DIPs in both themes with 125% app text. With 207 plants and 209 small pictures, restart took 1,426 ms. Fifty programmatic selections and scrolls took 1,497 ms after restart, with a working set of 230,887,424 bytes including the host. See `%TEMP%\m201c-followup-evidence\report.txt`. These samples used repeated images. Sustained large-camera workloads, physical Windows input, Windows visual review, spoken feedback and OS text scaling remain unverified.
+
+**Final verification.** The collector approved Skia text measurement for the three affected 720 × 600 cases and the existing Add feedback test. Assertions, fonts, data and dimensions stayed the same. All 21 focused cases passed. Independent review cleared the integrated change. On `6ef9d0b` the 13 production and 11 test files had SHA-256 sums of their respective lists `6a0741098a18d6433619c6171e29705ceb8022a44a523091a82086e8031dd21e` and `42a4ad48136b220b19d96cbf831730a83b8c0b6499b73ff9bf6797e70934a04a` in C path order. Windows verified all 24 files against patch `e7eca0c6e534d84d642bd248fe0680e2574737aea72df31ab853fa65d44bd8bd`.
+
+| Platform | Checks | Result |
+| --- | --- | --- |
+| Linux Debug | Locked restore, whitespace, health, format, build, 49 Python tests, 1,277 .NET tests, coverage and security | All passed, no skips. Line coverage 93.8% overall, 100% Orchid, 95.3% OrchidStore. See `artifacts/m201c/green.log`. |
+| Windows 11 Release | Locked restore, build and 182 focused tests | Zero warnings, errors, failures or skips. See `%TEMP%\m201c-skia-windows-evidence\report.txt`. |
+
+**Orca** `run_4718fce3bcb6` on Linux main. Final Specs `ctx_4b2dcdacbc56`, implementation `ctx_7f53b0e51d59`, review `ctx_ab2b55d70ffe`, Linux verification `ctx_e9e99626bf6e`, desktop `ctx_aae9187ab043`, `ctx_8e81f1645f6b`, `ctx_0cf8e90f78ed`, `ctx_261c11ed4f4d`, Windows `ctx_7f9d748db2f0`, `ctx_64fa0d863ff2`, `ctx_ee900021f37a`. Fresh workers confirmed YOLO. Reopened Linux workers lacked fresh confirmation and the coordinator ran with managed permissions. No settings changed. Removed the clean Windows child `m201c-sidebar-check` and kept its branch.
 
 ### M2-01b viewer review
 
@@ -1105,4 +1142,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**Stop after M2-01b.** The collector requested commit and main sync on Linux and Windows, then a stop. The [profile viewer](#m2-01b-viewer-review) is implemented and verified. Collector review of the running UI remains open. See `artifacts/m201b-viewer/index.html` on Linux. On resumption confirm acceptance before [M2-01c sidebar thumbnails](#m2-01c-show-sidebar-thumbnails). Repeat M2-04 with both albums and History. Preserve D148, deferred long Notes and the recorded desktop gaps.
+**M2-01c accepted.** The collector authorized [M2-02a event photos](#m2-02a-attach-photos-in-the-editor-and-history). Start with the proposal and specs. Preserve the [sidebar verification](#m2-01c-sidebar-review) and its desktop gaps. The [profile viewer](#m2-01b-viewer-review) still needs UI adjustments. Revisit the running viewer with the collector before extending it to both albums and History in M2-04. See `artifacts/m201b-viewer/index.html` on Linux. Preserve D148 and deferred long Notes.

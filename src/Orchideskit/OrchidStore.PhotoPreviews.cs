@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
+using SkiaSharp;
 
 namespace Orchideskit;
 
@@ -86,6 +87,55 @@ public sealed partial class OrchidStore
             throw new IOException("The photo is no longer available as shown.");
         // A 384-pixel long edge gives a 2:1 photo 192 pixels across the album square.
         return thumbnail ? PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 384).Thumbnail! : preview.Bytes;
+    }
+
+    private (long Id, PhotoFrame Frame)? SidebarMain(long orchidId)
+    {
+        using var connection = CollectionConnection(SqliteOpenMode.ReadOnly);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT hex(file_key), hex(sha256), crop_x, crop_y, crop_width, crop_height, quarter_turns, id
+            FROM photos WHERE main_for = $orchid AND orchid_id = $orchid AND event_id IS NULL;
+            """;
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        using var row = command.ExecuteReader();
+        return row.Read() ? (row.GetInt64(7), ReadFrame(row)) : null;
+    }
+
+    internal SKImage? SidebarPicture(long orchidId, Action<long>? decoded)
+    {
+        if (SidebarMain(orchidId) is not { } main)
+            return null;
+
+        // Never hold a SQLite reader across file I/O or publish a preview while browsing.
+        var image = CachedSidebarPicture(main.Frame) ?? PhotoImage.Sidebar(ReadOriginal(main.Frame), main.Frame);
+        try
+        {
+            decoded?.Invoke(orchidId);
+            if (SidebarMain(orchidId) != main)
+                throw new IOException("The main photo has changed.");
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
+    }
+
+    private SKImage? CachedSidebarPicture(PhotoFrame frame)
+    {
+        try
+        {
+            var bytes = CollectionFiles.Read(PreviewPath(frame.Key), PhotoImage.MaximumBytes);
+            // Only a matching display copy already includes the saved edits.
+            return PhotoImage.Matches(bytes, frame) ? PhotoImage.Sidebar(bytes, edits: null) : null;
+        }
+        catch (Exception error) when (PhotoFailure(error) || error is ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private (string Path, byte[] Bytes)? LoadPreview(long id, PhotoFrame frame)

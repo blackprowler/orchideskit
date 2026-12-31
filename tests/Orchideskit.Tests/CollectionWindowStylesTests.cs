@@ -1094,7 +1094,7 @@ public sealed partial class CollectionWindowTests
                 {
                     var text = row.GetVisualDescendants().OfType<TextBlock>().ToArray();
                     Assert.Equal(["Vanda Blue", row == selected ? "#124" : "#123"], text.Select(t => t.Text));
-                    Assert.Equal(22, text[0].TranslatePoint(default, window)!.Value.X);
+                    Harness.CollectionAppDriver.AssertSidebarNamePosition(window, row, text[0]);
                     var end = text[1].TranslatePoint(new Point(text[1].Bounds.Width, 0), row)!.Value.X;
                     Assert.Equal(row.Bounds.Width - 14, end);
                     Assert.Equal(17, text[1].FontSize);

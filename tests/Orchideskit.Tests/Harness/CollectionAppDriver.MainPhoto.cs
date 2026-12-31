@@ -15,7 +15,7 @@ namespace Orchideskit.Tests.Harness;
 // so the default headless renderer never receives Skia state, or vice versa.
 internal sealed class MainPhotoSkia : AssemblyLoadContext
 {
-    private MainPhotoSkia() : base(isCollectible: true) { }
+    internal MainPhotoSkia() : base(isCollectible: true) { }
 
     protected override Assembly? Load(AssemblyName assemblyName)
     {
@@ -30,9 +30,22 @@ internal sealed class MainPhotoSkia : AssemblyLoadContext
     internal static Task RunAsync(Func<bool, Task> scenario, bool main) =>
         RunIsolatedAsync(scenario, run => run(main));
 
-    private static async Task RunIsolatedAsync<T>(T scenario, Func<T, Task> execute) where T : Delegate
+    internal Task InvokeAsync(Func<Task> scenario) => RunIsolatedAsync(scenario, run => run(), this);
+
+    internal Task InvokeAsync(Func<bool, Task> scenario, bool value) =>
+        RunIsolatedAsync(scenario, run => run(value), this);
+
+    // Only the minimum-size sidebar cases need Skia text metrics. Resolve the
+    // entry point inside the scenario so its type belongs to the isolated assembly.
+    internal Task RunSidebarLayoutAsync(Func<int, int, bool, bool, Task> scenario, int width, int height, bool dark) =>
+        (width, height) == (720, 600)
+            ? RunIsolatedAsync(scenario, run => run(width, height, dark, true), this)
+            : scenario(width, height, dark, false);
+
+    private static async Task RunIsolatedAsync<T>(T scenario, Func<T, Task> execute, MainPhotoSkia? shared = null)
+        where T : Delegate
     {
-        var context = new MainPhotoSkia();
+        var context = shared ?? new MainPhotoSkia();
         try
         {
             using var scope = context.EnterContextualReflection();
@@ -44,7 +57,9 @@ internal sealed class MainPhotoSkia : AssemblyLoadContext
         }
         finally
         {
-            context.Unload();
+            // A fixture owns its shared renderer until the last scenario finishes.
+            if (shared is null)
+                context.Unload();
         }
     }
 }

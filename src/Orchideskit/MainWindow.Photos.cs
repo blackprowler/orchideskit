@@ -11,11 +11,54 @@ namespace Orchideskit;
 
 public partial class MainWindow
 {
+    private bool _importingPhotos;
     private int _photoRequest;
     private int _pictureRequest;
     private Task _pictureLoad = Task.CompletedTask;
 
     internal Func<FilePickerOpenOptions, Task<string[]>>? PickPhotoPaths { get; set; }
+
+    internal async Task<long[]> ImportPhotosAsync(long orchidId, long? eventId,
+        (string Path, string? ProfileDate, string Caption)[] files, CancellationToken cancellationToken)
+    {
+        if (_store is not { } store || !IsVisible || !Workspace.IsEnabled || !Entry.IsEnabled || !BackupAction.IsEnabled)
+            throw new InvalidOperationException("Wait for the collection to be available and try again.");
+
+        _importingPhotos = true;
+        BackupAction.IsEnabled = false;
+        Message.Text = "Importing photos…";
+        try
+        {
+            var selection = files.ToArray();
+            var ids = await Task.Run(() => store.ImportPhotos(orchidId, eventId, selection, cancellationToken), cancellationToken);
+            if (eventId is null && ids.Length > 0)
+            {
+                if (OrchidList.SelectedItem is Orchid selected && selected.Id == orchidId)
+                    await RefreshPhotos(saved: true);
+                else
+                    ResetSidebar(orchidId);
+            }
+            Message.Text = "Photos saved.";
+            return ids;
+        }
+        catch (OperationCanceledException)
+        {
+            Message.Text = "Photo import cancelled.";
+            throw;
+        }
+        catch (Exception error) when (error is IOException or ArgumentException)
+        {
+            Message.Text = FileLinkException.Guidance(error) ??
+                "Couldn’t save the photos. Check the selection and available space, then try again.";
+            throw;
+        }
+        finally
+        {
+            _importingPhotos = false;
+            BackupAction.IsEnabled = true;
+            ScheduleSidebar();
+        }
+    }
 
     private async Task<string[]> OpenPhotoFiles(FilePickerOpenOptions options)
     {
@@ -201,6 +244,8 @@ public partial class MainWindow
         if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant)
             return;
 
+        if (saved || reload)
+            ResetSidebar(plant.Id);
         _pendingReads++;
         try
         {
@@ -229,7 +274,7 @@ public partial class MainWindow
     private void QueuePictures(bool saved)
     {
         var request = ++_pictureRequest;
-        if (_store is not { } store || PhotoAlbum.Rows.ItemCount == 0 || _closeAfterReads)
+        if (_store is not { } store || PhotoAlbum.Rows.ItemCount == 0 || _closeAfterReads || _recoveryDrain is not null)
             return;
 
         // Publish the selection synchronously. Each request waits for the active read and
@@ -238,7 +283,7 @@ public partial class MainWindow
         _pictureLoad = LoadPictures(store, request, saved);
     }
 
-    private bool CurrentPicture(int request) => request == _pictureRequest && !_closeAfterReads;
+    private bool CurrentPicture(int request) => request == _pictureRequest && !_closeAfterReads && _recoveryDrain is null;
 
     private IEnumerable<(ProfilePhotoRow Row, bool Thumbnail)> PicturesToLoad()
     {

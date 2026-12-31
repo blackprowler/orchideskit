@@ -112,6 +112,7 @@ public partial class MainWindow
         var (rows, total, matches) = FilterVisibleOrchids(fragment, openProfile?.Id);
 
         SearchSummary.Text = fragment.Length == 0 ? $"{total} total" : $"{matches} of {total}";
+        ResetSidebar();
         OrchidList.ItemsSource = rows;
         if (Review.IsVisible)
             Choices.ShowPlants(rows, Review.Contains);
@@ -227,6 +228,8 @@ public partial class MainWindow
 
     private async void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        // Semibold text can move a wrapped line between rows without changing the total extent.
+        SidebarMoved();
         if (_profileEditor is { } editor)
         {
             await RequestSwitchAsync(editor);

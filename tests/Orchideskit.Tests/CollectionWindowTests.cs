@@ -1290,8 +1290,10 @@ public sealed partial class CollectionWindowTests
         });
 
     [Fact]
-    public Task LargerAddFeedbackLeavesTheNewRowInView() =>
-        WithIsolatedCollection(async (window, _) =>
+    public Task LargerAddFeedbackLeavesTheNewRowInView() => Harness.MainPhotoSkia.RunAsync(LargerAddFeedbackAsync);
+
+    private static Task LargerAddFeedbackAsync() =>
+        WithIsolatedCollection(typeof(Harness.SkiaPhotoReview), async (window, _) =>
         {
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;

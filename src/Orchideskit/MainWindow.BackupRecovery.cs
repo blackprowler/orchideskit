@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     private string? _backupProgress;
     private Action<string>? _backupStaged;
+    private TaskCompletionSource? _recoveryDrain;
 
     internal void EnablePortableBackup(Action<string>? staged = null) => _backupStaged = staged;
 
@@ -107,6 +108,15 @@ public partial class MainWindow
         return file is null ? null : file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
     }
 
+    private Task DrainForRecovery()
+    {
+        // The workspace is disabled. Stop queued pictures and let every active
+        // reader release its files before recovery can replace the collection.
+        _recoveryDrain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ResetSidebar();
+        return _pendingReads == 0 ? Task.CompletedTask : _recoveryDrain.Task;
+    }
+
     private async void RecoverCollection(object? sender, RoutedEventArgs e)
     {
         if ((_store is null && _damagedPath is null) || !MoreAction.IsEffectivelyEnabled)
@@ -137,6 +147,7 @@ public partial class MainWindow
             }
 
             Message.Text = "Recovering collection…";
+            await DrainForRecovery();
             if (damaged is not null)
             {
                 var preserved = await Task.Run(() => OrchidStore.RecoverDamaged(damaged, review!));
@@ -157,6 +168,12 @@ public partial class MainWindow
         }
         finally
         {
+            if (_recoveryDrain is not null)
+            {
+                _recoveryDrain = null;
+                // A failed swap keeps the old selection and may have interrupted a preview.
+                QueuePictures(saved: false);
+            }
             Workspace.IsEnabled = true;
             MoreAction.Focus(NavigationMethod.Tab);
         }

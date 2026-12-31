@@ -24,7 +24,6 @@ public partial class MainWindow : Window
     private int _timelineRequest;
     private int _pendingReads;
     private bool _closeAfterReads;
-    private bool _importingPhotos;
     private readonly TranslateTransform _pinnedProfile = new();
 
     private WindowPlacement _placement;
@@ -71,6 +70,7 @@ public partial class MainWindow : Window
     {
         Choices.ChoiceChanged += Review.SetChecked;
         Review.AddEvent.Click += OpenSelectionEvent;
+        WireSidebar();
         WireAlbum();
         Receipt.ReviewEntries.Click += OpenActivity;
         Activity.Reload.Click += OpenActivity;
@@ -107,6 +107,7 @@ public partial class MainWindow : Window
         Workspace.SizeChanged += (_, _) => UpdateDivider();
         Closed += (_, _) =>
         {
+            ResetSidebar();
             ClearAlbum();
             _collectionLease?.Dispose();
         };
@@ -329,38 +330,20 @@ public partial class MainWindow : Window
         }
     }
 
-    internal async Task<long[]> ImportPhotosAsync(long orchidId, long? eventId,
-        (string Path, string? ProfileDate, string Caption)[] files, CancellationToken cancellationToken)
+    private void CompleteRead()
     {
-        if (_store is not { } store || !IsVisible || !Workspace.IsEnabled || !Entry.IsEnabled || !BackupAction.IsEnabled)
-            throw new InvalidOperationException("Wait for the collection to be available and try again.");
+        if (--_pendingReads != 0)
+            return;
 
-        _importingPhotos = true;
-        BackupAction.IsEnabled = false;
-        Message.Text = "Importing photos…";
-        try
+        _recoveryDrain?.TrySetResult();
+        if (_closeAfterReads)
         {
-            var selection = files.ToArray();
-            var ids = await Task.Run(() => store.ImportPhotos(orchidId, eventId, selection, cancellationToken), cancellationToken);
-            Message.Text = "Photos saved.";
-            return ids;
+            _closeAfterReads = false;
+            Workspace.IsEnabled = true;
+            Close();
         }
-        catch (OperationCanceledException)
-        {
-            Message.Text = "Photo import cancelled.";
-            throw;
-        }
-        catch (Exception error) when (error is IOException or ArgumentException)
-        {
-            Message.Text = FileLinkException.Guidance(error) ??
-                "Couldn’t save the photos. Check the selection and available space, then try again.";
-            throw;
-        }
-        finally
-        {
-            _importingPhotos = false;
-            BackupAction.IsEnabled = true;
-        }
+        else
+            ScheduleSidebar();
     }
 
     protected override async void OnClosing(WindowClosingEventArgs e)
