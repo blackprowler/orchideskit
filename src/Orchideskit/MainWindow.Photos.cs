@@ -6,14 +6,14 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Avalonia.VisualTree;
 
 namespace Orchideskit;
 
 public partial class MainWindow
 {
     private int _photoRequest;
-    private Task _thumbnailLoad = Task.CompletedTask;
+    private int _pictureRequest;
+    private Task _pictureLoad = Task.CompletedTask;
 
     internal Func<FilePickerOpenOptions, Task<string[]>>? PickPhotoPaths { get; set; }
 
@@ -71,13 +71,23 @@ public partial class MainWindow
         return await Task.Run(() => store.ReviewPhotos(orchidId, null, paths));
     }
 
+    private bool TryPhotoTarget(Button action, out ProfilePhotoRow? row)
+    {
+        // Only the two Add buttons can open a review without an existing picture.
+        row = null;
+        if (action == AddPhotosAction || action == PhotoAlbum.AddAction)
+            return true;
+        row = PhotoAlbum.Selected;
+        return row is not null;
+    }
+
     private async void OpenPhotos(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } action ||
-            _store is not { } store || OrchidList.SelectedItem is not Orchid plant || !MoreAction.IsEffectivelyEnabled)
+            _store is not { } store || OrchidList.SelectedItem is not Orchid plant ||
+            !MoreAction.IsEffectivelyEnabled || !TryPhotoTarget(action, out var row))
             return;
 
-        var row = action.FindAncestorOfType<ProfilePhotoRow>();
         var status = Message.Text;
         var position = Profile.Offset;
         var detailsPosition = Details.Offset;
@@ -112,16 +122,18 @@ public partial class MainWindow
     private async Task<(bool Saved, bool CleanupPending)> RunPhotoCommand(OrchidStore store, Orchid plant,
         ProfilePhotoRow? row, Button action)
     {
-        if (row is not null && action == row.MainAction)
+        // A shared command belongs to the photo shown before any picker or dialog opens.
+        // Replacement retains the ID, so pass the original file key through to the writer too.
+        var photo = row?.Photo;
+        if (action == PhotoAlbum.MainAction && photo is not null)
         {
-            var photo = row.Photo;
             Message.Text = "Saving main photo…";
             if (!await Task.Run(() => store.SetMainPhoto(plant.Id, photo)))
                 throw new IOException("Reopen the profile to review the current photos.");
             return (true, false);
         }
 
-        var replace = action == row?.ReplaceAction;
+        var replace = action == PhotoAlbum.ReplaceAction;
         ReviewedPhoto[] selection = [];
         if (row is null || replace)
         {
@@ -131,10 +143,10 @@ public partial class MainWindow
         }
 
         Message.Text = null;
-        if (row is not null && (replace || action == row.RemoveAction))
+        if (row is not null && photo is not null && (replace || action == PhotoAlbum.RemoveAction))
         {
             var change = new PhotoChangeWindow { Store = store };
-            var saved = await change.ShowChange(this, plant, row, replace ? selection.Single() : null);
+            var saved = await change.ShowChange(this, plant, row, photo, replace ? selection.Single() : null);
             return (saved, change.CleanupPending);
         }
 
@@ -155,10 +167,10 @@ public partial class MainWindow
         }
         if (row is not null)
         {
-            if (!PhotoAlbum.Rows.Items.Contains(row))
+            if (PhotoAlbum.Selected?.Photo.Id != row.Photo.Id)
                 action = PhotoAlbum.BackAction;
             else if (!action.IsVisible)
-                action = row.EditAction;
+                action = PhotoAlbum.EditAction;
         }
         RestorePhotoFocus(action, position, details);
     }
@@ -167,16 +179,17 @@ public partial class MainWindow
     {
         var target = PhotoAlbum.IsVisible ? PhotoAlbum.BackAction : AddPhotosAction;
         target.Focus(NavigationMethod.Tab);
-        await RefreshPhotos();
+        await RefreshPhotos(reload: true);
     }
 
     private bool CurrentAlbum(int request) => request == _photoRequest && !_closeAfterReads;
 
-    private async Task RefreshPhotos(bool saved = false)
+    private async Task RefreshPhotos(bool saved = false, bool reload = false)
     {
         var request = ++_photoRequest;
-        if (!saved)
-            ClearAlbum();
+        ++_pictureRequest;
+        // Detach the profile, viewer and tiles from the old bytes as soon as a save commits.
+        ClearAlbum(keepFeedback: reload);
         if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant)
             return;
 
@@ -206,29 +219,46 @@ public partial class MainWindow
 
     private void QueuePictures(bool saved)
     {
-        if (_store is not { } store || PhotoAlbum.Rows.ItemCount == 0)
+        var request = ++_pictureRequest;
+        if (_store is not { } store || PhotoAlbum.Rows.ItemCount == 0 || _closeAfterReads)
             return;
-        // Publish the rows first. Browsing and editing stay available while the one active
-        // read drains. Recheck the selection before starting any queued work.
+
+        // Publish the selection synchronously. Each request waits for the active read and
+        // checks its generation again before it opens any file or borrows any bitmap.
         _pendingReads++;
-        _thumbnailLoad = LoadPictures(store, _photoRequest, saved);
+        _pictureLoad = LoadPictures(store, request, saved);
+    }
+
+    private bool CurrentPicture(int request) => request == _pictureRequest && !_closeAfterReads;
+
+    private IEnumerable<(ProfilePhotoRow Row, bool Thumbnail)> PicturesToLoad()
+    {
+        if (!PhotoAlbum.Gallery.IsVisible && PhotoAlbum.Selected is { NeedsPicture: true } selected)
+            yield return (selected, false);
+        if (PhotoAlbum.Main is { NeedsPicture: true } main)
+            yield return (main, false);
+
+        if (!PhotoAlbum.Gallery.IsVisible)
+            yield break;
+        foreach (var row in PhotoAlbum.Photos)
+        {
+            if (row.NeedsThumbnail)
+                yield return (row, true);
+        }
     }
 
     private async Task LoadPictures(OrchidStore store, int request, bool saved)
     {
         try
         {
-            await _thumbnailLoad;
-            if (!CurrentAlbum(request))
+            await _pictureLoad;
+            if (!CurrentPicture(request))
                 return;
-
-            var rows = PhotoAlbum.Rows.Items.OfType<ProfilePhotoRow>().OrderByDescending(row => row.Photo.Main);
-            foreach (var row in rows)
+            foreach (var (row, thumbnail) in PicturesToLoad())
             {
-                if (!CurrentAlbum(request) || (!row.Photo.Main && !PhotoAlbum.IsVisible))
+                await LoadPicture(store, request, row, thumbnail, saved);
+                if (!CurrentPicture(request))
                     return;
-                if (row.NeedsPicture)
-                    await LoadPicture(store, request, row, saved);
             }
         }
         finally
@@ -237,25 +267,29 @@ public partial class MainWindow
         }
     }
 
-    private async Task LoadPicture(OrchidStore store, int request, ProfilePhotoRow row, bool saved)
+    private async Task LoadPicture(OrchidStore store, int request, ProfilePhotoRow row, bool thumbnail, bool saved)
     {
         var photo = row.Photo;
         try
         {
-            var bytes = await Task.Run(() => store.ProfilePicture(photo));
-            if (!CurrentAlbum(request) || row.Photo != photo)
+            var bytes = await Task.Run(() => store.ProfilePicture(photo, thumbnail));
+            if (!CurrentPicture(request) || row.Photo != photo)
                 return;
-            if (photo.Main)
-                MainPicture.Source = null;
+            if (thumbnail)
+            {
+                row.ShowThumbnail(bytes);
+                return;
+            }
             row.ShowPicture(bytes);
             if (photo.Main)
-                MainPicture.Source = row.Picture.Source;
+                MainPicture.Source = row.Picture;
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
-            if (!CurrentAlbum(request) || row.Photo != photo)
+            if (!CurrentPicture(request) || row.Photo != photo)
                 return;
-            row.ClearPicture(failed: true);
+            if (!thumbnail)
+                row.ClearPicture(failed: true);
             OfferPhotoReload(saved, error);
         }
     }

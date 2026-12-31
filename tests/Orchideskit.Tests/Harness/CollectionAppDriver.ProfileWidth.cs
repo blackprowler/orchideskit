@@ -53,12 +53,12 @@ public sealed partial class CollectionAppDriver
         return (notes.Left, notes.Right);
     }
 
-    internal void EnlargeProfileText()
+    internal void EnlargeProfileText(double scale = 1.25)
     {
         var resources = Require(Application.Current).Resources;
         string[] sizes = ["CaptionSize", "ControlContentThemeFontSize", "SectionSize", "PlantTitleSize", "ProfileIdSize"];
         foreach (var key in sizes)
-            resources[key] = 1.25 * Assert.IsType<double>(resources[key]);
+            resources[key] = scale * Assert.IsType<double>(resources[key]);
         Window.UpdateLayout();
     }
 

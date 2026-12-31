@@ -63,7 +63,7 @@ Use the [History text styles](../../src/Orchideskit/TimelineRow.axaml#L52-L61) i
 
 ### Diary layout
 
-**One gallery (D158).** M2-01b currently opens a list for managing profile pictures. The [diary sketch](../design/sketches/m2-photo-diary.html) is the target for browsing. Follow the [shared interaction rule](../design/README.md#one-interaction-for-the-same-task). **View photos** opens the selected orchid’s diary on **Profile photos**. A History picture opens **Event photos** on that picture. Use the same viewer for both entry points.
+**One gallery (D158).** M2-01b implements the [profile diary](#d159-profile-diary) from scene 3 of the [diary sketch](../design/sketches/m2-photo-diary.html). **View photos** opens the selected orchid’s diary on **Profile photos**. Follow the [shared interaction rule](../design/README.md#one-interaction-for-the-same-task) when adding **Event photos**. A History picture will open the same viewer on that picture. Repeat the checks below in M2-04 with both albums.
 
 | Target in the running app | Story and check |
 | --- | --- |
@@ -262,13 +262,14 @@ References [Diary design](../design/README.md#m2-photo-diary), [Profile](../../s
 
 #### M2-01b Choose and remove the main photo
 
-Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154, D155, D156, D157, D158. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
+Decisions D113, D119, D121, D124, D125, D128, D136, D139, D140, D154, D155, D156, D157, D158, D159. Check [removal](#removing-a-photo) on the profile, including a photo with prepared edits. M2-01c repeats the selection and fallback checks with the sidebar visible.
 
 Checks C01, C02, C06, C07, C08, C09, C10.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Profile heading](../../src/Orchideskit/ProfileTitle.axaml), [Layout specs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileWidthSpecs.cs).
 
 - [x] Check [192 DIP album previews](#m2-01b-album-layout-review) at both window sizes with landscape and portrait photos.
+- [ ] Compare the running [profile diary](#d159-profile-diary) with scene 3. Select a second picture, resize from wide to narrow and back, try the grid and cancel removal. Check the selected picture, actions and focus throughout.
 - [x] The first profile photo becomes the main photo automatically. Adding more pictures leaves the current choice in place.
 - [x] Choose the second picture as the main photo. Switch orchids, return and reopen. Only this orchid shows that picture as its main photo. Choose the first instead. Both pictures remain in Profile photos.
 - [x] With May, April and March in diary order, cancel removal of the main photo in April. Confirm on retry. Verify March after restart, then May when March is removed, then the sprout when the album is empty.
@@ -479,6 +480,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D156 | M2-01b | Double the side of each saved **Profile photos** preview from 96 to 192 DIPs. Keep the profile heading and import review sizes unchanged. |
 | D157 | M2-01b, M2-04a, M2-04b, M2-04c | The collector approved the sketch for [selected photo actions](#diary-layout) in the diary and full screen. Reconfirmed D113 on 2026-12-31. Only Profile photos can be main. The management list is an interim view. |
 | D158 | All desktop workflows | The collector confirmed [one interaction for the same task](../design/README.md#one-interaction-for-the-same-task). Reuse the same gallery across entry points, the same calendar for editable dates and the same scrolling behavior across views. |
+| D159 | M2-01b | **Tier 3 · 2026-12-31.** The collector approved building the [profile diary](#d159-profile-diary) now and testing the shared actions on every selected photo in place of requiring buttons on every row. |
 
 ### D145 Photo storage and recovery
 
@@ -550,6 +552,12 @@ Mark **Main photo** on the chosen picture. Offer **Set as main photo** on the ot
 
 Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. Stop removal or replacement if the stored original is missing, changed or unsafe. Record the operation before staging a replacement under a fresh key. Keep old files until commit. On rollback discard only verified new files. On commit reclaim only the verified superseded original and preview. If cleanup fails, explain that the change was saved and private files may remain. Retry safe cleanup on reopening without repeating the change. Preserve uncertain files, downloads, other photos and earlier backups.
 
+### D159 Profile diary
+
+**Implemented · 2026-12-31.** On active and archived profiles, open [scene 3](#diary-layout) in the same pane with **Back to profile** focused and **Add photos** available. Select the first picture in diary order independently of the main choice. Put the dates beside the viewer at regular width and below it at narrow width. Show the fitted preview, ID, date, caption when present and position. Stop the arrows at each end. In the 192 DIP grid, activate a picture to return to the viewer.
+
+Keep the selected ID through resize, date correction and replacement. Use one [action row](#diary-layout) for the selected photo. Capture the target before opening a dialog and preserve [D155](#d155-profile-photo-changes) and [D152](#d152-profile-photo-failures-and-late-previews). Clear old pixels on replacement and ignore stale results. A failed operation keeps the saved state. A failed refresh offers reload. No storage change. Leave event photos, zoom, originals and full screen for their planned stories.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -613,6 +621,25 @@ Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. St
 - 2026-12-31 · Requested twice the preview size and a [review of the album and diary](#m2-01b-album-layout-review). Reconfirmed D113 and requested consistent interactions throughout the app.
 - 2026-12-31 · The collector approved the updated [diary sketch](../design/sketches/m2-photo-diary.html), including the matching action rows in the workspace and full screen. Native album acceptance remains open.
 - 2026-12-31 · Committed the preview change, approved sketch and consistency guidance as `b23cb5e`. The collector requested documentation of the feedback, commit, main sync and stop.
+- 2026-12-31 · The collector brought the [profile diary](#d159-profile-diary) into M2-01b and approved testing all shared actions by selected photo ID. [Implementation and desktop review](#m2-01b-profile-diary-review) await collector acceptance.
+
+### M2-01b profile diary review
+
+**Baseline and Red.** Linux `9b90de6` matched the [1,200-test baseline](#m2-01b-album-layout-review) at `b23cb5e` with SDK 10.0.405. The first 12 changed and new test files had SHA-256 `59f32a39e5d22b183515fca1c9ce95fabccfe61f722b7b39b2e5dffe44e3a4ce` for their `sha256sum` list in C path order. Of 168 cases, 37 passed and 131 failed with no skips. All 17 [ProfileDiarySpecs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileDiarySpecs.cs) failed. Across the run, 116 cases needed a selectable dated list, ten needed diary buttons and five needed the position. The updated driver selects each ID and checks its commands, image and main status. [ProfileAlbumPreviewSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileAlbumPreviewSpecs.cs) checks the same squares and pixels in the grid.
+
+**Desktop corrections.** After fixing S3358, 161 of 168 passed. Seven keyboard backup cases lost initial focus after **Back to profile** moved under the menu. A first fix passed all 180 cases including 12 menu checks. Linux X11 still reported movement as the popup appeared under a stationary pointer. The narrow viewer also clipped the selected date and four glyphs were off center. All 14 new [regression cases](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileDiaryRegressionSpecs.cs) failed as expected, eight on centering, four on visibility and two on menu focus. The menu now compares screen positions before transferring focus. The diary centers the icons locally. After fixing S1541, 190 of 194 passed. Measuring the tallest dated row and revealing the selection on resize fixed the four remaining cases. Independent technical review found no outstanding material issue.
+
+**Verified changes.** On `9b90de6` the 25 source and test files including new files have SHA-256 `f4be8f3206966d2fa3c987055cc56d9f67b36374d147d2e221120f37694f81cb` by the same method. The Windows patch has SHA-256 `4276695e1e1cb338d85cf5e85e24d0cb7ed65ec8d577d4d0768df6fba6caabb7`. All 194 focused cases passed on both hosts with zero skips.
+
+**Linux Green.** Full verification passed locked restore, whitespace, code health, formatting, Debug build and security. All 49 Python and 1,231 .NET tests passed with zero .NET skips. Line coverage was 93.5% overall, 100% Orchid and 95.2% OrchidStore. See `artifacts/m201b-diary/verify.log`.
+
+**Windows 11 Pro build 26300.** The first Release run passed 178 of 180. Two file comparisons raced preview reads that held `collection.db` open. The driver now waits for the preview before taking snapshots and retains every file and hash check. The final patch matched all 25 files. Release built with zero warnings and errors. Private desktop checks passed at 720×600 light and 1280×781 dark. They covered viewer and grid, keyboard navigation, selection on resize, main choice, cancel, replacement, reopening, removal, fallback, **More** focus and startup persistence. Input was programmatic. Physical pointer handoff, Windows visual contrast, OS scaling and exact 1280×800 remain open.
+
+**Linux desktop.** CachyOS under private Xvfb at 1280×800 and 720×600, light and dark, plus 150% Avalonia display scaling. The UI review confirmed the selected date, centered icons and distinct grid selection and focus. Photo #2 survived wide → narrow → wide. Cancel returned to **Remove photo**. Enter needed explicit dialog focus without a window manager. Confirming removal selected the next main picture and restart kept it. After **Back to profile**, the tester opened **More** by keyboard with the pointer over **Recover**. **Back up** kept focus until the pointer moved. Hover, Up and Escape then worked. Local captures and the walkthrough are in `artifacts/m201b-diary/final/index.html`. Offline Chromium with JavaScript disabled passed all 15 screen choices by keyboard and pointer and opened all 14 image links.
+
+**Replacement and restart.** The isolated dark portal lacked a file chooser. Retried under private Xvfb with GTK. Picker Escape and confirmation Cancel kept photo #2 and returned focus to **Replace photo**. A confirmed retry kept the ID, caption, date and main choice. Reopening the diary showed the new image. **Open** required a pointer click. In an empty collection blank Enter saved nothing, then two identical names survived restart as #2 and #1 at 720×600. See `artifacts/m201b-diary/extra/report.txt`. A full keyboard-only Linux run, spoken output, OS text scaling and an actual mid-replacement completion for the same ID remain unverified.
+
+**Orca** `run_4d6df9914f86` · Main Linux checkout `9b90de6`. Specs `ctx_3561a9b8b405`, `ctx_88161c7009e3`, `ctx_84dd1163ca37`. Architect `ctx_087d451baf90`. UI `ctx_8ce7f5776619`, `ctx_ba919b892831`, `ctx_9053ef639af5`. Red `ctx_d458324fd5bf`, `ctx_38b3085e2990`. Implementation `ctx_5d295f47e958`, `ctx_130aae55f7ea`, `ctx_5ad3e54d6cd0`, `ctx_8fa7bdd58e5b`, `ctx_669447e28985`, `ctx_a6ac89568771`. Iterations `ctx_b57f1a9c4c9b`, `ctx_72aac03dce41`, `ctx_1670c0b86f1a`, `ctx_c662222690b2`, `ctx_b09131b9568f`, `ctx_69026153c3fd`. Pi `ctx_6be17abf5e28`, `ctx_a0490abae74f`, `ctx_9035bb589ace`. Linux verification `ctx_a7647507b74f`, `ctx_cfb83004f872`. Linux desktop `ctx_b632d319998e`, `ctx_ecd7d1a5cad6`, `ctx_c0275eb397fb`. Windows `ctx_1ed1925cbd6d`, `ctx_34eceebf2733`, `ctx_0170f356bb8e`, `ctx_83d972746f2a`. Fresh Codex launches confirmed YOLO. Reopened Linux sessions matched the requested models and effort but lacked fresh permission evidence.
 
 ### M2-01b album layout review
 
@@ -622,11 +649,11 @@ The collector found **View photos** opened an inventory. The [profile sketch](..
 
 **Action placement.** The collector found the buttons detached from the pictures in the rows and the bold action links inconsistent with the viewer in both modes. Keep one set of actions for the selected picture. Reuse the viewing toolbar’s label weight, icons, spacing and focus treatment. The collector asked for the same consistency across the app, including date pickers and scrolling. The [desktop guide](../design/README.md#one-interaction-for-the-same-task) and [UI review checklist](../../.agents/skills/orchideskit-ui/SKILL.md#verify-and-report) carry that decision across stories.
 
-**One gallery.** The collector identified scene 3 of the [diary sketch](../design/sketches/m2-photo-diary.html) and its full-screen view as the reference. The approved sketch supersedes the earlier local comparison and the gallery in the profile sketch. Open the diary, switch albums, select another photo and press F. In the sketch, actions explain their effect without changing records. Only profile pictures offer the main choice. Before implementing the shared action row, reconcile the [per-photo command assertions](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.MainPhoto.cs#L216) with the collector. Keep coverage of every action and photo ID.
+**One gallery.** The collector identified scene 3 of the [diary sketch](../design/sketches/m2-photo-diary.html) and its full-screen view as the reference. The approved sketch supersedes the earlier local comparison and the gallery in the profile sketch. Open the diary, switch albums, select another photo and press F. In the sketch, actions explain their effect without changing records. Only profile pictures offer the main choice. Under D159 the collector approved selecting each picture and [checking the shared commands](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfileDiary.cs) for every ID.
 
 **Sketch verification.** Offline Chromium passed 115 of 115 checks at both window sizes, including album switching, 192 DIP grid squares, action labels and icons, full screen, keyboard return and the static main star. The approved local copy and tracked sketch matched. Captures are in `artifacts/m201b-4d6df991/diary-review/`.
 
-**D156 · Tier 2.** Linux `8bdd57c` matched the verified code and tests at `b91aad8` with SDK 10.0.405. All six [album preview cases](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileAlbumPreviewSpecs.cs) failed as expected, two on 96 DIP squares and four on 80-pixel short edges. None skipped. The [frame](../../src/Orchideskit/ProfilePhotoRow.axaml#L21) is now 192 DIPs. The [thumbnail limit](../../src/Orchideskit/OrchidStore.PhotoPreviews.cs#L71) is 384 pixels on the long edge. A small source or a picture wider or taller than 2:1 can still need enlargement. No stored pictures change.
+**D156 · Tier 2.** Linux `8bdd57c` matched the verified code and tests at `b91aad8` with SDK 10.0.405. All six [album preview cases](../../tests/Orchideskit.Tests/Specs/Workflows/ProfileAlbumPreviewSpecs.cs) failed as expected, two on 96 DIP squares and four on 80-pixel short edges. None skipped. The [grid square](../../src/Orchideskit/ProfilePhotoRow.axaml.cs#L37) retains 192 DIPs. The [thumbnail limit](../../src/Orchideskit/OrchidStore.PhotoPreviews.cs#L71) is 384 pixels on the long edge. A small source or a picture wider or taller than 2:1 can still need enlargement. No stored pictures change.
 
 **Verification.** SHA-256 `742814994481ab8660787ec104719c00d621fa3fc0530648d10544449317c14b` covers the `sha256sum` list in C path order of the two source files, the specs and their [driver](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.ProfileAlbumPreview.cs). Linux full verification passed locked restore, whitespace, 49 Python tests, code health, formatting, Debug build and security. All 1,200 .NET tests passed with no skips. Line coverage was 93.1% overall, 100% Orchid and 95.2% OrchidStore.
 
@@ -1047,4 +1074,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**Stop after commit and sync.** M2-01b [larger previews and feedback](#m2-01b-album-layout-review) at `b23cb5e` (D156). The collector approved the [shared diary sketch](#diary-layout) in the workspace and full screen (D157–D158). Only profile pictures can be main. Native album acceptance remains open. On resumption resolve when to replace the interim rows and confirm changes to per-row assertions before implementation. Keep M2-04a–c checks open until native review. Preserve D155, D148, deferred long Notes, [desktop gaps](#m2-01b-implementation-review) and M2-01c sidebar thumbnails.
+**Collector review next.** M2-01b [profile diary](#m2-01b-profile-diary-review) implemented under D159. Review the running app captures in `artifacts/m201b-diary/final/index.html` before accepting the album and starting M2-01c sidebar thumbnails. Only profile pictures can be main. Keep M2-04a–c checks open for both albums, zoom, originals and full screen. Preserve D148, deferred long Notes and the [desktop gaps](#m2-01b-implementation-review). No push or sync authorized.

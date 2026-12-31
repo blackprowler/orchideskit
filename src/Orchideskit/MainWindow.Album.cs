@@ -10,6 +10,24 @@ public partial class MainWindow
     private Vector _profilePosition;
     private Vector _detailsPosition;
 
+    private void WireAlbum()
+    {
+        PhotoAlbum.BackAction.Click += (_, _) => ReturnToProfile();
+        PhotoAlbum.AddAction.Click += OpenPhotos;
+        PhotoAlbum.EditAction.Click += OpenPhotos;
+        PhotoAlbum.MainAction.Click += OpenPhotos;
+        PhotoAlbum.ReplaceAction.Click += OpenPhotos;
+        PhotoAlbum.RemoveAction.Click += OpenPhotos;
+        PhotoAlbum.ReloadAction.Click += ReloadPhotos;
+        PhotoAlbum.PicturesRequested += () => QueuePictures(saved: false);
+        PhotoAlbum.AlbumBody.SizeChanged += (_, _) => PhotoAlbum.FitStage(Profile.Bounds.Height);
+        Profile.SizeChanged += (_, e) =>
+        {
+            PhotoAlbum.FitStage(e.NewSize.Height);
+            PhotoAlbum.RevealFocus();
+        };
+    }
+
     private void ViewPhotos(object? sender, RoutedEventArgs e)
     {
         if (OrchidList.SelectedItem is not Orchid plant || !ViewPhotosAction.IsEffectivelyVisible)
@@ -20,6 +38,7 @@ public partial class MainWindow
         PhotoAlbum.PlantLabel.Text = $"{plant.Name} #{plant.Id}";
         ProfileContent.IsVisible = false;
         PhotoAlbum.IsVisible = true;
+        PhotoAlbum.OpenViewer();
         Profile.ScrollToHome();
         Profile.UpdateLayout();
         PhotoAlbum.BackAction.Focus(NavigationMethod.Tab);
@@ -40,6 +59,8 @@ public partial class MainWindow
         if (!PhotoAlbum.IsVisible)
             return;
         PhotoAlbum.IsVisible = false;
+        PhotoAlbum.LeaveDiary();
+        QueuePictures(saved: false);
         ProfileContent.IsVisible = true;
     }
 
@@ -60,46 +81,24 @@ public partial class MainWindow
         target.BringIntoView();
     }
 
-    private void ClearAlbum()
+    private void ClearAlbum(bool keepFeedback = false)
     {
         MainPicture.Source = null;
         MainFrame.IsVisible = false;
         ViewPhotosAction.IsVisible = false;
         Sprout.IsVisible = true;
-        foreach (var row in PhotoAlbum.Rows.Items.OfType<ProfilePhotoRow>())
-            row.ClearPicture();
-        PhotoAlbum.Rows.ItemsSource = null;
-        PhotoFeedback(null);
+        PhotoAlbum.ClearPhotos();
+        if (!keepFeedback)
+            PhotoFeedback(null);
     }
 
     private void ShowAlbum(List<ProfilePhoto> photos)
     {
-        MainPicture.Source = null;
-        var existing = PhotoAlbum.Rows.Items.OfType<ProfilePhotoRow>().ToDictionary(row => row.Photo.Id);
-        var rows = new List<ProfilePhotoRow>(photos.Count);
-        foreach (var photo in photos)
-        {
-            if (!existing.Remove(photo.Id, out var row))
-            {
-                row = new ProfilePhotoRow();
-                row.EditAction.Click += OpenPhotos;
-                row.MainAction.Click += OpenPhotos;
-                row.RemoveAction.Click += OpenPhotos;
-                row.ReplaceAction.Click += OpenPhotos;
-            }
-            row.ShowPhoto(photo);
-            if (photo.Main && !row.NeedsPicture)
-                MainPicture.Source = row.Picture.Source;
-            rows.Add(row);
-        }
-        foreach (var removed in existing.Values)
-            removed.ClearPicture();
-
+        PhotoAlbum.ShowPhotos(photos);
         PhotoFeedback(null);
-        PhotoAlbum.Rows.ItemsSource = rows;
         ViewPhotosAction.Content = $"View photos ({photos.Count})";
         ViewPhotosAction.IsVisible = photos.Count > 0;
-        MainFrame.IsVisible = photos.Exists(photo => photo.Main);
+        MainFrame.IsVisible = PhotoAlbum.Main is not null;
         Sprout.IsVisible = !MainFrame.IsVisible;
     }
 

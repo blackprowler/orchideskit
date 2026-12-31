@@ -71,9 +71,7 @@ public partial class MainWindow : Window
     {
         Choices.ChoiceChanged += Review.SetChecked;
         Review.AddEvent.Click += OpenSelectionEvent;
-        PhotoAlbum.BackAction.Click += (_, _) => ReturnToProfile();
-        PhotoAlbum.AddAction.Click += OpenPhotos;
-        PhotoAlbum.ReloadAction.Click += ReloadPhotos;
+        WireAlbum();
         Receipt.ReviewEntries.Click += OpenActivity;
         Activity.Reload.Click += OpenActivity;
         Activity.SwitchList.Click += OpenActivity;
@@ -123,14 +121,46 @@ public partial class MainWindow : Window
 
     private void WireMenuHoverState()
     {
-        // MenuItem focuses on hover as well as arrow keys. Arrowing back under a
-        // stationary pointer must show the outline even though :pointerover is still true.
         if (MoreAction.Flyout is not MenuFlyout menu)
             return;
 
+        // X11 can report motion at the same physical point when the popup appears.
+        // Compare screen pixels because the menu and owner may have different origins.
+        PixelPoint? lastPointer = null;
+        PixelPoint? parked = null;
+        void RememberPointer(object? sender, PointerEventArgs e) =>
+            lastPointer = this.PointToScreen(e.GetPosition(this));
+
+        AddHandler(PointerMovedEvent, RememberPointer, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, RememberPointer, RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, RememberPointer, RoutingStrategies.Tunnel);
+        MoreAction.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is Key.Space or Key.Enter or Key.Down)
+                parked = lastPointer;
+        }, RoutingStrategies.Tunnel);
+        MoreAction.AddHandler(PointerPressedEvent, (_, _) => parked = null, RoutingStrategies.Tunnel);
+        menu.Closed += (_, _) => parked = null;
+
         foreach (var item in menu.Items.OfType<MenuItem>())
         {
-            item.PointerEntered += (_, _) => item.Classes.Add("hover");
+            item.PointerEnteredItem += (_, e) =>
+            {
+                if (parked is not null)
+                    e.Handled = true;
+                else
+                    item.Classes.Add("hover");
+            };
+            item.PointerMoved += (_, e) =>
+            {
+                lastPointer = item.PointToScreen(e.GetPosition(item));
+                if (parked is null || parked == lastPointer)
+                    return;
+                parked = null;
+                item.Classes.Add("hover");
+                item.Focus(NavigationMethod.Pointer);
+            };
+            // Arrowing back under a stationary pointer must still show the keyboard outline.
             item.PointerExited += (_, _) => item.Classes.Remove("hover");
             item.LostFocus += (_, _) => item.Classes.Remove("hover");
         }

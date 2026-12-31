@@ -1,26 +1,178 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
              x:Class="Orchideskit.ProfileAlbum">
-  <StackPanel Margin="4,4,12,12" Spacing="12">
-    <WrapPanel ItemSpacing="16" LineSpacing="8">
-      <Button x:Name="BackAction" TabIndex="2" Content="Back to profile" Classes="quiet">
+  <UserControl.Resources>
+    <StreamGeometry x:Key="Star">M10 1.5L12.5 7 18.5 7.7 14 12 15.2 18 10 15.1 4.8 18 6 12 1.5 7.7 7.5 7Z</StreamGeometry>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="TextBlock#PlantLabel">
+      <Setter Property="FontSize" Value="{DynamicResource PlantTitleSize}" />
+    </Style>
+    <Style Selector="TextBlock#PlantLabel.compact">
+      <Setter Property="FontSize" Value="{DynamicResource SectionSize}" />
+    </Style>
+    <Style Selector="ListBoxItem:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="Button.step">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="12,0" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlEdgeBrush}" />
+    </Style>
+    <Style Selector="Button.step /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="Button.step:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ActionTextBrush}" />
+    </Style>
+    <Style Selector="Button.step:disabled">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Button.tile">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+    </Style>
+    <Style Selector="Button.tile.picked">
+      <Setter Property="BorderBrush" Value="{DynamicResource ActionTextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.tile:focus /template/ ContentPresenter">
+      <Setter Property="BoxShadow" Value="{DynamicResource DialogFocusOutline}" />
+    </Style>
+    <Style Selector="Button.photoCommand">
+      <Setter Property="ContentTemplate" Value="{StaticResource SectionLink}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="StackPanel.compact Button.photoCommand">
+      <Setter Property="Padding" Value="4,2" />
+    </Style>
+    <Style Selector="Button.photoCommand:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
+    </Style>
+    <Style Selector="Button#RemoveAction:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource PestControlStroke}" />
+      <Setter Property="Background" Value="{DynamicResource PestControlTint}" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel x:Name="AlbumBody" Margin="4,4,4,12" Spacing="8" VerticalAlignment="Top">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock x:Name="PlantLabel" FontWeight="SemiBold"
+                 TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
+      <Button Grid.Column="1" x:Name="BackAction" TabIndex="2" Content="Back to profile" Classes="quiet">
         <Button.Tag>
           <StreamGeometry>M3 10H17 M9 4L3 10 9 16</StreamGeometry>
         </Button.Tag>
       </Button>
-      <TextBlock x:Name="PlantLabel" Classes="section" TextWrapping="Wrap" VerticalAlignment="Center"
-                 AutomationProperties.HeadingLevel="1" />
-    </WrapPanel>
-    <WrapPanel ItemSpacing="20" LineSpacing="8">
-      <TextBlock Text="Profile photos" FontWeight="SemiBold" FontSize="{DynamicResource PlantTitleSize}"
-                 VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-      <Button x:Name="AddAction" TabIndex="2" Content="Add photos" />
-    </WrapPanel>
+    </Grid>
+    <Border x:Name="AlbumHeading" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MenuEdgeBrush}" Margin="0,0,0,4">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Border HorizontalAlignment="Left" BorderThickness="0,0,0,3" BorderBrush="{DynamicResource ActionTextBrush}">
+          <TextBlock Text="Profile photos" Foreground="{DynamicResource ActionTextBrush}" FontWeight="SemiBold"
+                     VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+        </Border>
+        <Button Grid.Column="1" x:Name="AddAction" TabIndex="2" Content="Add photos" Margin="0,0,0,4" />
+      </Grid>
+    </Border>
     <StackPanel Spacing="6" IsVisible="{Binding #ReloadAction.IsVisible}">
       <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <Button x:Name="ReloadAction" TabIndex="2" Content="Reload photos" IsVisible="False"
               AutomationProperties.HelpText="{Binding #Message.Text}" />
     </StackPanel>
-    <ItemsControl x:Name="Rows" AutomationProperties.Name="Profile photos" />
+    <Grid x:Name="Diary" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+      <ListBox x:Name="Rows" AutomationProperties.Name="Profile photos" Background="Transparent" VerticalAlignment="Top"
+               BorderBrush="{DynamicResource MenuEdgeBrush}" BorderThickness="0" Padding="0"
+               AutoScrollToSelectedItem="False" KeyboardNavigation.TabNavigation="Once">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+      </ListBox>
+      <StackPanel x:Name="Viewer" Grid.Column="1" Spacing="6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="2">
+            <TextBlock x:Name="Number" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
+            <TextBlock x:Name="DateLabel" Classes="caption" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock x:Name="Position" Grid.Column="1" Classes="caption" AutomationProperties.LiveSetting="Polite"
+                     VerticalAlignment="Center" />
+        </Grid>
+        <Border x:Name="Stage" Background="{DynamicResource SystemRegionBrush}" CornerRadius="10"
+                Height="400" ClipToBounds="True">
+          <Panel>
+            <Image x:Name="Picture" Stretch="Uniform" AutomationProperties.Name="{Binding #Number.Text}" />
+            <TextBlock x:Name="PictureStatus" Classes="caption" HorizontalAlignment="Center"
+                       VerticalAlignment="Center" Margin="60,0" TextWrapping="Wrap" TextAlignment="Center" />
+            <Button x:Name="Previous" Classes="step" HorizontalAlignment="Left" TabIndex="3"
+                    AutomationProperties.Name="Previous photo" ToolTip.Tip="Previous photo (←)">
+              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M13 3L6 10 13 17" Stroke="{DynamicResource ProfileSurfaceBrush}" />
+            </Button>
+            <Button x:Name="Next" Classes="step" HorizontalAlignment="Right" TabIndex="3"
+                    AutomationProperties.Name="Next photo" ToolTip.Tip="Next photo (→)">
+              <Path Classes="lineIcon" HorizontalAlignment="Center" Data="M7 3L14 10 7 17" Stroke="{DynamicResource ProfileSurfaceBrush}" />
+            </Button>
+          </Panel>
+        </Border>
+        <ScrollViewer x:Name="Gallery" IsVisible="False" Focusable="False" MaxHeight="462"
+                      HorizontalScrollBarVisibility="Disabled">
+          <WrapPanel x:Name="Tiles" Margin="4" ItemSpacing="8" LineSpacing="12" KeyboardNavigation.TabNavigation="Once"
+                     TabIndex="3" />
+        </ScrollViewer>
+        <Grid RowDefinitions="Auto,Auto">
+          <TextBlock x:Name="Caption" Classes="caption" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
+          <StackPanel x:Name="Tools" Grid.Row="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button x:Name="ToggleGallery" TabIndex="3" Width="36" Padding="0" BorderBrush="Transparent">
+              <Panel>
+                <Path Classes="lineIcon" HorizontalAlignment="Center" IsVisible="{Binding !#Gallery.IsVisible}"
+                      Data="M2 2H8V8H2Z M12 2H18V8H12Z M2 12H8V18H2Z M12 12H18V18H12Z" />
+                <Path Classes="lineIcon" HorizontalAlignment="Center" IsVisible="{Binding #Gallery.IsVisible}"
+                      Data="M1 3H19V17H1Z M1 15L7 9 11 13 14 10 19 15 M13 7H14" />
+              </Panel>
+            </Button>
+            <TextBlock Text="Gallery" Classes="caption" VerticalAlignment="Center" IsVisible="{Binding #Gallery.IsVisible}" />
+          </StackPanel>
+        </Grid>
+        <local:PhotoActions x:Name="Commands">
+          <Button x:Name="EditAction" Content="Edit photo" Classes="photoCommand" TabIndex="3">
+            <Button.Tag>
+              <StreamGeometry>M2 18L3 13 14 2 18 6 7 17Z M11 5L15 9</StreamGeometry>
+            </Button.Tag>
+          </Button>
+          <Panel>
+            <Button x:Name="MainAction" Content="Set as main photo" Classes="photoCommand" TabIndex="3"
+                    Tag="{StaticResource Star}" />
+            <Grid x:Name="MainStatus" ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="7,5"
+                  VerticalAlignment="Center">
+              <Path Classes="lineIcon" Data="{StaticResource Star}" Fill="{DynamicResource ActionTextBrush}"
+                    Stroke="{DynamicResource ActionTextBrush}" />
+              <TextBlock Grid.Column="1" Text="Main photo" FontSize="{DynamicResource CaptionSize}"
+                         FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Grid>
+          </Panel>
+          <Button x:Name="ReplaceAction" Content="Replace photo" Classes="photoCommand" TabIndex="3">
+            <Button.Tag>
+              <StreamGeometry>M2 6H18L14 2 M18 14H2L6 18</StreamGeometry>
+            </Button.Tag>
+          </Button>
+          <Button x:Name="RemoveAction" Content="Remove photo" Classes="photoCommand" TabIndex="3">
+            <Button.Tag>
+              <StreamGeometry>M1 5H19 M7 5V2H13V5 M3 5L4 18H16L17 5 M8 8V15 M12 8V15</StreamGeometry>
+            </Button.Tag>
+          </Button>
+        </local:PhotoActions>
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>

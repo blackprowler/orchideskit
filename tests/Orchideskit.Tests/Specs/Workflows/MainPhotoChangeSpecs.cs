@@ -51,8 +51,8 @@ public sealed class MainPhotoChangeSpecs
             AssertPicture(Assert.IsType<string>(pending()), 32, 48, "BRYG");
             await app.SavePictureChangeAsync(replace: true, keyboard: true);
             Assert.Null(pending());
+            await app.AssertAlbumPixelsAsync(1, 96, 64, "YBGR");
             await app.AssertProfileAlbumAsync(choice, 2, 1);
-            app.AssertAlbumPixels(1, 96, 64, "YBGR");
             await app.ReturnToProfileAsync(keyboard: true);
             await app.AssertMainPixelsAsync(96, 64, main ? "YBGR" : "RGBY");
             AssertReplacement(db, saved);
@@ -60,7 +60,8 @@ public sealed class MainPhotoChangeSpecs
             await app.OpenPhotoProfileByKeyboardAsync(5);
             await app.AssertMainPixelsAsync(96, 64, main ? "YBGR" : "RGBY");
             await app.OpenProfileAlbumAsync(choice, [2, 1], keyboard: true);
-            app.AssertAlbumPixels(1, 96, 64, "YBGR");
+            app.SelectDiaryPhoto(1, keyboard: true);
+            await app.AssertAlbumPixelsAsync(1, 96, 64, "YBGR");
             AssertReplacement(db, saved);
             Assert.Equal(Camera(), await File.ReadAllBytesAsync(old));
             Assert.Equal(Camera(3), await File.ReadAllBytesAsync(replacement));

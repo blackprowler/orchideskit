@@ -1,43 +1,14 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<ListBoxItem xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Orchideskit.ProfilePhotoRow">
-  <UserControl.Styles>
-    <Style Selector="WrapPanel#PhotoActions">
-      <Setter Property="Grid.ColumnSpan" Value="2" />
-    </Style>
-    <ContainerQuery Name="photoRow" Query="min-width:500">
-      <Style Selector="Border#ThumbnailFrame">
-        <Setter Property="Grid.RowSpan" Value="2" />
-      </Style>
-      <Style Selector="WrapPanel#PhotoActions">
-        <Setter Property="Grid.Column" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="1" />
-      </Style>
-    </ContainerQuery>
-  </UserControl.Styles>
-  <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-          Padding="0,14,4,14" Container.Name="photoRow" Container.Sizing="Width">
-    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
-      <Border x:Name="ThumbnailFrame" Width="192" Height="192" VerticalAlignment="Top" CornerRadius="6"
-              ClipToBounds="True" Background="{DynamicResource SystemRegionBrush}">
-        <Image x:Name="Picture" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
-      </Border>
-      <StackPanel Grid.Column="1" Spacing="6">
-        <WrapPanel ItemSpacing="12" LineSpacing="4">
-          <TextBlock x:Name="DateLabel" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock x:Name="Number" Classes="caption" VerticalAlignment="Center" />
-          <TextBlock x:Name="MainLabel" Text="Main photo" FontWeight="SemiBold" TextWrapping="Wrap"
-                     Foreground="{DynamicResource ActionTextBrush}" />
-        </WrapPanel>
-        <TextBlock x:Name="Caption" TextWrapping="Wrap"
-                   IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
-      <WrapPanel x:Name="PhotoActions" Grid.Row="1" ItemSpacing="8" LineSpacing="8">
-        <Button x:Name="EditAction" Content="Edit photo" Classes="quiet" TabIndex="3" />
-        <Button x:Name="MainAction" Content="Set as main photo" Classes="quiet" TabIndex="3" />
-        <Button x:Name="ReplaceAction" Content="Replace photo" Classes="quiet" TabIndex="3" />
-        <Button x:Name="RemoveAction" Content="Remove photo" Classes="quiet" TabIndex="3" />
-      </WrapPanel>
-    </Grid>
-  </Border>
-</UserControl>
+             x:Class="Orchideskit.ProfilePhotoRow"
+             Padding="1,6,8,6" Margin="0,0,0,4" BorderThickness="2"
+             CornerRadius="{DynamicResource ControlCornerRadius}" HorizontalContentAlignment="Stretch">
+  <Grid ColumnDefinitions="3,*" ColumnSpacing="8">
+    <Border CornerRadius="2" Background="{DynamicResource ActionTextBrush}"
+            IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+    <StackPanel Grid.Column="1" Spacing="3" AutomationProperties.AccessibilityView="Raw">
+      <TextBlock x:Name="DateLabel" Classes="caption" TextWrapping="Wrap" />
+      <TextBlock x:Name="Number" TextWrapping="Wrap" />
+    </StackPanel>
+  </Grid>
+</ListBoxItem>

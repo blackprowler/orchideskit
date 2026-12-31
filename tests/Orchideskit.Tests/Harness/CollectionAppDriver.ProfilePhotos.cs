@@ -250,35 +250,45 @@ public sealed partial class CollectionAppDriver
     {
         Assert.Contains("Profile photos", Find<Control>("ProfileSurface").GetVisualDescendants().OfType<ItemsControl>()
             .Select(list => AutomationProperties.GetName(list)));
-        await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any(list =>
-            list.ItemCount == expected.Length && list.GetVisualDescendants().OfType<Image>()
-                .Count(image => image.IsEffectivelyVisible && image.Source is not null) >= expected.Length));
-        Window.UpdateLayout();
-        var rows = Album.GetRealizedContainers().ToArray();
-        Assert.Equal(expected.Length, rows.Length);
-        Assert.Distinct(rows.Select(row => AccessibleName(VisibleButton(row, "Edit photo"))));
-        for (var index = 0; index < rows.Length; index++)
+        await WaitForDiaryAsync(expected.Length);
+        var startingIndex = DiaryDates.SelectedIndex;
+        var ids = new List<long>();
+        var names = new List<string>();
+        var mains = new List<long>();
+        for (var index = 0; index < expected.Length; index++)
         {
-            var row = rows[index];
+            SelectDiaryIndex(index, keyboard: true);
             var (date, caption) = expected[index];
-            var text = VisibleText(row);
-            Assert.Contains(date, text);
-            if (caption.Length > 0)
-                Assert.Contains(caption, text);
-            Assert.Contains(row.GetVisualDescendants().OfType<Image>(), image =>
-                image.IsEffectivelyVisible && image.Source is not null && image.Bounds.Width > 0 && image.Bounds.Height > 0);
-            Assert.True(VisibleButton(row, "Edit photo").IsEffectivelyEnabled);
+            await SelectedPreviewAsync();
+            AssertDiaryText(date, caption);
+            var main = SelectedEntryIsMain;
+            AssertDiaryActions(SelectedPhotoId, main);
+            if (main)
+                mains.Add(SelectedPhotoId);
+            var edit = EditPhotoAction(index);
+            Assert.True(edit.IsEffectivelyEnabled);
+            ids.Add(SelectedPhotoId);
+            names.Add(AccessibleName(edit));
         }
+        Assert.Distinct(ids);
+        Assert.Distinct(names);
+        Assert.Single(mains);
+        SelectDiaryIndex(startingIndex, keyboard: true);
+        await SelectedPreviewAsync();
         // ViewPhotosActionAsync checks Add photos on the profile before entering the album.
         Assert.True(VisibleButton(Window, BackToProfile).IsEffectivelyEnabled);
     }
 
-    private Button EditPhotoAction(int index) =>
-        VisibleButton(Album.GetRealizedContainers().ElementAt(index), "Edit photo");
+    private Button EditPhotoAction(int index)
+    {
+        Assert.Equal(index, DiaryDates.SelectedIndex);
+        return PhotoCommand(SelectedPhotoId, "Edit photo");
+    }
 
     internal async Task EditPhotoAsync(int index, bool keyboard = false)
     {
         var plant = Require(SelectedOrchid);
+        SelectDiaryIndex(index, keyboard);
         var edit = EditPhotoAction(index);
         Assert.Contains("Edit photo", AccessibleName(edit), StringComparison.OrdinalIgnoreCase);
         UsePhotoControl(Window, edit, keyboard);
@@ -289,8 +299,7 @@ public sealed partial class CollectionAppDriver
     {
         UsePhotoControl(PhotoDialog, PhotoSave(null), keyboard);
         await AssertPhotoReturnAsync(editing: true);
-        await WaitUntilAsync(() => Album.GetVisualDescendants().OfType<Button>()
-            .Any(action => action.IsFocused && Equals(action.Content, "Edit photo")));
+        await WaitUntilAsync(() => PhotoButtons(ProfileViewer, "Edit photo").Any(action => action.IsFocused));
     }
 
     internal void AssertPhotoEditFocused(int index)

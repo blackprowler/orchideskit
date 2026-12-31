@@ -18,6 +18,8 @@ public sealed partial class CollectionAppDriver
     internal async Task ReviewPhotoRemovalAsync(long id, bool keyboard = false)
     {
         var plant = Require(SelectedOrchid);
+        SelectDiaryPhoto(id, keyboard);
+        var picture = await SelectedPreviewAsync();
         UsePhotoControl(Window, PhotoCommand(id, RemovePicture), keyboard);
         await WaitForPhotoDialogAsync(plant);
         var dialog = PhotoDialog;
@@ -31,13 +33,15 @@ public sealed partial class CollectionAppDriver
         Assert.Contains($"#{id}", message, StringComparison.Ordinal);
         Assert.Matches("(?i)(cannot|can’t|can't|won’t|no |unable).*(undo|undone)|permanent", message);
         Assert.Matches("(?i)(source|original file|selected file|file on|download|file you)", message);
-        Assert.Contains(dialog.GetVisualDescendants().OfType<Image>(),
+        var preview = Assert.Single(dialog.GetVisualDescendants().OfType<Image>(),
             image => image.IsEffectivelyVisible && image.Source is not null);
+        Assert.Same(picture.Source, preview.Source);
     }
 
     internal async Task ReviewReplacementAsync(long id, string source, bool keyboard = false)
     {
         var plant = Require(SelectedOrchid);
+        SelectDiaryPhoto(id, keyboard);
         var requests = new List<FilePickerOpenOptions>();
         Func<FilePickerOpenOptions, Task<string[]>> pick = options =>
         {
@@ -51,6 +55,7 @@ public sealed partial class CollectionAppDriver
         UsePhotoControl(Window, PhotoCommand(id, ReplacePicture), keyboard);
         await WaitForPhotoDialogAsync(plant);
         Assert.False(Assert.Single(requests).AllowMultiple);
+        Assert.Contains(VisibleText(PhotoDialog), text => text.Contains($"#{id}", StringComparison.Ordinal));
         Assert.Contains(Path.GetFileName(source), VisibleText(PhotoDialog));
         Assert.Contains(PhotoDialog.GetVisualDescendants().OfType<Image>(),
             image => image.IsEffectivelyVisible && image.Source is not null);
@@ -96,8 +101,20 @@ public sealed partial class CollectionAppDriver
 
     internal async Task SavePictureChangeAsync(bool replace, bool keyboard = false)
     {
+        var id = SelectedPhotoId;
+        var count = DiaryDates.ItemCount;
         UsePhotoControl(PhotoDialog, ConfirmPictureChange(replace), keyboard);
         await FinishPictureChangeAsync();
+        if (replace)
+            Assert.True(PhotoCommand(id, ReplacePicture).IsFocused);
+        else if (count > 1)
+            Assert.True(VisibleButton(Window, BackToProfile).IsFocused);
+        else
+        {
+            Assert.Empty(PhotoButtons(Window, BackToProfile));
+            Assert.True(AddPhotos.IsFocused);
+            AssertFullyVisible(AddPhotos, ProfileViewer);
+        }
     }
 
     internal async Task RejectPictureChangeAsync(bool replace, bool changedSource = false, bool keyboard = false)
@@ -125,6 +142,7 @@ public sealed partial class CollectionAppDriver
 
     internal async Task RejectMainChoiceAsync(long id)
     {
+        SelectDiaryPhoto(id, keyboard: false);
         var before = VisibleAnnouncements();
         UsePhotoControl(Window, PhotoCommand(id, ChooseMain), keyboard: false);
         await WaitUntilAsync(() => IsMoreEnabled && VisibleAnnouncements().Except(before).Any(message =>

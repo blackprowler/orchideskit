@@ -62,13 +62,13 @@ public sealed partial class OrchidStore
         return () => frame is null || CurrentFrame(id) != frame ? null : LoadPreview(id, frame)?.Path;
     }
 
-    internal byte[] ProfilePicture(ProfilePhoto photo)
+    internal byte[] ProfilePicture(ProfilePhoto photo, bool thumbnail)
     {
         var frame = CurrentFrame(photo.Id);
         if (frame is null || frame.Key != photo.Key || LoadPreview(photo.Id, frame) is not { } preview)
             throw new IOException("The photo is no longer available as shown.");
         // A 384-pixel long edge gives a 2:1 photo 192 pixels across the album square.
-        return photo.Main ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 384).Thumbnail!;
+        return thumbnail ? PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 384).Thumbnail! : preview.Bytes;
     }
 
     private (string Path, byte[] Bytes)? LoadPreview(long id, PhotoFrame frame)

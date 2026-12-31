@@ -6,7 +6,11 @@ Search by name in **My orchids** or **Archive**. Select a row to see that plantâ
 
 Choose **Add photos** on the profile to select JPEG, PNG or WebP files from disk. Check the plantâ€™s name and ID, then review the pictures. You can accept a suggested capture date, enter a year, month or full date, or leave it blank. Add a caption if you like. Unreadable files are listed by name. Repeats are skipped unless you choose **Add anyway** for each copy.
 
-The first picture you accept becomes the main photo. Adding more leaves that choice in place. Choose **View photos** on an active or archived profile to open the album. Pictures appear newest first, with undated ones last. Use **Set as main photo** to choose another picture, **Edit photo** to change its date or caption, and **Back to profile** to return to the same orchid.
+The first picture you accept becomes the main photo. Adding more leaves that choice in place. Choose **View photos** on an active or archived profile to open the diary on the newest picture. Undated pictures come last.
+
+Select a date or use Left and Right to browse. With several pictures, choose **Gallery for profile photos** to see a grid. Click a picture or use the arrow keys and Enter to open it. Browsing leaves the main photo unchanged.
+
+The actions below the picture apply to the selected photo. Use **Set as main photo** to change the profile picture or **Edit photo** to change the date or caption. **Back to profile** or Escape returns to the same orchid.
 
 **Replace photo** keeps the date, caption, position and main choice. It resets the crop and rotation. **Remove photo** asks for confirmation and permanently removes the picture and its edits from the diary. If you remove the main photo, the next picture takes its place, wrapping to the first at the end. An empty profile shows a sprout.
 

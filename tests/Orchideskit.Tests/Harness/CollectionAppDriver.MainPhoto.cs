@@ -99,9 +99,11 @@ public sealed partial class CollectionAppDriver
     internal async Task AssertMainPixelsAsync(int width, int height, string quadrants) =>
         AssertDisplayedPicture(await CurrentMainPictureAsync(), width, height, quadrants);
 
-    internal void AssertAlbumPixels(long id, int width, int height, string quadrants) =>
-        AssertDisplayedPicture(Assert.Single(SavedPhotoRow(id).GetVisualDescendants().OfType<Image>(),
-            image => image.IsEffectivelyVisible), width, height, quadrants);
+    internal async Task AssertAlbumPixelsAsync(long id, int width, int height, string quadrants)
+    {
+        Assert.Equal(id, SelectedPhotoId);
+        AssertDisplayedPicture(await SelectedPreviewAsync(), width, height, quadrants);
+    }
 
     private void AssertDisplayedPicture(Image image, int width, int height, string quadrants)
     {
@@ -181,7 +183,7 @@ public sealed partial class CollectionAppDriver
         await AssertProfileAlbumAsync(main, order);
     }
 
-    // Browsing and editing work as soon as the rows appear, even with image reads pending.
+    // The dated list and commands are available before the first image arrives.
     internal async Task EnterProfileAlbumAsync(bool keyboard)
     {
         var plant = Require(SelectedOrchid);
@@ -193,63 +195,47 @@ public sealed partial class CollectionAppDriver
         Assert.True(OrchidList.IsEffectivelyVisible);
         Assert.Equal(plant, SelectedOrchid);
         AssertPlantLabel(Find<Control>("ProfileSurface"), plant);
-        Assert.True(VisibleButton(Window, BackToProfile).IsEffectivelyEnabled);
+        var back = VisibleButton(Window, BackToProfile);
+        Assert.True(back.IsEffectivelyEnabled);
+        Assert.True(back.IsFocused);
+        AssertFullyVisible(back, ProfileViewer);
+        Assert.True(AddPhotos.IsEffectivelyEnabled);
     }
-
-    private static bool DescribesPhoto(Button action, long id)
-    {
-        var words = AccessibleName(action).Split([' ', ',', '·', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
-        return words.Contains($"#{id}");
-    }
-
-    private Control SavedPhotoRow(long id) => Assert.Single(Album.GetRealizedContainers(),
-        row => DescribesPhoto(VisibleButton(row, "Edit photo"), id));
 
     private Button PhotoCommand(long id, string label)
     {
-        var action = VisibleButton(SavedPhotoRow(id), label);
+        Assert.Equal(id, SelectedPhotoId);
+        var action = VisibleButton(ProfileViewer, label);
         Assert.Contains(label, AccessibleName(action), StringComparison.OrdinalIgnoreCase);
-        Assert.True(DescribesPhoto(action, id), $"Expected {label} to identify photo #{id}.");
+        Assert.Contains($"#{id}", PhotoWords(AccessibleName(action)));
         return action;
     }
 
     internal async Task AssertProfileAlbumAsync(long main, params long[] order)
     {
-        await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any(list => list.ItemCount == order.Length) &&
-            Album.GetVisualDescendants().OfType<Image>().Count(i => i.IsEffectivelyVisible && i.Source is not null)
-                == order.Length);
-        Window.UpdateLayout();
-        var rows = Album.GetRealizedContainers().ToArray();
-        Assert.Equal(order.Length, rows.Length);
+        await WaitForDiaryAsync(order.Length);
         Assert.Contains(main, order);
+        var startingIndex = DiaryDates.SelectedIndex;
         for (var index = 0; index < order.Length; index++)
         {
             var id = order[index];
-            var row = rows[index];
-            Assert.Same(row, SavedPhotoRow(id));
-            Assert.True(VisibleButton(row, "Edit photo").IsEffectivelyEnabled);
-            Assert.True(PhotoCommand(id, ReplacePicture).IsEffectivelyEnabled);
-            Assert.True(PhotoCommand(id, RemovePicture).IsEffectivelyEnabled);
-            if (id == main)
-            {
-                Assert.Equal(MainLabel, AccessibleName(VisibleLabel(row, MainLabel)));
-                Assert.Empty(PhotoButtons(row, ChooseMain));
-            }
-            else
-            {
-                Assert.DoesNotContain(MainLabel, VisibleText(row));
-                Assert.True(PhotoCommand(id, ChooseMain).IsEffectivelyEnabled);
-            }
+            SelectDiaryIndex(index, keyboard: true);
+            Assert.Equal(id, SelectedPhotoId);
+            AssertDiaryActions(id, id == main);
+            await SelectedPreviewAsync();
         }
+        SelectDiaryIndex(startingIndex, keyboard: true);
+        await SelectedPreviewAsync();
     }
 
     internal async Task ChooseMainAsync(long id, bool keyboard = false)
     {
+        SelectDiaryPhoto(id, keyboard);
         UsePhotoControl(Window, PhotoCommand(id, ChooseMain), keyboard);
-        await WaitUntilAsync(() => IsMoreEnabled && NamedLists(Window, "Profile photos").Any() &&
-            Album.GetRealizedContainers().Any(row => VisibleText(row).Contains(MainLabel) &&
-                PhotoButtons(row, "Edit photo").Any(action => DescribesPhoto(action, id))));
+        await WaitUntilAsync(() => IsMoreEnabled);
         Window.UpdateLayout();
+        AssertDiaryActions(id, main: true);
+        Assert.True(PhotoCommand(id, "Edit photo").IsFocused);
     }
 
     internal async Task ReturnToProfileAsync(bool keyboard = false)
@@ -273,6 +259,15 @@ public sealed partial class CollectionAppDriver
         await CancelPictureChangeAsync(main, replace: false, keyboard);
         await ReturnToProfileAsync(keyboard);
         Assert.Equal(offset, ProfileViewer.Offset);
+        if (keyboard)
+        {
+            await EnterProfileAlbumAsync(keyboard: true);
+            // Escape can restore a cached main image while the newly opened first
+            // picture still has the database open for reading.
+            await SelectedPreviewAsync();
+            await EscapeDiaryAsync();
+            Assert.Equal(offset, ProfileViewer.Offset);
+        }
         Assert.Equal("Vanda", Find<TextBox>("SearchInput").Text);
         Assert.Equal(5L, SelectedOrchid?.Id);
     }

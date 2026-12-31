@@ -12,7 +12,8 @@ public sealed partial class CollectionAppDriver
     internal async Task OpenRemovalBeforePreviewAsync(long id)
     {
         var plant = Require(SelectedOrchid);
-        Assert.Null(RemovalRowPicture(id).Source);
+        Assert.Equal(id, SelectedPhotoId);
+        Assert.Null(SelectedPicture.Source);
         Assert.True(PhotoCommand(id, "Edit photo").IsEffectivelyEnabled);
         Assert.True(PhotoCommand(id, ReplacePicture).IsEffectivelyEnabled);
         UsePhotoControl(Window, PhotoCommand(id, RemovePicture), keyboard: false);
@@ -22,9 +23,6 @@ public sealed partial class CollectionAppDriver
         Assert.Contains(VisibleText(PhotoDialog), text => text.Contains($"#{id}", StringComparison.Ordinal));
         Assert.Null(RemovalPreview.Source);
     }
-
-    private Image RemovalRowPicture(long id) =>
-        Assert.Single(SavedPhotoRow(id).GetVisualDescendants().OfType<Image>());
 
     private Image RemovalPreview => Assert.Single(PhotoDialog.GetVisualDescendants().OfType<Image>());
 
@@ -49,7 +47,8 @@ public sealed partial class CollectionAppDriver
 
     internal async Task AssertRemovalReadyAsync(long id)
     {
-        var selected = RemovalRowPicture(id);
+        Assert.Equal(id, SelectedPhotoId);
+        var selected = SelectedPicture;
         await WaitUntilAsync(() => selected.Source is not null);
         await Dispatcher.UIThread.InvokeAsync(PhotoDialog.UpdateLayout, DispatcherPriority.Background);
         var picture = RemovalPreview;

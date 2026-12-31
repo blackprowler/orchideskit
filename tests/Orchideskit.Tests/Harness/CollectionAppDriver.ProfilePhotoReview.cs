@@ -103,9 +103,6 @@ public sealed partial class CollectionAppDriver
         Assert.False(HoldsCollectionLease);
     }
 
-    private Image AlbumPicture(int index) =>
-        Assert.Single(Album.GetRealizedContainers().ElementAt(index).GetVisualDescendants().OfType<Image>());
-
     private Image DraftPicture => Assert.Single(PhotoDraftScope(0).GetVisualDescendants().OfType<Image>());
 
     internal async Task SelectBeforeThumbnailAsync(long orchidId, long photoId, int index = 0)
@@ -115,10 +112,12 @@ public sealed partial class CollectionAppDriver
         await WaitUntilAsync(() => NamedLists(Window, "Profile photos").Any(list => list.ItemCount > index));
         Window.UpdateLayout();
         Assert.Equal(orchidId, SelectedOrchid?.Id);
+        SelectDiaryIndex(index, keyboard: false);
+        Assert.Equal(photoId, SelectedPhotoId);
         var edit = EditPhotoAction(index);
         Assert.Contains($"#{photoId}", AccessibleName(edit), StringComparison.Ordinal);
         Assert.True(edit.IsEffectivelyEnabled);
-        Assert.Null(AlbumPicture(index).Source);
+        Assert.Null(SelectedPicture.Source);
         Assert.True(HoldsCollectionLease);
     }
 
@@ -133,7 +132,8 @@ public sealed partial class CollectionAppDriver
 
     internal async Task AssertLateEditPreviewAsync(int index)
     {
-        var picture = AlbumPicture(index);
+        Assert.Equal(index, DiaryDates.SelectedIndex);
+        var picture = SelectedPicture;
         await WaitUntilAsync(() => picture.Source is not null);
         await Dispatcher.UIThread.InvokeAsync(PhotoDialog.UpdateLayout, DispatcherPriority.Background);
         var preview = DraftPicture;

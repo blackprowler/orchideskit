@@ -8,7 +8,7 @@ namespace Orchideskit;
 
 public partial class PhotoDraftRow : UserControl
 {
-    private readonly IDisposable? _previewBinding;
+    private readonly ProfilePhotoRow? _savedRow;
 
     internal ReviewedPhoto? SourcePhoto { get; }
     internal bool Included => Fields.IsVisible && (!AddAnyway.IsVisible || AddAnyway.IsChecked == true);
@@ -50,8 +50,12 @@ public partial class PhotoDraftRow : UserControl
         FileName.Text = $"Photo #{photo.Id}";
         SetFields($"photo #{photo.Id}", photo.Date, photo.Caption);
         // The album owns the bitmap and may still be loading it when editing starts.
-        _previewBinding = Preview.Bind(Image.SourceProperty, row.Picture.GetObservable(Image.SourceProperty));
+        _savedRow = row;
+        row.PictureChanged += FollowPicture;
+        FollowPicture();
     }
+
+    private void FollowPicture() => Preview.Source = _savedRow?.Picture;
 
     internal void ShowPreview()
     {
@@ -93,7 +97,8 @@ public partial class PhotoDraftRow : UserControl
     internal void ReleasePreview()
     {
         var owned = SourcePhoto is null ? null : Preview.Source as Bitmap;
-        _previewBinding?.Dispose();
+        if (_savedRow is not null)
+            _savedRow.PictureChanged -= FollowPicture;
         Preview.Source = null;
         owned?.Dispose();
     }

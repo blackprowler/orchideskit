@@ -63,6 +63,7 @@ public sealed class ProfileAlbumPreviewSpecs
         {
             await app.OpenPhotoProfileByKeyboardAsync(5);
             await app.OpenProfileAlbumAsync(1, [1, 2], keyboard: true);
+            await app.OpenDiaryGridAsync(keyboard: true);
             check(app);
         }, narrow ? new(720, 600) : new(1280, 800), typeof(SkiaPhotoReview));
 }

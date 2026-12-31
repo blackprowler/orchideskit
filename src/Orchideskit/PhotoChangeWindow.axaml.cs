@@ -21,14 +21,15 @@ public partial class PhotoChangeWindow : Window
         Cancel.Click += (_, _) => Close(false);
     }
 
-    internal async Task<bool> ShowChange(Window owner, Orchid plant, ProfilePhotoRow row, ReviewedPhoto? replacement)
+    internal async Task<bool> ShowChange(Window owner, Orchid plant, ProfilePhotoRow row, ProfilePhoto target,
+        ReviewedPhoto? replacement)
     {
         DataContext = plant;
         RequestedThemeVariant = owner.RequestedThemeVariant;
         Width = Math.Min(Width, owner.ClientSize.Width - 16);
         Frame.Width = Width < 740 ? 252 : 282;
         Frame.Height = Frame.Width;
-        _photo = row.Photo;
+        _photo = target;
         _replacement = replacement;
         PhotoLabel.Text = _photo.Main ? $"Main photo #{_photo.Id}" : $"Photo #{_photo.Id}";
         DateLabel.Text = row.DateLabel.Text;
@@ -56,7 +57,14 @@ public partial class PhotoChangeWindow : Window
         Picture.Source = bitmap;
         Frame.IsVisible = bitmap is not null;
         ApplyAction.IsEnabled = bitmap is not null;
-        return await ShowDialog<bool>(owner);
+        try
+        {
+            return await ShowDialog<bool>(owner);
+        }
+        finally
+        {
+            Picture.Source = null;
+        }
     }
 
     private async Task<bool> ReviewRemoval(Window owner, ProfilePhotoRow row)
@@ -65,7 +73,7 @@ public partial class PhotoChangeWindow : Window
         void UpdatePreview()
         {
             var matches = row.Photo == _photo;
-            Picture.Source = matches ? row.Picture.Source : null;
+            Picture.Source = matches ? row.Picture : null;
             ApplyAction.IsEnabled = Picture.Source is not null;
             if (!matches || row.PictureFailed)
                 Message.Text = "Couldn’t display this picture. Choose Cancel, then Reload photos and try again.";
