@@ -591,6 +591,7 @@ Extend [D145](#d145-photo-storage-and-recovery) to the affected picture only. St
 - 2026-12-31 · Started M2-01b. Proposed [D155](#d155-profile-photo-changes) for the album and safe changes to a saved picture.
 - 2026-12-31 · Reached [M2-01b focused Red](#m2-01b-spec-review). The collector approved D155 and requested commit, sync and stop before implementation.
 - 2026-12-31 · Implemented D155 and the approved restart assertion correction. [Verification and desktop review](#m2-01b-implementation-review) passed with the recorded gaps. Await collector acceptance.
+- 2026-12-31 · Committed the verified implementation as `b91aad8`. The collector requested a status update, commit, main sync and stop.
 
 ### M2-01b implementation review
 
@@ -619,6 +620,8 @@ Linux full verification passed locked restore, whitespace, 49 Python tests, code
 **Orca** `run_4d6df9914f86` continued on Linux main. Specs `344d7df9f4a8`, `3845deb5832e`, `b58bd15e44eb`, `d240704f2512`, `5d70d3c05520`. Baseline and focused checks `22c9b1a3a3cc`, `48eddc3df24b`, `28e2b9b852a9`, `9ed530c367d2`, `bf644e64a0cf`. Implementation `546d972fb8d1`, `fab8072cddef`, `2e264f116055`, `3e85b6d69d38`. Linux verification `82fb14a1dbd6`, `541a470aab01`, desktop `7620bf961539`, `f490f7b1acd4`, UI review `0bcb313b0115`, `e1a8868b3c73`, Pi `15813f6c88f9`, `ceee77e253b1`, `45847cb9efce`. Windows `d52746867631`, `be49618fb645`, `59bc242f1b1e`. Dispatch IDs omit the `ctx_` prefix. Fresh Codex launches matched the requested models, effort and YOLO. Reopened Linux sessions lacked fresh YOLO confirmation.
 
 The Windows worker reversed the verified patch and confirmed the disposable checkout was clean at `2f5ff86`. Documentation checks `ctx_8396784fcc0c` verified 18 links, four line targets, the story brief and all 14 walkthrough screens in Chromium.
+
+**Integration.** Git worker `ctx_ae944fb02bda` matched all 37 reviewed files before committing `b91aad8`. Staged Gitleaks passed. Windows diagnosis `ctx_be182738ae8b` found an idle MSBuild node using the temporary SDK. After it exited, Orca removed the clean `m201b-profile-a` worktree. Its branch remains. No manual cleanup is needed for this check.
 
 ### M2-01b spec review
 
@@ -1003,4 +1006,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**Await collector review of M2-01b.** D155 and the restart assertion correction are approved. Review the [native profile, album and removal results](#m2-01b-implementation-review) for acceptance. Keep sidebar thumbnails for M2-01c, long Notes deferred, D148 and the recorded desktop gaps. No push or sync authorized.
+**Stop after commit and sync.** M2-01b is implemented and verified at `b91aad8`. D155 and the restart assertion correction are approved. On resumption, review the [native profile, album and removal results](#m2-01b-implementation-review) with the collector for acceptance. Keep sidebar thumbnails for M2-01c, long Notes deferred, D148 and the recorded desktop gaps.
