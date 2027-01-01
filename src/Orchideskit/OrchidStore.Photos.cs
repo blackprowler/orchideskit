@@ -10,7 +10,10 @@ internal sealed record ReviewedPhoto(string Path, string? CaptureDate, bool Dupl
 
 internal sealed record PhotoImport(string Path, string? ProfileDate, string Caption, string? Digest);
 
-internal sealed record ProfilePhoto(long Id, string? Date, string Caption, string Key, bool Main);
+internal sealed record ProfilePhoto(long Id, string? Date, string Caption, PhotoFrame Frame, bool Main)
+{
+    internal string Key => Frame.Key;
+}
 
 internal sealed class PhotoChangedException(string path, byte[] digest)
     : IOException($"“{Path.GetFileName(path)}” changed after review. Cancel and choose the photos again.")
@@ -50,7 +53,8 @@ public sealed partial class OrchidStore
     private static List<ProfilePhoto> ReadProfilePhotos(SqliteCommand command, long orchidId)
     {
         command.CommandText = """
-            SELECT id, profile_date, caption, hex(file_key), main_for IS NOT NULL FROM photos
+            SELECT hex(file_key), hex(sha256), crop_x, crop_y, crop_width, crop_height, quarter_turns,
+                   id, profile_date, caption, main_for IS NOT NULL FROM photos
             WHERE orchid_id = $orchid AND event_id IS NULL
             ORDER BY profile_date DESC, id;
             """;
@@ -58,27 +62,9 @@ public sealed partial class OrchidStore
         using var rows = command.ExecuteReader();
         var photos = new List<ProfilePhoto>();
         while (rows.Read())
-            photos.Add(new(rows.GetInt64(0), rows.IsDBNull(1) ? null : rows.GetString(1), rows.GetString(2),
-                rows.GetString(3), rows.GetBoolean(4)));
+            photos.Add(new(rows.GetInt64(7), rows.IsDBNull(8) ? null : rows.GetString(8), rows.GetString(9),
+                ReadFrame(rows), rows.GetBoolean(10)));
         return photos;
-    }
-
-    internal bool SaveProfilePhoto(long orchidId, ProfilePhoto photo)
-    {
-        if (!Orchid.IsValidEventDate(photo.Date, DateOnly.FromDateTime(DateTime.Today)))
-            throw new ArgumentException("Choose a valid date no later than today.", nameof(photo));
-
-        using var connection = CollectionConnection();
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            UPDATE photos SET profile_date = $date, caption = $caption
-            WHERE id = $id AND orchid_id = $orchid AND event_id IS NULL AND file_key = $expected;
-            """;
-        BindProfileTarget(command, orchidId, photo);
-        command.Parameters.AddWithValue("$date", (object?)photo.Date ?? DBNull.Value);
-        command.Parameters.AddWithValue("$caption", photo.Caption);
-        return command.ExecuteNonQuery() == 1;
     }
 
     internal (string Path, string? CaptureDate, bool Duplicate, string? Problem)[] InspectPhotos(

@@ -42,22 +42,10 @@ public sealed partial class OrchidStore
         return OriginalPath(frame.Key);
     }
 
-    internal byte[] ProfileOriginal(long orchidId, ProfilePhoto photo)
-    {
-        using var connection = CollectionConnection();
-        connection.Open();
-        using var command = connection.CreateCommand();
-        BindProfileTarget(command, orchidId, photo);
-        command.CommandText = """
-            SELECT hex(file_key), hex(sha256), crop_x, crop_y, crop_width, crop_height, quarter_turns
-            FROM photos
-            WHERE id = $id AND orchid_id = $orchid AND event_id IS NULL AND file_key = $expected;
-            """;
-        using var row = command.ExecuteReader();
-        if (!row.Read())
-            throw new IOException("The profile photo is no longer available as shown.");
-        return ReadOriginal(ReadFrame(row));
-    }
+    internal byte[] ProfileOriginal(long orchidId, ProfilePhoto photo) =>
+        EditingOriginal(new(orchidId, null, photo.Id, photo.Frame));
+
+    internal byte[] EditingOriginal(PhotoTarget target) => ReadPicture(target, ReadOriginal);
 
     private byte[] ReadOriginal(PhotoFrame frame)
     {
@@ -81,45 +69,43 @@ public sealed partial class OrchidStore
     }
 
     // A 384-pixel long edge gives a 2:1 photo 192 pixels across the album square.
-    internal byte[] ProfilePicture(ProfilePhoto photo, bool thumbnail) =>
-        ReadPicture(photo.Id, photo.Key, thumbnail ? 384 : null);
+    internal byte[] ProfilePicture(long orchidId, ProfilePhoto photo, bool thumbnail) =>
+        ReadPreview(new(orchidId, null, photo.Id, photo.Frame), thumbnail ? 384 : null);
 
     internal byte[] EventThumbnail(long orchidId, EventPhoto photo) =>
-        ReadEventPicture(orchidId, photo, frame => LoadPreview(photo.Id, frame) is { } preview
-            ? PhotoImage.Inspect(preview.Bytes, 192).Thumbnail
-            : null);
+        ReadPreview(new(orchidId, photo.EventId, photo.Id, photo.Frame), 192);
 
     internal byte[] EventPreview(long orchidId, EventPhoto photo) =>
-        ReadEventPicture(orchidId, photo, frame => LoadPreview(photo.Id, frame)?.Bytes);
+        ReadPreview(new(orchidId, photo.EventId, photo.Id, photo.Frame), null);
 
     internal byte[] EventOriginal(long orchidId, EventPhoto photo, Action<long>? verified) =>
-        ReadEventPicture(orchidId, photo, frame =>
+        ReadPicture(new(orchidId, photo.EventId, photo.Id, photo.Frame), frame =>
         {
             var bytes = ReadOriginal(frame);
             verified?.Invoke(photo.Id);
             return bytes;
         });
 
-    private byte[] ReadEventPicture(long orchidId, EventPhoto photo, Func<PhotoFrame, byte[]?> read)
+    private byte[] ReadPreview(PhotoTarget target, int? thumbnailEdge) =>
+        ReadPicture(target, frame =>
+        {
+            if (LoadPreview(target.Id, frame) is not { } preview)
+                return null;
+            return thumbnailEdge is null ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge).Thumbnail;
+        });
+
+    private byte[] ReadPicture(PhotoTarget target, Func<PhotoFrame, byte[]?> read)
     {
         // A move or event removal can invalidate the selection without changing the file key.
         // ReadPictureTarget closes its reader before any file access or preview publication.
         using var connection = CollectionConnection(SqliteOpenMode.ReadOnly);
         connection.Open();
         using var command = connection.CreateCommand();
-        BindPictureTarget(command, orchidId, photo.EventId, photo.Id, photo.Key);
-        var frame = ReadPictureTarget(command);
-        if (frame is null || read(frame) is not { } bytes || ReadPictureTarget(command) != frame)
-            throw new IOException("The event photo is no longer available as shown.");
-        return bytes;
-    }
-
-    private byte[] ReadPicture(long id, string key, int? thumbnailEdge)
-    {
-        var frame = CurrentFrame(id);
-        if (frame is null || frame.Key != key || LoadPreview(id, frame) is not { } preview)
+        BindPictureTarget(command, target.OrchidId, target.EventId, target.Id, target.Frame.Key);
+        if (ReadPictureTarget(command) != target.Frame || read(target.Frame) is not { } bytes ||
+            ReadPictureTarget(command) != target.Frame)
             throw new IOException("The photo is no longer available as shown.");
-        return thumbnailEdge is null ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge).Thumbnail!;
+        return bytes;
     }
 
     private (long Id, PhotoFrame Frame)? SidebarMain(long orchidId)

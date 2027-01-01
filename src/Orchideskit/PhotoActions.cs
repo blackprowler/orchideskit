@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 
@@ -11,6 +12,12 @@ internal sealed class PhotoActions : Panel
     private const int Gap = 6;
     private double _height;
     private int _columns;
+
+    internal static void MarkChoice(Button choice, bool selected)
+    {
+        choice.Classes.Set("current", selected);
+        AutomationProperties.SetName(choice, selected ? $"{choice.Content}, selected" : $"{choice.Content}");
+    }
 
     protected override Size MeasureOverride(Size availableSize)
     {

@@ -2,7 +2,10 @@ using Microsoft.Data.Sqlite;
 
 namespace Orchideskit;
 
-internal sealed record EventPhoto(long EventId, long Id, string Key, string Caption);
+internal sealed record EventPhoto(long EventId, long Id, string Key, string Caption)
+{
+    internal required PhotoFrame Frame { get; init; }
+}
 
 public sealed partial class OrchidStore
 {
@@ -12,7 +15,8 @@ public sealed partial class OrchidStore
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT p.event_id, p.id, hex(p.file_key), p.caption FROM photos p
+            SELECT hex(p.file_key), hex(p.sha256), p.crop_x, p.crop_y, p.crop_width, p.crop_height, p.quarter_turns,
+                   p.event_id, p.id, p.caption FROM photos p
             JOIN events e ON e.id = p.event_id AND e.orchid_id = p.orchid_id
             WHERE p.orchid_id = $orchid AND e.removed_at IS NULL
             ORDER BY p.id;
@@ -21,7 +25,10 @@ public sealed partial class OrchidStore
         using var rows = command.ExecuteReader();
         var photos = new List<EventPhoto>();
         while (rows.Read())
-            photos.Add(new(rows.GetInt64(0), rows.GetInt64(1), rows.GetString(2), rows.GetString(3)));
+        {
+            var frame = ReadFrame(rows);
+            photos.Add(new(rows.GetInt64(7), rows.GetInt64(8), frame.Key, rows.GetString(9)) { Frame = frame });
+        }
         return photos;
     }
 

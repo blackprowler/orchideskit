@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="StartReview">
   <Grid x:Name="Editor" Margin="20" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8"
         KeyboardNavigation.TabNavigation="Cycle">
-    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
       <Grid x:Name="PlantTitle" ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBlock Text="{Binding Name}" Classes="section" AutomationProperties.HeadingLevel="1"
                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
@@ -16,10 +16,17 @@
                  Text="Profile photos" FontWeight="SemiBold" AutomationProperties.HeadingLevel="2" />
       <TextBlock x:Name="DateHint" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0" TextWrapping="Wrap" Classes="caption"
                  Text="Use YYYY, YYYY-MM or YYYY-MM-DD. Leave the date blank if unknown." />
+      <StackPanel x:Name="EditTabs" Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16"
+                  IsVisible="False">
+        <Button x:Name="DetailsTab" Classes="albumChoice" Content="Details" Click="ShowDetails" />
+        <Button x:Name="CropTab" Classes="albumChoice" Content="Crop and rotate" Click="ShowCrop" />
+      </StackPanel>
     </Grid>
-    <ScrollViewer Grid.Row="1" x:Name="ReviewArea" Focusable="True" AutomationProperties.Name="Review photos">
-      <ItemsControl x:Name="Rows" AutomationProperties.Name="Selected photos" Margin="4,0,8,4" />
-    </ScrollViewer>
+    <Panel Grid.Row="1" x:Name="Pages">
+      <ScrollViewer x:Name="ReviewArea" Focusable="True" AutomationProperties.Name="Review photos">
+        <ItemsControl x:Name="Rows" AutomationProperties.Name="Selected photos" Margin="4,0,8,4" />
+      </ScrollViewer>
+    </Panel>
     <TextBlock x:Name="Message" Grid.Row="2" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     <WrapPanel Grid.Row="3" ItemSpacing="12" LineSpacing="8" HorizontalAlignment="Right">
       <Button x:Name="SaveAction" Classes="accent" Click="Save" AutomationProperties.HelpText="{Binding #Message.Text}" />

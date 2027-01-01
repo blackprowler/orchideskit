@@ -158,7 +158,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Done | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Done | M2-04b |
-| [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
+| [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | In progress | M2-04b |
 | [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
 ## Stories and acceptance checks
@@ -391,17 +391,17 @@ References [Diary design](../design/README.md#m2-photo-diary), [Focus restoratio
 
 ### M2-03 Crop and rotate photos
 
-Decisions D115, D117, D136, D139, D143, D144. Check the saved result in the [viewer](#m2-04b-inspect-previews-and-originals) and in both albums.
+Decisions D115, D117, D136, D139, D143, D144, D145, D168. Check the saved result in the [viewer](#m2-04b-inspect-previews-and-originals) and in both albums.
 
 Checks C01, C02, C06, C07, C09, C11.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Preview storage](#originals-and-optimized-copies), [Viewer sketch](../design/sketches/m2-photo-diary.html).
 
-- [ ] Open a phone photo with orientation metadata. Rotate and crop it. Cancel to see the previous framing. Save and reopen to verify the chosen orientation and crop in the album and viewer.
-- [ ] Edit the main photo and check the profile and sidebar together. Edit a Bloom photo and check the event. In each case only the chosen picture changes. The date, main photo choice, event and original file remain intact.
-- [ ] After a crop and rotation, **Open original** shows the full unedited picture. Returning shows the edited preview. Rebuilding the preview preserves those edits.
-- [ ] Recover the collection without the downloads and verify the saved edits. A failed edit leaves the previous version available.
-- [ ] Choose **Reset edits** on an edited picture in each album. Cancel once, then save. Reopen and verify the whole picture with its original orientation, unchanged original bytes and saved metadata. Check all affected previews.
+- [x] Open a phone photo with orientation metadata. Rotate and crop it. Cancel to see the previous framing. Save and reopen to verify the chosen orientation and crop in the album and viewer.
+- [x] Edit the main photo and check the profile and sidebar together. Edit a Bloom photo and check the event. In each case only the chosen picture changes. The date, main photo choice, event and original file remain intact.
+- [x] After a crop and rotation, **Open original** shows the full unedited picture. Returning shows the edited preview. Rebuilding the preview preserves those edits.
+- [x] Recover the collection without the downloads and verify the saved edits. A failed edit leaves the previous version available.
+- [x] Choose **Reset edits** on an edited picture in each album. Cancel once, then save. Reopen and verify the whole picture with its original orientation, unchanged original bytes and saved metadata. Check all affected previews.
 
 ### M1-13 Keep bloom photos
 
@@ -491,6 +491,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D165 | M2-04a | **Approved · Tier 3.** [Browse both albums](#d165-browse-both-albums) in one diary and return to the opening profile or History event. |
 | D166 | M2-04b | **Approved · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
 | D167 | M2-04c | **Approved · Tier 3.** [View one event full screen](#d167-view-one-event-full-screen) and return to the opening History action. |
+| D168 | M2-03 | **Approved · Tier 3.** [Crop and rotate one photo](#d168-crop-and-rotate-one-photo) in either album. |
 
 ### D145 Photo storage and recovery
 
@@ -642,6 +643,31 @@ Reuse the [selected photo actions](#d166-inspect-previews-and-originals). Cancel
 
 Escape leaves full screen before closing an original or the diary. Restore the previous theme and window state, the current picture and focus on **Full screen**, including after a reversed window transition. Closing the diary restores the [opening action and reading position](#d165-browse-both-albums). If the attachment changed, use the source event’s photo count or **Add photos** when empty. Keep the existing read and write safeguards, schema and backup format.
 
+### D168 Crop and rotate one photo
+
+**Approved flow.** In both albums, including Archive and full screen, open **Edit photo** on the selected picture. Start on **Details** with the usual field focused. Keep one draft across both tabs. **Save changes** applies the framing and any caption or profile date changes together. Return focus to **Edit photo** on save or cancel. Leave imports and batch caption editing alone.
+
+```text
+Vanda Blue #124 · Bloom · Event #3 · Photo #9
+ Details   [Crop and rotate]
+
+ ┌────────────────────────┐   Trim in pixels
+ │    ┌──────────────┐    │   Left   [ 80]   Top    [ 40]
+ │    │  Saved area  │    │   Right  [100]   Bottom [ 60]
+ │    └──────────────┘    │
+ └────────────────────────┘
+ [Rotate left 90°]  [Rotate right 90°]  [Reset edits]
+                                [Save changes] [Cancel]
+```
+
+Drag the rectangle to move it or its corners to resize it freely. Use the four edge fields by keyboard. At narrow widths, put these controls below the photo and keep the save and cancel actions visible.
+
+Show the whole photo with its camera orientation, saved rotation and adjustable crop. Keep the area outside the crop visible so the collector can include more of the picture. Turning the photo keeps the same subject selected. **Reset edits** restores the whole picture in its camera orientation in the draft. Cancel leaves the saved picture and inspection position intact. After saving, fit the new preview and keep the same picture selected.
+
+Use the [existing framing fields](#d145-photo-storage-and-recovery). Map the selection back to whole pixels before rotation. Check the original and the opening frame, including the exact orchid, album, live event where applicable, photo and file key, before committing in one transaction. Leave the original, schema and backup format unchanged. A failed save keeps the draft for retry.
+
+Refresh affected previews, including the sidebar or History. Reject late reads even when the file key stays the same. Check interrupted saves, removal before preview rebuilding, and recovery without the downloads. If only the display failed after commit, offer reload without saving again.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -722,6 +748,30 @@ Escape leaves full screen before closing an original or the diary. Restore the p
 - 2027-01-01 · The collector accepted M2-04b at `01229f7` after the [viewer review](#m2-04b-viewer-review).
 - 2027-01-01 · The collector authorized M2-04c only and approved updating the conflicting viewer assertions. See the [full-screen review](#m2-04c-full-screen-review).
 - 2027-01-01 · The collector accepted M2-04c at `2a279e1`.
+- 2027-01-01 · The collector authorized M2-03 only and approved two tabs with one save in [D168](#d168-crop-and-rotate-one-photo).
+- 2027-01-02 · Implemented M2-03 and verified both albums on Linux and Windows 11. Await collector review.
+
+### M2-03 crop and rotation review
+
+**Scope.** The collector approved [D168](#d168-crop-and-rotate-one-photo) for one saved photo in either album. The two tabs share one save. The viewer’s commands, import review and batch caption editor keep their existing behavior.
+
+**Baseline and Red.** At `1b3e281`, the 16 files checked for [M2-04c](#m2-04c-full-screen-review), SDK 10.0.405 and locked dependencies matched. Reused 1,507 .NET and 49 Python passes. After two test helper extractions for S3776, all 30 new [workflow](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoFramingSpecs.cs), [input](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoFramingInputSpecs.cs) and [failure](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoFramingFailureSpecs.cs) cases failed on the missing **Crop and rotate** tab. See `artifacts/m203/red2.log`. All 30 passed after implementation.
+
+**Saving and recovery.** [PhotoSelection](../../src/Orchideskit/PhotoSelection.cs) keeps the crop in original pixels while the [editor](../../src/Orchideskit/PhotoFramingEditor.axaml) displays a bounded copy. The [writer](../../src/Orchideskit/OrchidStore.PhotoEdits.cs) checks the full opening frame and the stored original. It retires the verified old preview before committing, so immediate removal cannot leave that copy behind. If the commit fails, the previous saved crop rebuilds from the original.
+
+**Independent review.** Pi found an unbounded file read if the original grew after opening. Of five [review cases](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoFramingReviewSpecs.cs), the missing size warning failed. Two unsafe preview cases, cancellation during loading and a failed commit passed. Save now checks the 128 MiB limit before reading, bounds the read to the opening length and checks again. The security scan flagged two SQL assignments. Both now use explicit constant queries with bound values. No rules or existing tests changed.
+
+**Desktop corrections.** Linux review found moving profile tabs and missing full-screen save feedback. All three [regressions](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoFramingFeedbackSpecs.cs) failed. Moving the date hint below the tabs fixed the first shift. A long name still moved the tabs by 25 pixels in both [heading cases](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoFramingHeadingSpecs.cs). Both pages now keep the same album and photo ID heading. Full-screen profile edits confirm the saved photo until the selection changes. Pi cleared the final changes. All 161 focused Linux cases passed, including 40 framing cases. See `red3.log`, `red4.log`, `red5.log` and `build6.log`.
+
+**Linux Green.** On `1b3e281` plus the 28 files in `artifacts/m203/build6.sha` (SHA-256 prefix `63bad3957cd6`), `bash scripts/scratch.sh verify` passed locked restore, whitespace, 49 Python tests, code health, formatting, Debug build and security. All 1,547 .NET cases passed with zero failures and skips. Line coverage was 94.1% overall, 100% in Orchid and 95.4% in OrchidStore. See `verify-build6.log`.
+
+**Linux desktop.** The designer reviewed the running app on CachyOS under Mutter and Xwayland. At 720×600 in both themes the profile tabs now stay at y=115. Keyboard editing, a corner drag and moving the cropped area worked. The profile and sidebar refreshed. The full-screen confirmation cleared on stepping to the next picture by keyboard. Reset, Escape and reopening preserved the saved crop. At 1280×800 a missing Bloom original left the draft open. Restoring it allowed retry with the original digest unchanged. See `artifacts/m203/index.html`, `desktop/report.txt` and `extra/report.txt`. The two hash logs for the first desktop run contain 24 matching files despite the report counting 23.
+
+**Windows 11 Pro 26H2.** On build 26300.10251, Release built without warnings. All 156 initial focused tests passed. The final run passed all 40 framing cases. UI Automation exercised both albums, save and reopen, reset and cancellation. The final profile check confirmed stable tabs and the full-screen save notice, focus return and clearing on navigation. See `%TEMP%\m203-windows-report.txt`, `m203b-windows-report.txt` and `m203c-windows-report.txt`.
+
+**Large images and limits.** On Linux with 91 photos, opening the editor through to the crop image took 3.73 seconds for a synthetic 3600×2400 EXIF image. Peak resident memory was 368 MiB and the collection used 11.3 MiB after retry. On Windows a synthetic 6000×4000 photo opened upright at 4000×6000 in 5.95 seconds with a peak working set of 246 MiB. Both times include automation waits. These runs used generated images. Real phone files, overlapping decodes, peak temporary storage, malformed input on the desktop, physical Windows input, OS text scaling and spoken feedback remain unverified. Linux 150% display scaling used a 720×600 physical window. The [desktop gaps](#m2-04c-full-screen-review) remain open.
+
+**Orca.** Run `run_0773ec7471b9` used the requested models and effort levels. Fresh launches showed YOLO. Reopened Linux sessions lacked permission-mode confirmation. The Windows worker reversed the exact patch. Orca removed the clean disposable checkout and retained its branch.
 
 ### M2-04c full-screen review
 
@@ -1388,4 +1438,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-04c accepted.** See the [full-screen review](#m2-04c-full-screen-review) for [D167](#d167-view-one-event-full-screen). Stop here. [M2-03](#m2-03-crop-and-rotate-photos) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
+**M2-03 awaits collector review.** Review [crop and rotation](#m2-03-crop-and-rotation-review) in `artifacts/m203/index.html`. Check the two tabs, saved framing, reset and retry. Stop here. M1-13 remains in the backlog. Keep the desktop gaps, D148 and long Notes open.

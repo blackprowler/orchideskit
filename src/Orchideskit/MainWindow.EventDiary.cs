@@ -103,8 +103,8 @@ public partial class MainWindow
     {
         if (action == PhotoAlbum.EditAction)
         {
-            var edit = new ProfilePhotoWindow(plant, entry, [picture]) { Store = store, Title = "Edit photo" };
-            return await edit.ShowReview(this) ? $"Caption saved for {picture.Number} in Event #{entry.EventId}." : null;
+            var edit = new ProfilePhotoWindow(plant, entry, picture) { Store = store };
+            return await edit.ShowReview(this) ? $"Changes saved for {picture.Number} in Event #{entry.EventId}." : null;
         }
 
         ReviewedPhoto? replacement = null;

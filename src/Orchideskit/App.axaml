@@ -247,6 +247,18 @@
       <Setter Property="Padding" Value="6,4" />
     </Style>
     <!-- Stretch both icon rows so their labels center in the same space and round only once. -->
+    <Style Selector="Button.albumChoice">
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Padding" Value="2,4" />
+      <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Style Selector="^.current">
+        <Setter Property="BorderBrush" Value="{DynamicResource ActionTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
+      </Style>
+    </Style>
     <Style Selector="Button.navigation">
       <Setter Property="ContentTemplate" Value="{StaticResource SectionLink}" />
       <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />

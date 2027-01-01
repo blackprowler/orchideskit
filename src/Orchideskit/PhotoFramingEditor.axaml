@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
+             x:Class="Orchideskit.PhotoFramingEditor">
+  <Panel>
+    <StackPanel x:Name="Opening" Spacing="12" Margin="4,12">
+      <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <Button x:Name="Retry" Content="Retry" IsVisible="False" AutomationProperties.HelpText="{Binding #Status.Text}" />
+    </StackPanel>
+    <ScrollViewer x:Name="Scroller" IsVisible="False" Focusable="False"
+                  HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Stretch">
+      <Grid x:Name="Body" Margin="4,4,8,4" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto,Auto">
+        <local:CropSurface x:Name="Surface" MinHeight="156" Background="{DynamicResource SystemRegionBrush}" />
+        <StackPanel x:Name="Settings" Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+          <TextBlock Classes="fieldLabel" Text="Trim in pixels" AutomationProperties.HeadingLevel="2" />
+          <UniformGrid x:Name="Insets" Columns="2" Margin="-5,0">
+            <StackPanel Margin="5,0,5,6" Spacing="3">
+              <TextBlock Classes="fieldLabel" Text="Left" />
+              <TextBox x:Name="LeftInput" AutomationProperties.Name="Trim left in pixels" />
+            </StackPanel>
+            <StackPanel Margin="5,0,5,6" Spacing="3">
+              <TextBlock Classes="fieldLabel" Text="Top" />
+              <TextBox x:Name="TopInput" AutomationProperties.Name="Trim top in pixels" />
+            </StackPanel>
+            <StackPanel Margin="5,0,5,6" Spacing="3">
+              <TextBlock Classes="fieldLabel" Text="Right" />
+              <TextBox x:Name="RightInput" AutomationProperties.Name="Trim right in pixels" />
+            </StackPanel>
+            <StackPanel Margin="5,0,5,6" Spacing="3">
+              <TextBlock Classes="fieldLabel" Text="Bottom" />
+              <TextBox x:Name="BottomInput" AutomationProperties.Name="Trim bottom in pixels" />
+            </StackPanel>
+          </UniformGrid>
+          <TextBlock x:Name="Dimensions" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock Classes="caption" TextWrapping="Wrap" Text="Drag inside to move the crop. Drag a corner to resize it." />
+        </StackPanel>
+        <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,10,0,0" ItemSpacing="12" LineSpacing="8">
+          <Button x:Name="RotateLeft" Content="Rotate left 90°" />
+          <Button x:Name="RotateRight" Content="Rotate right 90°" />
+          <Button x:Name="Reset" Content="Reset edits" />
+        </WrapPanel>
+      </Grid>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

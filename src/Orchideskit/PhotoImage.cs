@@ -39,22 +39,34 @@ internal static class PhotoImage
     {
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
-        using var bitmap = Decode(codec, bytes, sidebar: true, edits: edits);
+        using var bitmap = Decode(codec, bytes, SidebarEdge, edits);
         using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
         return Render(image, codec, edits, SidebarEdge, SKColors.White);
     }
 
-    private static SKSizeI SidebarSize(SKCodec codec, PhotoFrame? edits)
+    internal static SKImage ForEditing(byte[] bytes, PhotoFrame frame, out PhotoSelection selection)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        using var bitmap = Decode(codec, bytes, LongEdge);
+        var (width, height, crop) = OrientedCrop(codec.Info.Width, codec.Info.Height, codec.EncodedOrigin, frame);
+        selection = PhotoSelection.Open(width, height, crop, frame.Turns);
+        using var image = SKImage.FromBitmap(bitmap) ?? throw new IOException("Could not prepare the picture.");
+        // Keep the entire camera-oriented picture. The view rotates this bounded raster in place.
+        return Render(image, codec, null, LongEdge, SKColors.White);
+    }
+
+    private static SKSizeI DecodeSize(SKCodec codec, int longEdge, PhotoFrame? edits)
     {
         // A tightly cropped original needs enough decoded pixels for the crop itself.
         var source = codec.Info;
         var crop = OrientedCrop(source.Width, source.Height, codec.EncodedOrigin, edits).Crop;
         var edge = Math.Max(crop.Width, crop.Height);
-        return edge > SidebarEdge ? codec.GetScaledDimensions((float)SidebarEdge / edge) : source.Size;
+        return edge > longEdge ? codec.GetScaledDimensions((float)longEdge / edge) : source.Size;
     }
 
     private static SKBitmap Decode([NotNull] SKCodec? codec, ReadOnlySpan<byte> bytes,
-        bool sidebar = false, PhotoFrame? edits = null)
+        int? longEdge = null, PhotoFrame? edits = null)
     {
         if (codec is null || !CompleteImage(bytes, codec.EncodedFormat))
             throw new IOException("Choose a complete JPEG, PNG or WebP picture.");
@@ -64,7 +76,7 @@ internal static class PhotoImage
             throw new IOException("The picture is too large to open safely.");
 
         // Apply the source limits before asking the codec for a supported smaller raster.
-        var size = sidebar ? SidebarSize(codec, edits) : info.Size;
+        var size = longEdge is int edge ? DecodeSize(codec, edge, edits) : info.Size;
         var bitmap = new SKBitmap();
         try
         {

@@ -234,8 +234,16 @@ internal sealed partial class ProfileAlbum : UserControl
             SelectProfilePhoto(current);
     }
 
+    internal void ConfirmProfileSave(Button action, ProfilePhotoRow? row)
+    {
+        if (action == EditAction && row is not null)
+            ShowScreenNotice($"Changes saved for profile photo #{row.Photo.Id}.");
+    }
+
     private void SelectProfilePhoto(ProfilePhotoRow current)
     {
+        if (_selectedId != current.Photo.Id)
+            ScreenNotice.Text = null;
         _selectedId = current.Photo.Id;
         _position = Rows.SelectedIndex;
         current.PictureChanged += DisplayPicture;

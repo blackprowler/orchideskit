@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -11,7 +12,9 @@ namespace Orchideskit;
 public partial class ProfilePhotoWindow : Window
 {
     private readonly PhotoDraftRow[] _drafts = [];
-    private readonly ProfilePhoto? _editing;
+    private readonly PhotoTarget? _editing;
+    private PhotoFramingEditor? _framing;
+    private Task _openingOriginal = Task.CompletedTask;
     private readonly long _orchidId;
     private readonly long? _eventId;
     private readonly EventPicture[] _captions = [];
@@ -29,10 +32,31 @@ public partial class ProfilePhotoWindow : Window
         _orchidId = plant.Id;
     }
 
-    internal ProfilePhotoWindow(Orchid plant, ProfilePhotoRow row) : this(plant)
+    internal ProfilePhotoWindow(Orchid plant, ProfilePhotoRow row)
+        : this(plant, new PhotoDraftRow(row), new PhotoTarget(plant.Id, null, row.Photo.Id, row.Photo.Frame))
     {
-        _editing = row.Photo;
-        _drafts = [new PhotoDraftRow(row)];
+        // The date hint disappears on Crop and rotate. Keep both tabs above it.
+        Grid.SetRow(EditTabs, 2);
+        Grid.SetRow(DateHint, 3);
+    }
+
+    internal ProfilePhotoWindow(Orchid plant, HistoryEntry entry, EventPicture picture)
+        : this(plant, new PhotoDraftRow(picture), new PhotoTarget(plant.Id, entry.EventId, picture.Photo.Id, picture.Photo.Frame))
+    {
+        _eventId = ShowEvent(entry);
+    }
+
+    private ProfilePhotoWindow(Orchid plant, PhotoDraftRow draft, PhotoTarget target) : this(plant)
+    {
+        _editing = target;
+        _drafts = [draft];
+        var album = target.EventId.HasValue ? "Event photos" : "Profile photos";
+        AlbumTitle.Text = $"{album} · Photo #{target.Id}";
+        // Keep the number beside the draft, but announce it once in the fixed heading.
+        AutomationProperties.SetAccessibilityView(draft.FileName, AccessibilityView.Raw);
+        EditTabs.IsVisible = true;
+        PhotoActions.MarkChoice(DetailsTab, true);
+        PhotoActions.MarkChoice(CropTab, false);
         Title = "Edit photo";
         SaveAction.Content = "Save changes";
         Rows.ItemsSource = _drafts;
@@ -72,7 +96,8 @@ public partial class ProfilePhotoWindow : Window
     private long ShowEvent(HistoryEntry target)
     {
         var id = target.EventId ?? throw new ArgumentException("Choose a saved event.", nameof(target));
-        AlbumTitle.Text = "Event photos";
+        if (_editing is null)
+            AlbumTitle.Text = "Event photos";
         DateHint.Text = $"{target.Kind} · {target.DateText} · Event #{id}";
         return id;
     }
@@ -80,10 +105,7 @@ public partial class ProfilePhotoWindow : Window
     internal async Task<bool> ShowReview(Window owner)
     {
         RequestedThemeVariant = owner.RequestedThemeVariant;
-        if (_editing is null)
-            FitReview(_forDraft && owner.Owner is Window workspace ? workspace : owner);
-        else
-            Width = Math.Min(Width, owner.ClientSize.Width);
+        FitReview(_forDraft && owner.Owner is Window workspace ? workspace : owner);
 
         try
         {
@@ -93,6 +115,10 @@ public partial class ProfilePhotoWindow : Window
         }
         finally
         {
+            // The owner holds the collection lease and stays disabled until even a
+            // cancelled dialog's background read has released its files and pixels.
+            await _openingOriginal;
+            _framing?.Release();
             foreach (var draft in _drafts)
                 draft.ReleasePreview();
         }
@@ -101,8 +127,9 @@ public partial class ProfilePhotoWindow : Window
     private void FitReview(Window owner)
     {
         var batch = _drafts.Length > 1;
-        var width = Math.Min(batch ? 928 : 760, owner.ClientSize.Width - 16);
-        var height = Math.Min(batch ? 760 : 480, owner.ClientSize.Height - 32);
+        var width = Math.Min(batch || _editing is not null ? 928 : 760, owner.ClientSize.Width - 16);
+        var singleHeight = _editing is null ? 480 : 640;
+        var height = Math.Min(batch ? 760 : singleHeight, owner.ClientSize.Height - 32);
         if (owner.Screens.ScreenFromVisual(owner) is { } screen)
         {
             var bounds = new WindowPlacement(0, 0, width, height, false, null)
@@ -116,7 +143,7 @@ public partial class ProfilePhotoWindow : Window
         Editor.Margin = new Thickness(20, 12);
         Editor.RowSpacing = 6;
         PlantTitle.HorizontalAlignment = HorizontalAlignment.Left;
-        ReviewArea.SizeChanged += (_, e) =>
+        Pages.SizeChanged += (_, e) =>
         {
             var sharedHeading = e.NewSize.Width >= 30 * FontSize;
             Grid.SetRow(AlbumTitle, sharedHeading ? 0 : 1);
@@ -141,6 +168,45 @@ public partial class ProfilePhotoWindow : Window
             ReviewArea.Focus(NavigationMethod.Tab);
     }
 
+    private void ShowDetails(object? sender, RoutedEventArgs e) => SelectPage(crop: false);
+
+    private async void ShowCrop(object? sender, RoutedEventArgs e)
+    {
+        if (_editing is not { } target || !Editor.IsEnabled)
+            return;
+
+        if (_framing is null)
+        {
+            _framing = new PhotoFramingEditor();
+            _framing.Retry.Click += ShowCrop;
+            Pages.Children.Add(_framing);
+        }
+        SelectPage(crop: true);
+        if (_framing.Ready || !_openingOriginal.IsCompleted)
+            return;
+
+        if (sender == _framing.Retry)
+            CropTab.Focus(NavigationMethod.Tab);
+        SaveAction.IsEnabled = false;
+        _openingOriginal = _framing.OpenAsync(Store, target);
+        await _openingOriginal;
+        if (IsVisible)
+            SaveAction.IsEnabled = _framing.Ready || ReviewArea.IsVisible;
+    }
+
+    private void SelectPage(bool crop)
+    {
+        if (_editing is null || _framing is null)
+            return;
+
+        PhotoActions.MarkChoice(DetailsTab, !crop);
+        PhotoActions.MarkChoice(CropTab, crop);
+        ReviewArea.IsVisible = !crop;
+        _framing.IsVisible = crop;
+        DateHint.IsVisible = !crop || _eventId.HasValue;
+        SaveAction.IsEnabled = _openingOriginal.IsCompleted && (!crop || _framing.Ready);
+    }
+
     private void UpdateCount()
     {
         var count = _drafts.Count(row => row.Included);
@@ -153,19 +219,36 @@ public partial class ProfilePhotoWindow : Window
         SaveAction.IsEnabled = count > 0 && !_requiresSelection;
     }
 
+    private bool ValidateDraft(PhotoDraftRow[] included)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (included.FirstOrDefault(row => !Orchid.IsValidEventDate(row.Date, today)) is { } invalid)
+        {
+            SelectPage(crop: false);
+            Message.Text = "Enter a valid date no later than today or leave it blank.";
+            UpdateLayout();
+            invalid.DateInput.Focus(NavigationMethod.Tab);
+            return false;
+        }
+        if (_framing?.InvalidTrim is { } field)
+        {
+            SelectPage(crop: true);
+            Message.Text = "Enter a whole number of pixels, starting at zero.";
+            UpdateLayout();
+            field.Focus(NavigationMethod.Tab);
+            return false;
+        }
+        return true;
+    }
+
     private async void Save(object? sender, RoutedEventArgs e)
     {
         if (!SaveAction.IsEffectivelyEnabled || !IsVisible)
             return;
 
         var included = _drafts.Where(row => row.Included).ToArray();
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        if (included.FirstOrDefault(row => !Orchid.IsValidEventDate(row.Date, today)) is { } invalid)
-        {
-            Message.Text = "Enter a valid date no later than today or leave it blank.";
-            invalid.DateInput.Focus(NavigationMethod.Tab);
+        if (!ValidateDraft(included))
             return;
-        }
 
         if (_forDraft)
         {
@@ -192,6 +275,10 @@ public partial class ProfilePhotoWindow : Window
             _requiresSelection = true;
             SaveAction.IsEnabled = false;
         }
+        catch (OversizedOriginalException error)
+        {
+            Message.Text = error.Message;
+        }
         catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or
             NotSupportedException or ArgumentException or InvalidOperationException)
         {
@@ -209,10 +296,12 @@ public partial class ProfilePhotoWindow : Window
     private Task<bool> SavePhotos(PhotoDraftRow[] included)
     {
         var store = Store;
-        if (_editing is { } original)
+        if (_editing is { } target)
         {
-            var photo = original with { Date = included[0].Date, Caption = included[0].Caption };
-            return Task.Run(() => store.SaveProfilePhoto(_orchidId, photo));
+            var date = included[0].Date;
+            var caption = included[0].Caption;
+            var changes = _framing?.Changes;
+            return Task.Run(() => store.SavePhotoEdit(target, date, caption, changes));
         }
 
         if (_eventId is long id && _captions.Length > 0)

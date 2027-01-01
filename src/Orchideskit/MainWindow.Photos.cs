@@ -103,6 +103,7 @@ public partial class MainWindow
                 ? "Photo change saved. Private files may remain. Reopen the collection to retry cleanup."
                 : $"Photos saved for orchid #{plant.Id}.";
             Message.Text = status;
+            PhotoAlbum.ConfirmProfileSave(action, row);
             await RefreshPhotos(saved: true);
             if (result.CleanupPending && _beforeScreen is not null)
                 PhotoAlbum.ViewerNotice.Text = status;
@@ -334,10 +335,12 @@ public partial class MainWindow
 
     private async Task LoadPicture(OrchidStore store, int request, ProfilePhotoRow row, bool thumbnail, bool saved)
     {
+        if (OrchidList.SelectedItem is not Orchid owner)
+            return;
         var photo = row.Photo;
         try
         {
-            var bytes = await Task.Run(() => store.ProfilePicture(photo, thumbnail));
+            var bytes = await Task.Run(() => store.ProfilePicture(owner.Id, photo, thumbnail));
             if (!CurrentPicture(request) || row.Photo != photo)
                 return;
             if (thumbnail)

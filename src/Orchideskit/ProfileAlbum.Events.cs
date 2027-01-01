@@ -39,20 +39,14 @@ internal sealed partial class ProfileAlbum
     {
         CloseViewer();
         ShowingEvents = events;
-        MarkChoice(ProfileChoice, !events);
-        MarkChoice(EventChoice, events);
+        PhotoActions.MarkChoice(ProfileChoice, !events);
+        PhotoActions.MarkChoice(EventChoice, events);
         AutomationProperties.SetName(Rows, events ? "Event photos" : "Profile photos");
         ProfilePhotoHeading.IsVisible = AddAction.IsVisible = MainChoice.IsVisible = !events;
         EventHeading.IsVisible = events;
         ShowFeedback();
         if (!ExitScreen.IsVisible && Diary.Bounds.Width > 0)
             LayoutDates(Diary.Bounds.Width >= 660);
-    }
-
-    private static void MarkChoice(Button choice, bool selected)
-    {
-        choice.Classes.Set("current", selected);
-        AutomationProperties.SetName(choice, selected ? $"{choice.Content}, selected" : $"{choice.Content}");
     }
 
     internal void Feedback(bool events, string? message)
