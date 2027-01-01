@@ -1,0 +1,116 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Orchideskit"
+        x:Class="Orchideskit.EventPhotoWindow" x:DataType="local:Orchid"
+        Classes="dialog" Title="Manage photos" Width="800" Height="580" MinWidth="480" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Resources>
+    <DataTemplate x:Key="EventDetails" x:DataType="local:HistoryEntry">
+      <StackPanel Spacing="4">
+        <WrapPanel ItemSpacing="12" LineSpacing="4">
+          <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding DateText}" Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding EventId, StringFormat='Event #{0}'}" Classes="caption" VerticalAlignment="Center" />
+        </WrapPanel>
+        <TextBlock Text="{Binding Fertilizer}" TextWrapping="Wrap"
+                   IsVisible="{Binding Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="{Binding Note}" TextWrapping="Wrap"
+                   IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="SelectionMode" Value="AlwaysSelected" />
+      <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="ListBoxItem:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem TextBlock">
+      <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    </Style>
+    <Style Selector="ListBox#Photos > ListBoxItem" x:DataType="local:EventPicture">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding PreviewStatus}" />
+    </Style>
+    <Style Selector="ListBox#Destinations > ListBoxItem" x:DataType="local:HistoryEntry">
+      <Setter Property="AutomationProperties.Name">
+        <MultiBinding StringFormat="Event #{0}, {1}">
+          <Binding Path="EventId" />
+          <Binding Path="Description" />
+        </MultiBinding>
+      </Setter>
+    </Style>
+  </Window.Styles>
+  <Grid x:Name="Editor" Margin="20,16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10"
+        KeyboardNavigation.TabNavigation="Cycle">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2"
+                 TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="1" />
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Id, StringFormat='#{0}'}" VerticalAlignment="Center" />
+    </Grid>
+    <ScrollViewer Grid.Row="1" MaxHeight="104" Focusable="True" AutomationProperties.Name="Source event">
+      <ContentControl x:Name="SourceEvent" ContentTemplate="{StaticResource EventDetails}"
+                      HorizontalContentAlignment="Stretch" />
+    </ScrollViewer>
+    <Grid Grid.Row="2" RowDefinitions="*,Auto,Auto" RowSpacing="8" IsVisible="{Binding !#MovePage.IsVisible}">
+      <ListBox x:Name="Photos" AutomationProperties.Name="Event photos" SelectionChanged="SelectPhoto">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="local:EventPicture">
+            <Grid ColumnDefinitions="88,*" ColumnSpacing="14">
+              <Border Height="88" Background="{DynamicResource SystemRegionBrush}" ClipToBounds="True" CornerRadius="5">
+                <Panel>
+                  <Image Source="{Binding Picture}" Stretch="Uniform" AutomationProperties.AccessibilityView="Raw" />
+                  <TextBlock Text="{Binding PreviewStatus}" Classes="caption" TextWrapping="Wrap" TextAlignment="Center"
+                             VerticalAlignment="Center"
+                             IsVisible="{Binding PreviewStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </Panel>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Number}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Caption}" TextWrapping="Wrap"
+                           IsVisible="{Binding Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <FlexPanel Grid.Row="1" Wrap="Wrap" ColumnSpacing="12" RowSpacing="8" AlignItems="Center">
+        <Button x:Name="MoveAction" Content="Move photo" Click="ChooseDestination"
+                AutomationProperties.HelpText="{Binding #MoveHint.Text}" />
+        <Button x:Name="ReplaceAction" Content="Replace photo" Click="ChangePicture" />
+        <Panel Flex.Grow="1" Margin="12,0,0,0">
+          <Button x:Name="RemoveAction" Content="Remove photo" Click="ChangePicture" HorizontalAlignment="Right" />
+        </Panel>
+      </FlexPanel>
+      <TextBlock x:Name="MoveHint" Grid.Row="2" Classes="caption" TextWrapping="Wrap"
+                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Grid>
+    <Grid x:Name="MovePage" Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="8" IsVisible="False">
+      <TextBlock x:Name="MovePrompt" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+      <ListBox x:Name="Destinations" Grid.Row="1" ItemTemplate="{StaticResource EventDetails}"
+               AutomationProperties.Name="Destination event" AutomationProperties.HelpText="{Binding #MovePrompt.Text}" />
+    </Grid>
+    <TextBlock x:Name="Message" Grid.Row="3" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel Grid.Row="4" ItemSpacing="12" LineSpacing="8" HorizontalAlignment="Right">
+      <Button x:Name="ConfirmMove" Content="Move" Classes="accent" IsVisible="{Binding #MovePage.IsVisible}"
+              Click="MovePicture" AutomationProperties.HelpText="{Binding #Message.Text}" />
+      <Button Content="Cancel" x:Name="CancelAction" IsCancel="True" Click="Cancel" />
+    </WrapPanel>
+  </Grid>
+</Window>

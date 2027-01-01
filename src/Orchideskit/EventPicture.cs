@@ -3,13 +3,25 @@ using Avalonia.Media.Imaging;
 
 namespace Orchideskit;
 
-// History owns the preview. An open caption editor can borrow it, even while it loads.
+// History owns the preview. Photo dialogs can borrow it, even while it loads.
 internal sealed class EventPicture(EventPhoto photo) : INotifyPropertyChanged
 {
     internal EventPhoto Photo => photo;
-    public string Label => photo.Caption.Length == 0 ? $"Photo #{photo.Id}" : $"Photo #{photo.Id}, {photo.Caption}";
+    public string Number => $"Photo #{photo.Id}";
+    public string Caption => photo.Caption;
+    public string Label => Caption.Length == 0 ? Number : $"{Number}, {Caption}";
     public Bitmap? Picture { get; private set; }
     public bool Failed { get; private set; }
+    public string? PreviewStatus
+    {
+        get
+        {
+            if (Failed)
+                return "No preview";
+            return Picture is null ? "Loading…" : null;
+        }
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal void Show(byte[] bytes) => SetPicture(bytes, false);

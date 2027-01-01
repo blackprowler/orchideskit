@@ -151,8 +151,8 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-01b Choose and remove the main photo](#m2-01b-choose-and-remove-the-main-photo) | Done | M2-01a |
 | [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Done | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
-| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | In progress | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
-| [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Backlog | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
+| [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Done | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
+| [M2-02b Correct event photos](#m2-02b-correct-event-photos) | In progress | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Backlog | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Backlog | M2-02b, M2-02c |
@@ -320,10 +320,10 @@ Checks C01, C02, C06, C07, C08, C09, C10.
 
 References [History](../../src/Orchideskit/MainWindow.Timeline.cs), [Removal specs](../../tests/Orchideskit.Tests/Specs/Workflows/EventRemovalWorkflowSpecs.cs).
 
-- [ ] Move a photo to the correct event on that plant. Verify only that photo moves and takes the destination date. Try a conflicting EXIF date, partial event date and unknown event date. Neither event changes date.
-- [ ] Replace one photo and remove another. Cancel first, then save. Unrelated pictures and source downloads stay untouched. A failed replacement leaves the old picture available.
-- [ ] Correct the date or event type. Photos follow the event. Permanently remove one photo, then remove and restore the event through [Activity](../design/README.md#activity-and-corrections). Only the remaining pictures return, including after backup and recovery.
-- [ ] Move between two otherwise indistinguishable events. Keep the caption and edits. Exclude removed events, other albums and other orchids from destinations. Verify removed events’ pictures are hidden until restoration.
+- [x] Move a photo to the correct event on that plant. Verify only that photo moves and takes the destination date. Try a conflicting EXIF date, partial event date and unknown event date. Neither event changes date.
+- [x] Replace one photo and remove another. Cancel first, then save. Unrelated pictures and source downloads stay untouched. A failed replacement leaves the old picture available.
+- [x] Correct the date or event type. Photos follow the event. Permanently remove one photo, then remove and restore the event through [Activity](../design/README.md#activity-and-corrections). Only the remaining pictures return, including after backup and recovery.
+- [x] Move between two otherwise indistinguishable events. Keep the caption and edits. Exclude removed events, other albums and other orchids from destinations. Verify removed events’ pictures are hidden until restoration.
 
 #### M2-02c Keep photos separate across sessions and divisions
 
@@ -486,6 +486,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D160 | M2-01b, M2-04 | **Tier 3.** The collector requested the [complete viewing controls](#d160-profile-viewer) from scene 3 now for profile photos. Repeat the checks with both albums and History in M2-04. |
 | D161 | M2-01c | **Tier 3.** [Load sidebar thumbnails](#d161-sidebar-thumbnails) as rows come into view. Preserve selection, scroll and keyboard focus. |
 | D162 | M2-02a | **Approved · Tier 3.** [Save one event and its photos together](#d162-event-photos) and add more from History. |
+| D163 | M2-02b | **Approved · Tier 3.** [Correct one event photo](#d163-correct-one-event-photo) from History, then return to the source event. |
 
 ### D145 Photo storage and recovery
 
@@ -593,6 +594,20 @@ Use the existing import journal and transaction. Record the original collection 
 
 In History, check the exact orchid and event before adding files or editing captions, including on an archived plant. Distinguish matching type, date and note by event ID. A failed refresh after commit offers a reload without another save. Keep automatic entries read-only. Continue with event corrections in M2-02b, individual session recipients in M2-02c and diary navigation in M2-04.
 
+### D163 Correct one event photo
+
+For an active or archived orchid, recheck the orchid ID, live source event, photo ID and expected file key in the write transaction. Reject a stale selection without changing either event.
+
+- **Move photo** changes only the event link. Choose a different live manual event on this orchid. Keep the picture’s import order, caption, edits and files. Use the destination’s current date, even if partial or unknown. Neither event changes.
+- **Replace photo** checks the selected file again and gives the replacement a fresh file key. Clear the old crop and rotation. Keep the photo ID, event, caption and position.
+- **Remove photo** permanently removes the confirmed picture and its edits. Keep the event even when its last photo goes. Removing the event in Activity hides its remaining pictures until restoration, including after recovery from a backup with photos.
+
+Reuse the [profile photo safeguards](#d155-profile-photo-changes) for replacement and removal. Keep the previous original through commit. If cleanup is blocked, report that the change was saved and retry cleanup on reopen only when the files can be identified safely. Leave source files, other copies and existing backups alone. Keep the v13 schema and backup format.
+
+The collector approved **Manage photos** after **Edit captions** on a populated History row. Leave batch caption edits separate. Show the orchid name and ID, the source event and a list of its photos. Use the arrow keys or pointer to choose one. Offer **Move photo**, **Replace photo** and a separate **Remove photo**. Keep the commands reachable when the list scrolls. A move requires an explicit destination. Show event numbers and dates, including partial and unknown dates. Focus **Cancel** for removal and require a matching preview.
+
+After one correction, return to **Manage photos** on the source event or **Add photos** if the last picture left. Name the destination after a move. Cancel backs up one step without saving. If the save succeeds but the display fails, offer **Reload History** without repeating the change. Keep the shared diary and viewer work in M2-04.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -665,6 +680,41 @@ In History, check the exact orchid and event before adding files or editing capt
 - 2026-12-31 · Started M2-02a with [event photo storage](#m2-02a-storage-review). The event editor and History workflow remain open.
 - 2026-12-31 · The collector approved [D162](#d162-event-photos), the related test updates and the Windows outage setup change. Stop after documenting, committing and synchronizing the storage work.
 - 2027-01-01 · Resumed M2-02a only. The [editor and History](#m2-02a-editor-and-history-review) are ready for collector review.
+- 2027-01-01 · The collector accepted M2-02a and approved Manage photos with a return to History after each correction. Implemented M2-02b through [storage](#m2-02b-storage-review) and [History](#m2-02b-history-review). Running app review remains open.
+
+### M2-02b History review
+
+**Scope.** The [History row](../../src/Orchideskit/TimelineRow.axaml) opens [Manage photos](../../src/Orchideskit/EventPhotoWindow.axaml) for one event. The [manager](../../src/Orchideskit/EventPhotoWindow.axaml.cs) lists other live events on the orchid and uses the [shared photo confirmation](../../src/Orchideskit/PhotoChangeWindow.axaml.cs) for replacement and removal. [History](../../src/Orchideskit/MainWindow.EventPhotos.cs) reloads the pictures and returns focus to the source. Evidence is under `artifacts/m202b/`.
+
+**Red.** On the [verified storage changes](#m2-02b-storage-review), all 25 new cases failed on missing **Manage photos** at [the History action lookup](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.EventPhotoManager.cs#L29). These include 12 [workflow](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoCorrectionWorkflowSpecs.cs), five [review](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoCorrectionReviewSpecs.cs) and eight [failure](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoCorrectionFailureSpecs.cs) cases. See `red-ui.log` and `red-ui.sha` (`6b0d56a97035`).
+
+**Modal return.** The first focused run passed 108/125. Nine cases released Escape on a disposed dialog and eight timed out during cleanup. The new [driver](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.EventPhotoCorrections.cs) releases the key on a live window and dismisses each remaining dialog in turn. No assertion or timeout changed. The next run passed 16/25, exposing nine timeouts returning from a successful replacement or removal. Keep the manager disabled for one UI turn while its child closes, then dismiss the manager. All 25 passed. Pi cleared the initial implementation and rechecked the three changed files (`ctx_bac968416d55`, `ctx_a546ceda25c0`). See `ui1.log`, `ui2.log` and `ui3.log`.
+
+**Native review.** On CachyOS, Xvfb at 1× showed the controls in both themes at 720×600 and 1280×800. The first dark run rendered light. Repeating with an isolated D-Bus theme portal produced distinct dark captures. With keyboard input, moving photo #5 from event #3 to lookalike #1 kept the caption and returned focus to the source. Cancelling removal preserved all six records. Removing #4 kept the other five. Both changes survived restart. The GTK picker opened the replacement review with **Cancel** focused. An initial selection gave a read error. Selecting a fresh copy worked. See `desktop/results.txt`.
+
+**Accessibility.** The designer found the layout consistent with D163 but noticed that the Linux AT-SPI names of all three actions omitted the initial picture number, including after cancellation. Changing selection added the number. The new [accessibility regression](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoCorrectionAccessibilitySpecs.cs) failed on all three names (`names-red.log`). Initialize the names after focusing the first photo and update them on each selection. Pi cleared the final change (`ctx_2b35140defd9`).
+
+**Final inputs.** `integrated.sha` covers 24 source and test files on `16e7949`. Its SHA-256 is `d8eebb2f06ea58341534393c2776578cdb1efd8387ccebd89a59f4b3ed615f5d`. Windows verified each file and patch `a1dd8b2f7a5ad3f3bc4ed4a1073b8ed7bbf3b0594e4b078d7944cd9240506c6c`.
+
+**Linux follow-up.** AT-SPI now reported #4 for all three commands on opening and after Move and Escape, then #5 and #4 after Down and Up. The stored replacement matched the selected file and database digest. The source stayed intact, the old app original disappeared and the event and caption were unchanged. See `names/results.txt`.
+
+**Windows 11 Pro.** On the 22 files in `ui3.sha`, all 178 focused tests passed. In the running app, cancelling removal kept the selection. Confirming removal closed both dialogs and left the event and source intact (`%TEMP%\m202b-desktop-observations.txt`). After the accessibility fix, locked restore and Release build passed with zero warnings or errors. All 179 focused tests passed, including 53 storage and 26 workflow cases. Windows UI Automation confirmed #1 on all three commands at opening and after cancelling removal. The initial automation hit a stale element. Retrying in the isolated app succeeded. See `%TEMP%\m202b-access-check.log` and `%TEMP%\m202b-access-native-evidence.log`. Removed the clean Windows verification checkout and retained its branch.
+
+**Linux Debug.** Full verification passed with locked restore, health checks, formatting, build with zero warnings or errors, 49 Python tests and 1,409 .NET tests with zero failures or skips. Line coverage was 93.8% overall, 100% Orchid and 95.4% OrchidStore. Semgrep reported zero findings on 249 targets. Gitleaks scanned zero commits. See `integrated-verify.log`.
+
+**Still open.** Collector review, spoken screen reader output, physical input, a complete keyboard-only native run, enlarged text on the desktop, native Archive and failure scenarios, and Windows move, replacement, restart and visual comparisons. The automated workflows cover enlarged app text, Archive and retry. The coordinator used managed permissions. Fresh Codex launches showed YOLO. Reopened Linux sessions lacked the launch flag. Windows follow-ups used the original session. No host settings changed.
+
+### M2-02b storage review
+
+**Scope.** On `16e7949`, [MoveEventPhoto](../../src/Orchideskit/OrchidStore.EventPhotos.cs#L28) checks both live events in one update. [ChangePicture](../../src/Orchideskit/OrchidStore.PictureChanges.cs) shares the original verification and cleanup journal across albums. [Main photo succession](../../src/Orchideskit/OrchidStore.ProfilePhotos.cs) remains profile-only. No schema or backup change. Evidence below is under `artifacts/m202b/`.
+
+**Red.** The 37 files in `artifacts/m202a/ui/changes.sha` matched the SDK 10.0.405 Green of 1,330 .NET and 49 Python tests. The first run stopped at CA1508. Pairing owner and destination in the fixture kept the same cases. All 53 then failed at [operation lookup](../../tests/Orchideskit.Tests/Harness/EventPhotoDriver.cs#L128), 15 for move and 38 for replacement or removal. See `red-store2.log` and `red-store2.sha` (`dcf3e2d9059f`).
+
+**Checks.** All 397 focused Linux tests passed, including 12 [corrections and full recovery](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoCorrectionSpecs.cs), 31 [failure and retry](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoCorrectionFailureSpecs.cs) and ten [interruption and cleanup](../../tests/Orchideskit.Tests/Specs/Persistence/EventPhotoCorrectionInterruptionSpecs.cs) cases. A SQLite reader holds commit for capture. The tests replay the pending files against both possible database states. Pi cleared the eight files in `store.sha` (`737b03ff1a6f`, dispatch `ctx_5b27f7772da8`). An intervening write can still prevent safe cleanup of a pending change under D155.
+
+**Linux Debug.** Locked restore, formatting, health, build, 49 Python tests and 1,383 .NET tests passed with no warnings, errors, failures or skips. Line coverage was 93.8% overall, 100% Orchid and 95.4% OrchidStore. Semgrep reported zero findings on 239 targets. Gitleaks scanned zero commits. See `store-verify.log`.
+
+**Windows 11 Pro.** The disposable checkout matched all eight hashes after applying patch `7affb8b4071f`. Setup, locked restore and Release build passed with zero warnings or errors. All 400 focused tests passed including the 53 new cases (`%TEMP%\m202b-windows-check.log`, `ctx_42c5d2a0f5e7`).
 
 ### M2-02a editor and History review
 
@@ -1207,4 +1257,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-02a awaits collector review.** [Editor and History evidence](#m2-02a-editor-and-history-review) covers [D162](#d162-event-photos). Show the populated draft, the changed-file warning and History after restart. Stop here for the one-story request. Leave M2-02b in the backlog. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
+**M2-02b awaits collector review.** Show [Manage photos](#m2-02b-history-review), the two matching destinations, replacement and the removal confirmation. The collector accepted M2-02a and approved [D163](#d163-correct-one-event-photo). Stop after this story. Leave M2-02c in the backlog. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.

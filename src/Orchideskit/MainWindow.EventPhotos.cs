@@ -7,6 +7,8 @@ namespace Orchideskit;
 
 public partial class MainWindow
 {
+    private enum HistoryPhotoCommand { Add, EditCaptions, Manage }
+
     private EventPicture[] _eventPictures = [];
 
     private void ClearTimeline()
@@ -129,11 +131,15 @@ public partial class MainWindow
 
         if (action == row.EditAction || action == row.AddChildAction)
             OpenEvent(sender, e);
-        else if (action == row.AddPhotosAction || action == row.EditCaptionsAction)
-            await OpenEventPhotos(entry, action == row.EditCaptionsAction);
+        else if (action == row.AddPhotosAction)
+            await OpenEventPhotos(entry, HistoryPhotoCommand.Add);
+        else if (action == row.EditCaptionsAction)
+            await OpenEventPhotos(entry, HistoryPhotoCommand.EditCaptions);
+        else if (action == row.ManagePhotosAction)
+            await OpenEventPhotos(entry, HistoryPhotoCommand.Manage);
     }
 
-    private async Task OpenEventPhotos(HistoryEntry entry, bool edit)
+    private async Task OpenEventPhotos(HistoryEntry entry, HistoryPhotoCommand command)
     {
         if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant || !MoreAction.IsEffectivelyEnabled)
             return;
@@ -145,10 +151,11 @@ public partial class MainWindow
         Workspace.IsEnabled = false;
         try
         {
-            if (!await ReviewEventPhotos(store, plant, entry, edit))
+            var change = await ReviewEventPhotos(store, plant, entry, command);
+            if (change is null)
                 return;
 
-            status = $"Photos saved for orchid #{plant.Id}.";
+            status = change;
             if (request == _timelineRequest)
             {
                 var refresh = RefreshTimeline(savedChange: status + " ");
@@ -166,37 +173,51 @@ public partial class MainWindow
             Message.Text = status;
             Workspace.IsEnabled = true;
             if (request == _timelineRequest)
-                RestorePhotoFocus(HistoryPhotoAction(entry, edit), position, details);
+                RestorePhotoFocus(HistoryPhotoAction(entry, command), position, details);
         }
     }
 
-    private async Task<bool> ReviewEventPhotos(OrchidStore store, Orchid plant, HistoryEntry entry, bool edit)
+    private async Task<string?> ReviewEventPhotos(OrchidStore store, Orchid plant, HistoryEntry entry,
+        HistoryPhotoCommand command)
     {
         ProfilePhotoWindow review;
-        if (edit)
-        {
-            var pictures = _eventPictures.Where(picture => picture.Photo.EventId == entry.EventId).ToArray();
-            if (pictures.Length == 0)
-                return false;
-            review = new ProfilePhotoWindow(plant, entry, pictures) { Store = store };
-        }
-        else
+        if (command == HistoryPhotoCommand.Add)
         {
             var selection = await ChoosePhotos(store, plant.Id, replace: false, eventId: entry.EventId);
             if (selection.Length == 0)
-                return false;
+                return null;
             review = new ProfilePhotoWindow(plant, selection, entry) { Store = store };
+        }
+        else
+        {
+            var pictures = _eventPictures.Where(picture => picture.Photo.EventId == entry.EventId).ToArray();
+            if (pictures.Length == 0)
+                return null;
+            if (command == HistoryPhotoCommand.Manage)
+            {
+                var destinations = Timeline.Items.OfType<HistoryEntry>()
+                    .Where(other => other.EventId.HasValue && other.EventId != entry.EventId).ToArray();
+                var manager = new EventPhotoWindow { Store = store };
+                Message.Text = null;
+                return await manager.ShowManager(this, plant, entry, pictures, destinations);
+            }
+            review = new ProfilePhotoWindow(plant, entry, pictures) { Store = store };
         }
 
         Message.Text = null;
-        return await review.ShowReview(this);
+        return await review.ShowReview(this) ? $"Photos saved for orchid #{plant.Id}." : null;
     }
 
-    private Button HistoryPhotoAction(HistoryEntry entry, bool edit)
+    private Button HistoryPhotoAction(HistoryEntry entry, HistoryPhotoCommand command)
     {
         Profile.UpdateLayout();
-        if (TimelineContainer(entry.EventId)?.FindDescendantOfType<TimelineRow>() is { } row)
-            return edit && row.EditCaptionsAction.IsVisible ? row.EditCaptionsAction : row.AddPhotosAction;
-        return ReloadHistoryAction.IsVisible ? ReloadHistoryAction : AddEventAction;
+        if (TimelineContainer(entry.EventId)?.FindDescendantOfType<TimelineRow>() is not { } row)
+            return ReloadHistoryAction.IsVisible ? ReloadHistoryAction : AddEventAction;
+        return command switch
+        {
+            HistoryPhotoCommand.Manage when row.ManagePhotosAction.IsVisible => row.ManagePhotosAction,
+            HistoryPhotoCommand.EditCaptions when row.EditCaptionsAction.IsVisible => row.EditCaptionsAction,
+            _ => row.AddPhotosAction
+        };
     }
 }

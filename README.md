@@ -30,6 +30,14 @@ For one orchid, choose **Add photos** below the event note. Review the files and
 
 To add more pictures later, use **Add photos** on the event in History, including in Archive. Check the event number when entries look alike. **Edit captions** changes the pictures’ captions without changing the note. Event photos follow the event date and stay separate from the profile album.
 
+To correct a picture, choose **Manage photos** on its event in History. Select a picture with the mouse or the arrow keys.
+
+- **Move photo** lists other events on this orchid. Check the event number and date, choose the destination and select **Move**. The picture keeps its caption and edits and takes the destination’s date.
+- **Replace photo** lets you review one file. The replacement keeps the position and caption and starts without the old crop or rotation.
+- **Remove photo** permanently deletes the selected picture and its edits from the collection. The event stays in History, even when the last picture goes. Your source file and earlier backups stay untouched.
+
+Each change returns you to the original event. To hide a whole event and its remaining pictures together, remove the event in **Activity**. Restoring it brings those pictures back.
+
 Choose **Pest control** to record a treatment for one orchid or a selection. You can add a note about what you used. Only **Fertilizing** has a separate fertilizer field.
 
 Open **Activity** to find entries by recording time, newest first. **Review entries** takes you straight to a save. Expand a group with **Show entries** or Enter. Click an entry, or press Tab from the group and use the arrow keys to select a plant by name and ID. Choose **View orchid** to inspect its profile and History. Choose **Activity** again to return to the same entry.

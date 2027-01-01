@@ -5,6 +5,123 @@ namespace Orchideskit;
 
 public sealed partial class OrchidStore
 {
+    // A null event selects only the profile album. Event photos require a live event on this orchid.
+    private const string PictureTarget = """
+        WHERE id = $id AND orchid_id = $orchid AND event_id IS $event AND hex(file_key) = $expected
+          AND ($event IS NULL OR EXISTS (
+              SELECT 1 FROM events WHERE id = $event AND orchid_id = $orchid AND removed_at IS NULL))
+        """;
+
+    private static void BindPictureTarget(SqliteCommand command, long orchidId, long? eventId, long photoId, string key)
+    {
+        command.Parameters.Clear();
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        command.Parameters.AddWithValue("$event", eventId.HasValue ? eventId.Value : DBNull.Value);
+        command.Parameters.AddWithValue("$id", photoId);
+        command.Parameters.AddWithValue("$expected", key);
+    }
+
+    private static PhotoFrame? ReadPictureTarget(SqliteCommand command)
+    {
+        const string query = $"""
+            SELECT hex(file_key), hex(sha256), crop_x, crop_y, crop_width, crop_height, quarter_turns
+            FROM photos
+            {PictureTarget};
+            """;
+        command.CommandText = query;
+        using var row = command.ExecuteReader();
+        return row.Read() ? ReadFrame(row) : null;
+    }
+
+    private (bool Saved, bool CleanupPending) ChangePicture(long orchidId, long? eventId, long photoId, string key,
+        ReviewedPhoto? replacement)
+    {
+        using var connection = CollectionConnection();
+        connection.Open();
+        string? operation = null;
+        try
+        {
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            var nextMain = eventId is null && replacement is null ? NextMainPhoto(command, orchidId, photoId) : null;
+            BindPictureTarget(command, orchidId, eventId, photoId, key);
+            var frame = ReadPictureTarget(command);
+            if (frame is null)
+                return (false, false);
+
+            var before = CollectionState(command);
+            var incoming = replacement is null ? null : PrepareReplacement(replacement);
+            if (incoming is null)
+                RemovePicture(command, orchidId, nextMain);
+            else
+                ReplacePicture(command, incoming);
+
+            // The new rows are private to this writer. Record both possible outcomes
+            // before publishing any file, and leave the old original in place through COMMIT.
+            CollectionFiles.RequireFile(_database);
+            operation = RecordPictureChange(command, before, frame, incoming);
+            if (incoming is not null)
+            {
+                StageOriginal(incoming);
+                RequireOriginalDigest(Convert.ToHexString(incoming.Key), incoming.Digest);
+            }
+            CollectionFiles.RequireFile(_database);
+            transaction.Commit();
+        }
+        catch
+        {
+            if (operation is not null)
+                TryFinishPictureChange(connection, operation);
+            throw;
+        }
+
+        return (true, !TryFinishPictureChange(connection, operation));
+    }
+
+    private static void RemovePicture(SqliteCommand command, long orchidId, ProfilePhoto? nextMain)
+    {
+        const string delete = "DELETE FROM photos " + PictureTarget + ";";
+        command.CommandText = delete;
+        if (command.ExecuteNonQuery() != 1)
+            throw new IOException("Couldn’t remove the photo.");
+        if (nextMain is not null && !MarkMain(command, orchidId, nextMain))
+            throw new IOException("Couldn’t choose the next main photo.");
+    }
+
+    private IncomingPhoto PrepareReplacement(ReviewedPhoto source)
+    {
+        if (source.Digest is null)
+            throw new IOException("Choose a readable photo.");
+        var incoming = new IncomingPhoto(PhotoSource(source.Path), null, "", RandomNumberGenerator.GetBytes(16),
+            Convert.FromHexString(source.Digest));
+        var key = Convert.ToHexString(incoming.Key);
+        RequireUnused(OriginalPath(key));
+        RequireUnused(StagedPath(key));
+        RequireUnused(PreviewPath(key));
+        return incoming;
+    }
+
+    private static void ReplacePicture(SqliteCommand command, IncomingPhoto incoming)
+    {
+        const string update = $"""
+            UPDATE photos SET file_key = $key, sha256 = $digest, quarter_turns = 0,
+                crop_x = NULL, crop_y = NULL, crop_width = NULL, crop_height = NULL
+            {PictureTarget};
+            """;
+        command.CommandText = update;
+        command.Parameters.AddWithValue("$key", incoming.Key);
+        command.Parameters.AddWithValue("$digest", incoming.Digest);
+        if (command.ExecuteNonQuery() != 1)
+            throw new IOException("Couldn’t replace the photo.");
+    }
+
+    private void RequireOriginalDigest(string key, ReadOnlySpan<byte> digest)
+    {
+        if (!digest.SequenceEqual(FileDigest(OriginalPath(key))))
+            throw new IOException("The original has changed. Restore it and try again.");
+    }
+
     // Path-bound states before and after the edit, one previous recovery entry and,
     // for replacement only, one fresh import entry. No other file is in scope.
     private const int RemovalSize = StateSize * 2 + PreviousEntry;

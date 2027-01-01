@@ -94,6 +94,9 @@
       <Button x:Name="EditCaptionsAction" Content="Edit captions" Classes="quiet timelineAction eventPhoto"
               IsVisible="{Binding #Pictures.IsVisible}" Focusable="{Binding $self.IsVisible}" TabIndex="6"
               AutomationProperties.HelpText="{Binding Note}" />
+      <Button x:Name="ManagePhotosAction" Content="Manage photos" Classes="quiet timelineAction eventPhoto"
+              IsVisible="{Binding #Pictures.IsVisible}" Focusable="{Binding $self.IsVisible}" TabIndex="6"
+              AutomationProperties.HelpText="{Binding Note}" />
     </FlexPanel>
   </Grid>
 </UserControl>

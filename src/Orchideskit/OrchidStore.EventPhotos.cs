@@ -25,6 +25,27 @@ public sealed partial class OrchidStore
         return photos;
     }
 
+    internal bool MoveEventPhoto(long orchidId, EventPhoto photo, long destinationEventId)
+    {
+        const string move = $"""
+            UPDATE photos SET event_id = $destination
+            {PictureTarget}
+              AND $destination <> $event
+              AND EXISTS (SELECT 1 FROM events WHERE id = $destination AND orchid_id = $orchid AND removed_at IS NULL);
+            """;
+        using var connection = CollectionConnection();
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = move;
+        BindPictureTarget(command, orchidId, photo.EventId, photo.Id, photo.Key);
+        command.Parameters.AddWithValue("$destination", destinationEventId);
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    internal (bool Saved, bool CleanupPending) ChangeEventPicture(long orchidId, EventPhoto photo,
+        ReviewedPhoto? replacement) =>
+        ChangePicture(orchidId, photo.EventId, photo.Id, photo.Key, replacement);
+
     internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
         long orchidId, HistoryEntry entry, string[] childNames)
     {

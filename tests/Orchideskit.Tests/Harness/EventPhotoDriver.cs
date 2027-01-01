@@ -63,6 +63,64 @@ internal static class EventPhotoDriver
         params (long Id, string Key, string Caption)[] changes) =>
         Operation("SaveEventCaptions").CreateDelegate<ChangeCaptions>(store)(orchidId, eventId, changes);
 
+    internal sealed record Target(long EventId, long Id, string Key, string Caption);
+
+    internal static Target[] EventPictures(this OrchidStore store, long orchidId)
+    {
+        var read = Operation("EventPhotos").CreateDelegate<Func<long, IEnumerable<object>>>(store);
+        return read(orchidId).Select(photo => new Target(Property<long>(photo, "EventId"), Property<long>(photo, "Id"),
+            Property<string>(photo, "Key"), Property<string>(photo, "Caption"))).ToArray();
+    }
+
+    // Keep the actual ReviewedPhoto, including its digest, across changes to the chosen download.
+    internal static object ReviewReplacement(this OrchidStore store, long orchidId, long eventId, string path)
+    {
+        var review = Operation("ReviewPhotos").CreateDelegate<Func<long, long?, string[], bool, object[]>>(store);
+        var file = Assert.Single(review(orchidId, eventId, [path], true));
+        Assert.Equal(64, Property<string>(file, "Digest").Length);
+        return file;
+    }
+
+    internal static bool MovePicture(this OrchidStore store, long orchidId, Target photo, long destination) =>
+        Assert.IsType<bool>(Correct(store, "MoveEventPhoto", orchidId, photo, destination));
+
+    internal static (bool Saved, bool CleanupPending) ChangePicture(this OrchidStore store, long orchidId,
+        Target photo, object? replacement) =>
+        Assert.IsType<(bool, bool)>(Correct(store, "ChangeEventPicture", orchidId, photo, replacement));
+
+    private static object? Correct(OrchidStore store, string name, long orchidId, Target photo, object? change)
+    {
+        var operation = Operation(name);
+        // Recreate the EventPhoto selected earlier, never refresh a stale key or caption before saving.
+        var type = operation.GetParameters()[1].ParameterType;
+        var constructor = type.GetConstructor([typeof(long), typeof(long), typeof(string), typeof(string)]);
+        Assert.NotNull(constructor);
+        var target = constructor.Invoke([photo.EventId, photo.Id, photo.Key, photo.Caption]);
+        return operation.Invoke(store, BindingFlags.DoNotWrapExceptions, null,
+            [orchidId, target, change], CultureInfo.InvariantCulture);
+    }
+
+    internal static void ChangeActivityRemoval(this OrchidStore store, long eventId, bool restore)
+    {
+        var entries = restore
+            ? Operation("RecentlyRemoved").CreateDelegate<Func<object[]>>(store)()
+            : Operation("Activity").CreateDelegate<Func<object[]>>(store)()
+                .SelectMany(group => Property<IEnumerable<object>>(group, "Entries"));
+        var selected = Assert.Single(entries, item => Property<HistoryEntry>(item, "Event").EventId == eventId);
+        var targets = Array.CreateInstance(selected.GetType(), 1);
+        targets.SetValue(selected, 0);
+        var result = Operation("ChangeRemoval").Invoke(store, BindingFlags.DoNotWrapExceptions, null,
+            [targets], CultureInfo.InvariantCulture);
+        Assert.True(Assert.IsType<(bool Saved, IReadOnlyList<(long, string)> Children)>(result).Saved);
+    }
+
+    private static T Property<T>(object instance, string name)
+    {
+        var property = instance.GetType().GetProperty(name);
+        Assert.NotNull(property);
+        return Assert.IsAssignableFrom<T>(property.GetValue(instance));
+    }
+
     private static MethodInfo Operation(string name)
     {
         var operation = typeof(OrchidStore).GetMethod(name,

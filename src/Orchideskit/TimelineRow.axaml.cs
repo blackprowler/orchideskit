@@ -26,6 +26,7 @@ public partial class TimelineRow : UserControl
         AutomationProperties.SetName(AddChildAction, $"Add child, {target}");
         AutomationProperties.SetName(AddPhotosAction, $"Add photos to {target}");
         AutomationProperties.SetName(EditCaptionsAction, $"Edit captions for {target}");
+        AutomationProperties.SetName(ManagePhotosAction, $"Manage photos for {target}");
         Pictures.ItemsSource = photos;
         Pictures.IsVisible = photos.Length > 0;
         PhotoCount.Text = photos.Length == 1 ? "1 photo" : $"{photos.Length} photos";
