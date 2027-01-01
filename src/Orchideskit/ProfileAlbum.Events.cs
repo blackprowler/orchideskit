@@ -43,7 +43,6 @@ internal sealed partial class ProfileAlbum
         MarkChoice(EventChoice, events);
         AutomationProperties.SetName(Rows, events ? "Event photos" : "Profile photos");
         ProfilePhotoHeading.IsVisible = AddAction.IsVisible = MainChoice.IsVisible = !events;
-        EnterScreen.IsVisible = !events && !ExitScreen.IsVisible;
         EventHeading.IsVisible = events;
         ShowFeedback();
         if (!ExitScreen.IsVisible && Diary.Bounds.Width > 0)
@@ -62,7 +61,8 @@ internal sealed partial class ProfileAlbum
             _eventMessage = message;
         else
             _profileMessage = message;
-        ShowFeedback();
+        if (ShowingEvents == events)
+            ShowFeedback();
     }
 
     private void ShowFeedback()
@@ -100,6 +100,11 @@ internal sealed partial class ProfileAlbum
             if (entry.EventId is long id && groups.Contains(id))
                 dates.Add(new EventDate(entry, groups[id].ToArray()));
         }
+        // A refresh can remove this event's last picture. Only the windowed list
+        // can fall back to another event. Full screen must return to the opener.
+        var selected = dates.Find(date => date.Entry.EventId == _eventId);
+        if (ExitScreen.IsVisible && selected is null)
+            return;
         if (dates.Count == 0)
         {
             if (_eventMessage is null)
@@ -110,7 +115,7 @@ internal sealed partial class ProfileAlbum
         Rows.ItemsSource = dates;
         Diary.IsVisible = true;
         _opening = true;
-        Rows.SelectedItem = dates.Find(date => date.Entry.EventId == _eventId) ?? dates[0];
+        Rows.SelectedItem = selected ?? dates[0];
         _opening = false;
     }
 
@@ -125,11 +130,19 @@ internal sealed partial class ProfileAlbum
         }
         _eventId = date.Entry.EventId;
         EventHeading.Content = date.Entry;
+        var name = AutomationProperties.GetName(date);
+        AutomationProperties.SetName(EventHeading, name);
+        AutomationProperties.SetName(ScreenEventHeading, name);
         ShowEventPhoto(date, index);
     }
 
     private void ShowEventPhoto(EventDate date, int index)
     {
+        // A refresh or retry reopens the saved selection or its successor.
+        // Keep the result until the collector picks another picture.
+        if (!_opening)
+            ScreenNotice.Text = null;
+
         // Stepping within one event keeps the date selected, so SelectPhoto won't reset the viewer.
         if (EventPreview is not null)
         {
@@ -158,11 +171,8 @@ internal sealed partial class ProfileAlbum
         Picture.Source = null;
         EventPreview = null;
         preview.Clear();
-        if (_previewMessage is not null)
-        {
-            _previewMessage = null;
-            ShowFeedback();
-        }
+        _previewMessage = null;
+        ShowFeedback();
     }
 
     internal void ShowEventPreview(byte[]? bytes, string? failure = null)

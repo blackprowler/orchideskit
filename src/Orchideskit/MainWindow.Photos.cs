@@ -170,7 +170,7 @@ public partial class MainWindow
         if (row is not null)
         {
             if (PhotoAlbum.Selected?.Photo.Id != row.Photo.Id)
-                action = _beforeScreen is null ? PhotoAlbum.BackAction : PhotoAlbum.ExitScreen;
+                action = PhotoAlbum.ReturnAction;
             else if (!action.IsVisible)
                 action = PhotoAlbum.EditAction;
         }
@@ -179,19 +179,20 @@ public partial class MainWindow
 
     private async void ReloadPhotos(object? sender, RoutedEventArgs e)
     {
+        var target = PhotoAlbum.IsVisible ? PhotoAlbum.ReturnAction : AddPhotosAction;
+        target.Focus(NavigationMethod.Tab);
         if (PhotoAlbum.ShowingEvents)
         {
-            PhotoAlbum.BackAction.Focus(NavigationMethod.Tab);
             PhotoAlbum.ReloadAction.IsEnabled = false;
-            await RefreshTimeline();
+            var refresh = RefreshTimeline();
+            var request = _timelineRequest;
+            await refresh;
             PhotoAlbum.ReloadAction.IsEnabled = true;
+            if (IsVisible && _beforeScreen is not null && CurrentEventPictures(request))
+                FinishEventSelectionChange();
             return;
         }
 
-        var target = PhotoAlbum.IsVisible ? PhotoAlbum.BackAction : AddPhotosAction;
-        if (_beforeScreen is not null)
-            target = PhotoAlbum.ExitScreen;
-        target.Focus(NavigationMethod.Tab);
         await RefreshPhotos(reload: true);
         if (PhotoAlbum.IsVisible && !PhotoAlbum.ShowingEvents && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
             ReturnToProfile();
@@ -226,7 +227,9 @@ public partial class MainWindow
             {
                 ClearAlbum();
                 OfferPhotoReload(saved, error);
-                LeaveScreen();
+                // The profile read may finish after a History preview opened full screen.
+                if (!PhotoAlbum.ShowingEvents)
+                    LeaveScreen();
             }
         }
         finally

@@ -34,6 +34,20 @@ internal sealed partial class ProfileAlbum
         Tiles.Children.Clear();
     }
 
+    internal void RevealSelectedTile()
+    {
+        if (!EnterScreen.IsFocused || !Gallery.IsEffectivelyVisible || Gallery.Viewport.Height <= 0)
+            return;
+
+        // Arrowing through tiles does not change the picture. Scroll only the inner
+        // gallery and keep focus and the outer reading position on Full screen.
+        var tile = Tiles.Children[PhotoIndex].Bounds;
+        var top = Tiles.Margin.Top + tile.Top;
+        var room = Math.Max(0, Gallery.Viewport.Height - tile.Height);
+        var y = Math.Clamp(Gallery.Offset.Y, top - room, top);
+        Gallery.Offset = new Vector(0, y);
+    }
+
     private Button CreateTile(int index)
     {
         Control thumbnail;

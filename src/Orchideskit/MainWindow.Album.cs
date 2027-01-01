@@ -104,7 +104,7 @@ public partial class MainWindow
         if (!PhotoAlbum.IsEffectivelyVisible || !PhotoAlbum.IsEffectivelyEnabled)
             return;
 
-        if (!PhotoAlbum.ShowingEvents && e.Key == Key.F && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
+        if (e.Key == Key.F && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
         {
             e.Handled = true;
             if (!_screenKeyDown)
@@ -128,7 +128,7 @@ public partial class MainWindow
             LeaveScreen();
             return;
         }
-        if (PhotoAlbum.Selected is null || !PhotoAlbum.IsEffectivelyEnabled)
+        if (!PhotoAlbum.HasSelection || !PhotoAlbum.IsEffectivelyEnabled)
             return;
 
         CapturePlacement();
@@ -178,9 +178,10 @@ public partial class MainWindow
         PresentAlbum(full: false);
         Profile.Offset = prior.Offset;
         Profile.UpdateLayout();
-        var target = PhotoAlbum.Selected is null ? PhotoAlbum.BackAction : PhotoAlbum.EnterScreen;
+        var target = PhotoAlbum.HasSelection ? PhotoAlbum.EnterScreen : PhotoAlbum.BackAction;
         target.Focus(NavigationMethod.Tab);
         target.BringIntoView();
+        PhotoAlbum.RevealSelectedTile();
     }
 
     private void HideAlbum()

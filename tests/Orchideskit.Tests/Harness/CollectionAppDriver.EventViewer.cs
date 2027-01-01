@@ -85,14 +85,16 @@ public sealed partial class CollectionAppDriver
         var edit = ViewerCommand("Edit photo");
         var replace = ViewerCommand(ReplacePicture);
         var remove = ViewerCommand(RemovePicture);
-        AssertDiaryOrder(gallery, ViewerCommand(ZoomOut), scale, zoom, fit, original, edit, replace, remove);
-        foreach (var label in new[] { ChooseMain, MovePicture, FullScreen })
+        var expand = ViewerCommand(FullScreen);
+        AssertDiaryOrder(gallery, ViewerCommand(ZoomOut), scale, zoom, fit, original, expand, edit, replace, remove);
+        foreach (var label in new[] { ChooseMain, MovePicture })
             Assert.Empty(DiaryButtons(label));
         ReachPhotoControl(Window, gallery, keyboard: true);
-        Press(Window, PhysicalKey.F);
-        Assert.Equal(WindowState.Normal, Window.WindowState);
+        EnterFullScreen(keyboard: true);
+        ExitFullScreen(escape: false);
+        ReachPhotoControl(Window, gallery, keyboard: true);
         // Zoom out is disabled at Fit. Check actual Tab order through the wrapped actions.
-        foreach (var button in new[] { zoom, fit, original, edit, replace, remove })
+        foreach (var button in new[] { zoom, fit, original, expand, edit, replace, remove })
         {
             Press(Window, PhysicalKey.Tab);
             Assert.True(button.IsFocused, $"Expected Tab to reach {AccessibleName(button)}.");

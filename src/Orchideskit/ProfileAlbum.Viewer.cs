@@ -18,6 +18,8 @@ internal sealed partial class ProfileAlbum
     private Point _origin;
 
     internal bool LoadingOriginal { get; private set; }
+    internal bool HasSelection => Selected is not null || EventPreview is not null;
+    internal Button ReturnAction => ExitScreen.IsVisible ? ExitScreen : BackAction;
     internal event Action? ScreenRequested;
 
     private void WireViewer()
@@ -49,9 +51,16 @@ internal sealed partial class ProfileAlbum
         ExitScreen.Click += (_, _) => ScreenRequested?.Invoke();
     }
 
+    internal void ShowScreenNotice(string notice)
+    {
+        if (ExitScreen.IsVisible)
+            ScreenNotice.Text = notice;
+    }
+
     internal void SetFullScreen(bool full)
     {
         ExitScreen.IsVisible = full;
+        ScreenNotice.Text = null;
         BackAction.IsVisible = AlbumHeading.IsVisible = Rows.IsVisible = EnterScreen.IsVisible = !full;
         TitleBar.MinHeight = full ? 56 : 0;
         Commands.MaxWidth = Tools.MaxWidth = full ? 620 : double.PositiveInfinity;
@@ -65,7 +74,7 @@ internal sealed partial class ProfileAlbum
     internal void FocusScreen()
     {
         if (Gallery.IsVisible)
-            FocusControl(Tiles.Children[_position]);
+            FocusControl(Tiles.Children[PhotoIndex]);
         else if (Next.IsEnabled || Previous.IsEnabled)
             FocusControl(Next.IsEnabled ? Next : Previous);
         else
@@ -180,7 +189,7 @@ internal sealed partial class ProfileAlbum
     {
         if (!e.GetCurrentPoint(Stage).Properties.IsLeftButtonPressed || _drag is not null)
             return;
-        if (e.ClickCount == 2 && !ShowingEvents)
+        if (e.ClickCount == 2)
         {
             e.Handled = true;
             ScreenRequested?.Invoke();

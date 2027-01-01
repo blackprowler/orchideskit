@@ -56,13 +56,13 @@ public partial class MainWindow
                 return;
 
             status = result;
-            Message.Text = status;
-            await RefreshTimeline(savedChange: status + " ");
+            await RefreshAfterDiarySave(status);
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
             status = FileLinkException.Guidance(error) ??
                 "Couldn’t open the photo. Check file access or reopen the orchid and try again.";
+            PhotoAlbum.ShowScreenNotice(status);
         }
         finally
         {
@@ -77,6 +77,14 @@ public partial class MainWindow
             else
                 FinishEventSelectionChange();
         }
+    }
+
+    private Task RefreshAfterDiarySave(string status)
+    {
+        Message.Text = status;
+        // Full screen announces the result separately from any later read failure.
+        PhotoAlbum.ShowScreenNotice(status);
+        return RefreshTimeline(savedChange: _beforeScreen is null ? status + " " : null);
     }
 
     private bool SameDiaryTarget(Button action, EventPicture before)
@@ -132,7 +140,7 @@ public partial class MainWindow
         }
 
         // Never leave focus on Remove after a successful change of selection.
-        var target = PhotoAlbum.ReloadAction.IsVisible ? PhotoAlbum.ReloadAction : PhotoAlbum.BackAction;
+        var target = PhotoAlbum.ReloadAction.IsVisible ? PhotoAlbum.ReloadAction : PhotoAlbum.ReturnAction;
         RestorePhotoFocus(target, default, default);
     }
 }

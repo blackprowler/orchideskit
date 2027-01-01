@@ -178,12 +178,19 @@
       <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
         <TextBlock x:Name="PlantLabel" FontWeight="SemiBold"
                    TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding #ExitScreen.IsVisible}">
-          <TextBlock Text="/" Classes="caption" AutomationProperties.AccessibilityView="Raw" />
-          <TextBlock Text="{Binding #Number.Text}" Classes="caption" />
-          <TextBlock Text="·" Classes="caption" AutomationProperties.AccessibilityView="Raw" />
-          <TextBlock Text="{Binding #DateLabel.Text}" Classes="caption" />
-        </StackPanel>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center" IsVisible="{Binding #ExitScreen.IsVisible}">
+          <TextBlock Text="/" Classes="caption" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"
+                     IsVisible="{Binding #Diary.IsVisible}" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding #ProfilePhotoHeading.IsVisible}">
+            <TextBlock Text="{Binding #Number.Text}" Classes="caption" />
+            <TextBlock Text="·" Classes="caption" AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock Text="{Binding #DateLabel.Text}" Classes="caption" />
+          </StackPanel>
+          <ContentControl x:Name="ScreenEventHeading" Grid.Column="1" Content="{Binding #EventHeading.Content}"
+                          ContentTemplate="{StaticResource EventDetails}"
+                          IsVisible="{Binding #EventHeading.Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          AutomationProperties.HeadingLevel="3" />
+        </Grid>
       </WrapPanel>
       <TextBlock Grid.Column="1" Text="{Binding #Position.Text}" Classes="caption" AutomationProperties.LiveSetting="Polite"
                  VerticalAlignment="Center" IsVisible="{Binding #ExitScreen.IsVisible}" />
@@ -209,6 +216,8 @@
       </FlexPanel>
     </Border>
     <TextBlock x:Name="EmptyAlbum" TextWrapping="Wrap" Classes="caption" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock x:Name="ScreenNotice" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <StackPanel Spacing="6" IsVisible="{Binding #ReloadAction.IsVisible}">
       <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

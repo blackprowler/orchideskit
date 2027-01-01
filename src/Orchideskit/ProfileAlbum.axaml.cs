@@ -36,6 +36,13 @@ internal sealed partial class ProfileAlbum : UserControl
         Next.Click += (_, _) => Step(1);
         ToggleGallery.Click += (_, _) => ToggleGrid();
         Tiles.AddHandler(Button.ClickEvent, PickTile);
+        // The native window can finish resizing after full screen has closed.
+        // Follow changes to the layout, leaving ordinary scrolling alone.
+        Gallery.ScrollChanged += (_, e) =>
+        {
+            if (e.ViewportDelta != default || e.ExtentDelta != default)
+                RevealSelectedTile();
+        };
         AddHandler(KeyDownEvent, Navigate, RoutingStrategies.Tunnel);
     }
 
@@ -193,6 +200,7 @@ internal sealed partial class ProfileAlbum : UserControl
         Rows.ItemsSource = null;
         Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         EventHeading.Content = null;
+        Position.Text = null;
         EmptyAlbum.Text = null;
         Gallery.IsVisible = false;
         ClearTiles();

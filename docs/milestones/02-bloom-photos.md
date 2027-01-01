@@ -157,7 +157,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Done | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
-| [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Backlog | M2-04b |
+| [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | In progress | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
 | [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
@@ -377,17 +377,17 @@ References [Diary design](../design/README.md#m2-photo-diary), [Viewer sketch](.
 
 #### M2-04c View full screen and return to History
 
-Decisions D134, D135, D137, D141, D157, D158. Check [full-screen navigation](#diary-layout) on both platforms.
+Decisions D134, D135, D137, D141, D157, D158, D160, D165, D166, D167. Check [full-screen navigation](#diary-layout) on both platforms.
 
 Checks C02, C06.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Focus restoration](../../src/Orchideskit/MainWindow.Navigation.cs), [Focus specs](../../tests/Orchideskit.Tests/Specs/AccessibilityAndLayout/EventSessionFocusSpecs.cs).
 
-- [ ] Repeat the selected photo actions in full screen for a profile photo and a Bloom. Verify the visible picture is the target, cancelling keeps its position and exiting returns to that picture. Compare both native views with the [diary sketch](../design/sketches/m2-photo-diary.html) before acceptance.
-- [ ] Open the sixth History preview on the first of two same-date Blooms. Check the date, note and photo position. Enter full screen, step back and forward, and stay within that Bloom. Exit to the same picture, then close the diary and check focus on the sixth preview.
-- [ ] Repeat by keyboard and pointer. Verify the caption and position follow the selected photo. Exit full screen and check focus on the full-screen control before closing the diary.
-- [ ] Return to the same History position, search and selected orchid after closing the diary.
-- [ ] Repeat after changing the originating attachment. If its opener is gone, restore focus to the same event’s available photo action.
+- [x] Repeat the selected photo actions in full screen for a profile photo and a Bloom. Verify the visible picture is the target, cancelling keeps its position and exiting returns to that picture. Compare both native views with the [diary sketch](../design/sketches/m2-photo-diary.html) before acceptance.
+- [x] Open the sixth History preview on the first of two same-date Blooms. Check the date, note and photo position. Enter full screen, step back and forward, and stay within that Bloom. Exit to the same picture, then close the diary and check focus on the sixth preview.
+- [x] Repeat by keyboard and pointer. Verify the caption and position follow the selected photo. Exit full screen and check focus on the full-screen control before closing the diary.
+- [x] Return to the same History position, search and selected orchid after closing the diary.
+- [x] Repeat after changing the originating attachment. If its opener is gone, restore focus to the same event’s available photo action.
 
 ### M2-03 Crop and rotate photos
 
@@ -490,6 +490,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D164 | M2-02c | **Approved · Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
 | D165 | M2-04a | **Approved · Tier 3.** [Browse both albums](#d165-browse-both-albums) in one diary and return to the opening profile or History event. |
 | D166 | M2-04b | **Approved · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
+| D167 | M2-04c | **Reviewed · Tier 3.** [View one event full screen](#d167-view-one-event-full-screen) and return to the opening History action. |
 
 ### D145 Photo storage and recovery
 
@@ -633,6 +634,14 @@ Edit only the selected caption. Preserve the event date and note. Keep [replacem
 
 Reuse the History thumbnails and the existing photo queue. Check the live orchid, event, photo and file key before and after each read. Discard results from superseded requests. Keep the preview on an original read failure and allow retry. Drain reads before recovery or lock release. No change to storage or backup formats.
 
+### D167 View one event full screen
+
+Extend the [dark profile viewer](#d160-profile-viewer) in the same window. Use **Full screen**, F or a double-click on the picture. Keep the orchid, event, picture and inspection state. In the grid, focus the selected picture. Show the event’s own date and note and distinguish matching Blooms by event number. Keep arrows and tiles within that event. Update the caption and position with the picture.
+
+Reuse the [selected photo actions](#d166-inspect-previews-and-originals). Cancel returns focus to the action on the same picture. Show save feedback in the viewer while the sidebar is hidden. After removal, keep a remaining picture of that event in view with focus away from **Remove photo**. If the event loses its last picture, leave full screen without showing a different event. A failed refresh offers **Reload History** without repeating a saved change.
+
+Escape leaves full screen before closing an original or the diary. Restore the previous theme and window state, the current picture and focus on **Full screen**, including after a reversed window transition. Closing the diary restores the [opening action and reading position](#d165-browse-both-albums). If the attachment changed, use the source event’s photo count or **Add photos** when empty. Keep the existing read and write safeguards, schema and backup format.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -711,6 +720,35 @@ Reuse the History thumbnails and the existing photo queue. Check the live orchid
 - 2027-01-01 · The collector approved reusing the [profile viewer](#m2-01b-viewer-review) as shown for M2-04a only. See [D165](#d165-browse-both-albums).
 - 2027-01-01 · The collector accepted M2-04a at `7ef0d8e` after the [diary review](#m2-04a-diary-review).
 - 2027-01-01 · The collector accepted M2-04b at `01229f7` after the [viewer review](#m2-04b-viewer-review).
+- 2027-01-01 · The collector authorized M2-04c only and approved updating the conflicting viewer assertions. See the [full-screen review](#m2-04c-full-screen-review).
+
+### M2-04c full-screen review
+
+**Scope.** The collector approved updating the [M2-04b command check](../../tests/Orchideskit.Tests/Harness/CollectionAppDriver.EventViewer.cs#L88) for [D167](#d167-view-one-event-full-screen). **Full screen** follows **Open original** in the layout and Tab order. F enters and leaves the viewer. Event photos still offer neither a main choice nor a move. The [same window](../../src/Orchideskit/MainWindow.Album.cs) serves both albums.
+
+**Baseline and Red.** At `1bd0054`, all 20 files from M2-04b matched `artifacts/m204b/build4.sha` with SDK 10.0.405 and unchanged locked dependencies. Reused the passing 1,488 .NET and 49 Python tests. All 13 new [navigation](../../tests/Orchideskit.Tests/Specs/Workflows/EventFullScreenSpecs.cs) and [action](../../tests/Orchideskit.Tests/Specs/Workflows/EventFullScreenActionSpecs.cs) cases failed at entry. Nine stayed normal or maximized, three lacked **Full screen** and one detected no request on F. Both updated reflow cases failed on the missing control. All 133 focused cases then passed. No skips. Local evidence is under `artifacts/m204c/` in `red1.log`, `red2.log` and `build1.log`.
+
+**Removal feedback.** Independent review found a late preview failure could hide a successful removal and its cleanup warning. Both [regressions](../../tests/Orchideskit.Tests/Specs/Workflows/EventFullScreenRegressionSpecs.cs) reproduced the missing result. The [save handler](../../src/Orchideskit/MainWindow.EventDiary.cs) now announces the result separately from reload guidance. Extracting the refresh step resolved S1541. Linux passed 1,503 .NET and 49 Python tests. See `red3.log` and `verify-build3.log`.
+
+**Desktop findings.** On Linux, exit from the full-screen gallery to 1280×800 left the selected sixth tile below the viewport. AT-SPI also reported **ContentControl** for both event headings. Of four [return cases](../../tests/Orchideskit.Tests/Specs/Workflows/EventFullScreenReturnSpecs.cs), both heading checks failed on an empty name and the 720×600 tile sat 227 DIPs above its viewport. The wide headless case passed. See `red4.log` and `desktop/light-gallery-escape.png` for the native failure.
+
+**Correction.** Both [event headings](../../src/Orchideskit/ProfileAlbum.Events.cs) now reuse the selected row’s accessible name. On exit, the [inner gallery](../../src/Orchideskit/ProfileAlbum.Gallery.cs) reveals the selected picture as the window changes size. Keyboard focus remains on **Full screen**. All four return cases and both removal regressions passed. Pi cleared the final 16 files in `build4.sha` (`8c8040eac254`). See `build4.log`.
+
+**Linux desktop.** The designer compared scene 3 and F with the running viewer on CachyOS, Mutter 51.2 and Xwayland. The 1280×800 diary opened full screen at 1600×1000. Navigation from photo six to five and back updated the caption and position while keeping the date and note for Bloom #3. Edit and removal opened for photo #9. Escape dismissed each dialog and restored action focus. From the original, Escape first left full screen, then restored the preview. Closing the diary restored the Vanda search, orchid #124 and focus on preview six at (796, 573). Removing the opener returned focus to the five-photo count. Removing the sole picture on Bloom #2 returned to **Add photos** on that event. Profile removal cancellation retained photo #14. See `desktop/report.txt` and the local walkthrough at `artifacts/m204c/index.html`.
+
+**Final Linux desktop.** Both themes exposed the event number, type, date and note as the heading in each mode. On exit, the sixth tile spanned y=524–747 within the gallery at y=285–747. Focus returned to **Full screen**. The designer cleared both findings. From the search field, Tab reached the sixth preview. Enter, F, Left, Right, two Tab cycles and two Escapes returned to that preview. Double-click restored the maximized 1600×961 client. Cancelling a profile caption edit preserved the database value and restored **Edit photo** focus.
+
+At 150% app scale on a 1080×900 monitor, both themes kept all full-screen controls within 720×600 logical pixels. The windowed client extended 39 physical pixels below the virtual monitor. Its viewer controls remained visible. Separate OS text scaling, measured contrast and spoken feedback remain unchecked. See `extra/report.txt` and `extra/narrow/`.
+
+**Linux Green.** On `1bd0054` plus the 16 files in `build4.sha`, `bash scripts/scratch.sh verify` passed locked restore, whitespace, 49 Python tests, code health, formatting, Debug build and security. All 1,507 .NET tests passed with no failures or skips. Line coverage was 94.0% overall, 100% for Orchid and 95.5% for OrchidStore. See `verify-build4.log`.
+
+**Windows 11 Pro, build 26300.** The disposable checkout matched all 16 files after patch `c34af9e6c287`. Release built with zero warnings and errors. The 139 focused cases passed, including all 19 new cases. Native UI Automation exercised sixth-preview actions, the event fallback after removal and profile return. The 1264×704 window at (8, 35) returned to the same bounds after 1280×800 full screen. Tile six was visible at (877, 463) with a 192×222 frame and **Full screen** focused. See `%TEMP%\m204c-build4-windows-report.txt`.
+
+The Windows UI Automation raw tree exposed a level-three heading with the full name of event #40 in both modes. Search and original inspection survived their round trips and the maximized window returned to its prior bounds. Like scene 3 and F, the captures showed event type, date, note, position, caption, navigation and selected actions. The app also displayed the event ID, put the note on a second line and labeled the return **Back to History**. See `%TEMP%\m204c-raw-followup-report.txt`.
+
+**History return on Windows.** The first measurement started with the opener off screen. On repeat, the sixth preview on event #40 was fully visible before opening. It occupied the same 64×64 square at (799, 663) before and after, with History at 80%. Focus returned to that preview with the Vanda search and orchid #5 selected. The full-screen commands were within bounds. Scrolling exposed the windowed action row. See `%TEMP%\m204c-scroll-uia.txt`. The Windows checks used programmatic UI Automation. Physical keyboard and pointer input, OS text scaling and spoken feedback remain unverified there.
+
+**Orca.** Run `run_a513f9932d13` used Linux Pi for independent review and Windows 11 Codex CLI for native checks. Fresh Codex launches showed the requested models, efforts and YOLO flags. Reopened Linux sessions showed the requested models and efforts without confirmation of their permission mode. The Windows worker reversed the patch. Orca removed the clean child checkout and retained its branch.
 
 ### M2-04b viewer review
 
@@ -1349,4 +1387,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-04b accepted.** See the [viewer review](#m2-04b-viewer-review) for [D166](#d166-inspect-previews-and-originals). Stop here. [M2-04c](#m2-04c-view-full-screen-and-return-to-history) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
+**M2-04c awaits collector review.** Review [full-screen viewing and the return to History](#m2-04c-full-screen-review) in `artifacts/m204c/index.html`. Check the sixth photo, gallery return and focus after cancellation or removal. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open.
