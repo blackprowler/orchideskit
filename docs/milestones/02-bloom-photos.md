@@ -152,7 +152,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-01c Show sidebar thumbnails](#m2-01c-show-sidebar-thumbnails) | Done | M2-01b |
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
 | [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Done | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
-| [M2-02b Correct event photos](#m2-02b-correct-event-photos) | In progress | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
+| [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Done | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Backlog | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Backlog | M2-02b, M2-02c |
@@ -680,7 +680,8 @@ After one correction, return to **Manage photos** on the source event or **Add p
 - 2026-12-31 · Started M2-02a with [event photo storage](#m2-02a-storage-review). The event editor and History workflow remain open.
 - 2026-12-31 · The collector approved [D162](#d162-event-photos), the related test updates and the Windows outage setup change. Stop after documenting, committing and synchronizing the storage work.
 - 2027-01-01 · Resumed M2-02a only. The [editor and History](#m2-02a-editor-and-history-review) are ready for collector review.
-- 2027-01-01 · The collector accepted M2-02a and approved Manage photos with a return to History after each correction. Implemented M2-02b through [storage](#m2-02b-storage-review) and [History](#m2-02b-history-review). Running app review remains open.
+- 2027-01-01 · The collector accepted M2-02a and approved Manage photos with a return to History after each correction. Implemented M2-02b through [storage](#m2-02b-storage-review) and [History](#m2-02b-history-review).
+- 2027-01-01 · The collector accepted M2-02b at `f62950c`.
 
 ### M2-02b History review
 
@@ -702,7 +703,7 @@ After one correction, return to **Manage photos** on the source event or **Add p
 
 **Linux Debug.** Full verification passed with locked restore, health checks, formatting, build with zero warnings or errors, 49 Python tests and 1,409 .NET tests with zero failures or skips. Line coverage was 93.8% overall, 100% Orchid and 95.4% OrchidStore. Semgrep reported zero findings on 249 targets. Gitleaks scanned zero commits. See `integrated-verify.log`.
 
-**Still open.** Collector review, spoken screen reader output, physical input, a complete keyboard-only native run, enlarged text on the desktop, native Archive and failure scenarios, and Windows move, replacement, restart and visual comparisons. The automated workflows cover enlarged app text, Archive and retry. The coordinator used managed permissions. Fresh Codex launches showed YOLO. Reopened Linux sessions lacked the launch flag. Windows follow-ups used the original session. No host settings changed.
+**Still open.** Spoken screen reader output, physical input, a complete keyboard-only native run, enlarged text on the desktop, native Archive and failure scenarios, and Windows move, replacement, restart and visual comparisons. The automated workflows cover enlarged app text, Archive and retry. The coordinator used managed permissions. Fresh Codex launches showed YOLO. Reopened Linux sessions lacked the launch flag. Windows follow-ups used the original session. No host settings changed.
 
 ### M2-02b storage review
 
@@ -1257,4 +1258,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-02b awaits collector review.** Show [Manage photos](#m2-02b-history-review), the two matching destinations, replacement and the removal confirmation. The collector accepted M2-02a and approved [D163](#d163-correct-one-event-photo). Stop after this story. Leave M2-02c in the backlog. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
+**M2-02b accepted.** See the [History review](#m2-02b-history-review) for [D163](#d163-correct-one-event-photo). Stop here. [M2-02c](#m2-02c-keep-photos-separate-across-sessions-and-divisions) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
