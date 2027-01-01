@@ -158,7 +158,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Done | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Done | M2-04b |
-| [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | In progress | M2-04b |
+| [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Done | M2-04b |
 | [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
 ## Stories and acceptance checks
@@ -749,7 +749,8 @@ Refresh affected previews, including the sidebar or History. Reject late reads e
 - 2027-01-01 · The collector authorized M2-04c only and approved updating the conflicting viewer assertions. See the [full-screen review](#m2-04c-full-screen-review).
 - 2027-01-01 · The collector accepted M2-04c at `2a279e1`.
 - 2027-01-01 · The collector authorized M2-03 only and approved two tabs with one save in [D168](#d168-crop-and-rotate-one-photo).
-- 2027-01-02 · Implemented M2-03 and verified both albums on Linux and Windows 11. Await collector review.
+- 2027-01-02 · Implemented M2-03 and verified both albums on Linux and Windows 11.
+- 2027-01-02 · The collector accepted M2-03 at `919b046`.
 
 ### M2-03 crop and rotation review
 
@@ -1438,4 +1439,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-03 awaits collector review.** Review [crop and rotation](#m2-03-crop-and-rotation-review) in `artifacts/m203/index.html`. Check the two tabs, saved framing, reset and retry. Stop here. M1-13 remains in the backlog. Keep the desktop gaps, D148 and long Notes open.
+**M2-03 accepted.** See the [crop and rotation review](#m2-03-crop-and-rotation-review) for [D168](#d168-crop-and-rotate-one-photo). Stop here. [M1-13](#m1-13-keep-bloom-photos) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
