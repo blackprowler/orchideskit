@@ -140,31 +140,44 @@ public sealed partial class OrchidStore
     public long? SaveEvent(long orchidId, HistoryEntry entry, params string[] childNames) =>
         SaveEventWithChildren(orchidId, entry, childNames).Id;
 
-    internal long? SaveEventSession(Orchid[] recipients, HistoryEntry entry)
+    internal long? SaveEventSession((long OrchidId, PhotoImport[] Photos)[] recipients, HistoryEntry entry)
     {
-        if (recipients.Length == 0 || recipients.DistinctBy(plant => plant.Id).Count() != recipients.Length)
+        if (recipients.Length == 0 || recipients.DistinctBy(plant => plant.OrchidId).Count() != recipients.Length)
             throw new ArgumentException("Choose one or more distinct orchids.", nameof(recipients));
         if (entry.EventId is not null)
             throw new ArgumentException("A session can only add new events.", nameof(entry));
+        if (recipients.Any(plant => plant.Photos.Length > 0))
+            return SaveEventPhotos(recipients, entry, [], session: true).Id;
 
         using var connection = CollectionConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
+        // A retry can have no photos left in the draft.
+        ReconcileSessionImports(command);
+        var saved = WriteSession(command, recipients, entry);
+        if (saved is null)
+            return null;
+        transaction.Commit();
+        return saved[recipients[0].OrchidId];
+    }
+
+    private static Dictionary<long, long>? WriteSession(SqliteCommand command,
+        (long OrchidId, PhotoImport[] Photos)[] recipients, HistoryEntry entry)
+    {
+        // Prepare once so every recipient gets the same session ID and recording instant.
         var target = PrepareEvent(command, entry);
-        // Any member's ID identifies the exact save, even if a later read fails.
-        long? firstId = null;
-        foreach (var plant in recipients)
+        var saved = new Dictionary<long, long>(recipients.Length);
+        foreach (var orchidId in recipients.Select(plant => plant.OrchidId))
         {
-            target.Value = plant.Id;
+            target.Value = orchidId;
             // INSERT ... SELECT returns no ID for a missing plant. Roll back the entire set.
             if (command.ExecuteScalar() is not long id)
                 return null;
-            firstId ??= id;
+            saved.Add(orchidId, id);
         }
-        transaction.Commit();
-        return firstId;
+        return saved;
     }
 
     internal bool CorrectEvents(ActivityEntry[] targets, ActivityChanges changes)
@@ -218,13 +231,11 @@ public sealed partial class OrchidStore
         return childNames.Select(Orchid.NormalizeName).ToArray();
     }
 
-    private static (long? Id, IReadOnlyList<Orchid> Children) WriteEvent(
-        SqliteCommand command, long orchidId, HistoryEntry entry, string[] names)
+    private static (long? Id, IReadOnlyList<Orchid> Children) WriteChildren(
+        SqliteCommand command, long orchidId, HistoryEntry entry, string[] names, long savedId)
     {
-        PrepareEvent(command, entry).Value = orchidId;
-        if (command.ExecuteScalar() is not long savedId)
-            return (null, []);
-
+        if (names.Length == 0)
+            return (savedId, []);
         var children = new List<Orchid>(names.Length);
         command.Parameters.Clear();
         command.CommandText = "INSERT INTO orchids (name, division_id) VALUES ($name, $division) RETURNING id;";

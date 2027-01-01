@@ -190,8 +190,14 @@ public partial class MainWindow
         if (_store is null || Review.CheckedPlants.Count == 0)
             return;
 
-        var editor = new EventWindow(Review.CheckedPlants) { Store = _store, Width = Math.Min(800, ClientSize.Width) };
-        var saved = await editor.ShowDialog<HistoryEntry?>(this);
+        var editor = new EventWindow(Review.CheckedPlants)
+        {
+            Store = _store,
+            PickPhotoPaths = PickPhotoPaths,
+            RequestedThemeVariant = RequestedThemeVariant,
+            Width = Math.Min(800, ClientSize.Width)
+        };
+        var saved = await ShowEventEditor(editor);
         if (saved is null)
         {
             Review.AddEvent.Focus(NavigationMethod.Tab);
@@ -274,16 +280,20 @@ public partial class MainWindow
             PreviewRequired = correction,
             AddingChildren = addingChildren
         };
-        // The modal editor vetoes owner closure only while picking, reviewing or saving.
-        HistoryEntry? saved;
-        using (editor.AddPhotosAction.Bind(IsEnabledProperty, BackupAction.GetObservable(IsEnabledProperty)))
-            saved = await editor.ShowDialog<HistoryEntry?>(this);
+        var saved = await ShowEventEditor(editor);
         if (saved is null)
         {
             action.Focus(NavigationMethod.Tab);
             return;
         }
         await EventSaved(editor, plant, saved);
+    }
+
+    private async Task<HistoryEntry?> ShowEventEditor(EventWindow editor)
+    {
+        // The modal editor vetoes owner closure only while picking, reviewing or saving.
+        using (editor.AddPhotosAction.Bind(IsEnabledProperty, BackupAction.GetObservable(IsEnabledProperty)))
+            return await editor.ShowDialog<HistoryEntry?>(this);
     }
 
     private async Task EventSaved(EventWindow editor, Orchid plant, HistoryEntry saved)

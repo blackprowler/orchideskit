@@ -26,6 +26,8 @@ public partial class EventWindow : Window
     internal EventWindow(IReadOnlyList<Orchid> plants) : this()
     {
         _recipients = new(plants);
+        foreach (var plant in plants)
+            _photos.Add(plant.Id, []);
         MinWidth = 720;
         Entry.ColumnDefinitions[0].Width = GridLength.Star;
         PlantHeading.IsVisible = false;
@@ -40,22 +42,17 @@ public partial class EventWindow : Window
         RecipientCount.Text = $"Adding to {quantity}";
         Recipients.Classes.Set("single", count == 1);
         SaveAction.Content = $"Save to {quantity}";
-        SaveAction.IsEnabled = count > 0;
-    }
-
-    private void RevealRecipient(object? sender, FocusChangedEventArgs e)
-    {
-        if (e.NavigationMethod == NavigationMethod.Tab && sender is Border row && row.Bounds.Height <= RecipientScroll.Viewport.Height)
-            row.BringIntoView();
+        SaveAction.IsEnabled = count > 0 && _changed.Count == 0;
     }
 
     private void RemoveRecipient(object? sender, RoutedEventArgs e)
     {
-        if (_recipients is not { Count: > 1 } || sender is not Button { DataContext: Orchid plant })
+        if (_recipients is not { Count: > 1 } || sender is not Button { IsEffectivelyEnabled: true, DataContext: Orchid plant })
             return;
 
         var index = _recipients.IndexOf(plant);
         _recipients.RemoveAt(index);
+        DiscardRecipientPhotos(plant.Id);
         UpdateRecipients(_recipients.Count);
         var next = Recipients.ContainerFromIndex(Math.Min(index, _recipients.Count - 1));
         if (_recipients.Count == 1 || next?.FindDescendantOfType<Button>()?.Focus(NavigationMethod.Tab) != true)
@@ -65,7 +62,11 @@ public partial class EventWindow : Window
     private void StartDraft(object? sender, EventArgs e)
     {
         DraftPhotos.IsVisible = Original is null && _recipients is null;
-        Assignments.ItemsSource = _photos;
+        if (_recipients is null && DataContext is Orchid plant)
+        {
+            _photos.Add(plant.Id, []);
+            Assignments.ItemsSource = _photos[plant.Id];
+        }
         Kind.ItemsSource = HistoryEntry.Kinds;
         if (Original is not null)
         {
@@ -202,8 +203,8 @@ public partial class EventWindow : Window
         Entry.IsEnabled = true;
         if (saved is not null)
             Close(saved);
-        else if (_changed.Count > 0)
-            FocusAssignment(_photos.IndexOf(_changed.First()));
+        else if (_changed.FirstOrDefault() is { } changed)
+            FocusAssignment(changed.Plant, _photos[changed.Plant.Id].IndexOf(changed));
         else if (_preview is not null)
             SaveAction.Focus(NavigationMethod.Tab);
         else
@@ -212,7 +213,7 @@ public partial class EventWindow : Window
 
     private string SaveFailure()
     {
-        if (_photos.Count > 0)
+        if (_photos.Values.Any(photos => photos.Count > 0))
             return "Nothing was saved. Check the original photos, folder access and free space, then try again.";
         return DataContext is Orchid plant
             ? $"Couldn’t save the event for #{plant.Id}. Check access to the data folder and try again."
@@ -224,7 +225,8 @@ public partial class EventWindow : Window
         if (_recipients is not null)
         {
             var targets = _recipients.ToArray();
-            var firstId = await Task.Run(() => Store.SaveEventSession(targets, draft));
+            var session = targets.Select(recipient => (recipient.Id, PhotosForSave(recipient.Id))).ToArray();
+            var firstId = await Task.Run(() => Store.SaveEventSession(session, draft));
             if (firstId is not null)
             {
                 SavedRecipients = targets;
@@ -236,7 +238,7 @@ public partial class EventWindow : Window
 
         if (DataContext is not Orchid plant)
             return null;
-        var files = _photos.Select(photo => photo.File).ToArray();
+        var files = PhotosForSave(plant.Id);
         var (id, children) = await Task.Run(() => files.Length == 0
             ? Store.SaveEventWithChildren(plant.Id, draft, names)
             : Store.SaveEventWithPhotos(plant.Id, draft, names, files));

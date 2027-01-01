@@ -55,7 +55,10 @@ public sealed partial class OrchidStore
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        var saved = WriteEvent(command, orchidId, entry, names);
+        PrepareEvent(command, entry).Value = orchidId;
+        if (command.ExecuteScalar() is not long id)
+            return (null, []);
+        var saved = WriteChildren(command, orchidId, entry, names, id);
         if (saved.Id is not null)
             transaction.Commit();
         return saved;
@@ -68,11 +71,16 @@ public sealed partial class OrchidStore
             throw new ArgumentException("Choose a valid new event.", nameof(entry));
         if (files.Length == 0)
             return SaveEventWithChildren(orchidId, entry, childNames);
-        if (files.Any(file => file.ProfileDate is not null || file.Digest is not { Length: 64 }))
-            throw new ArgumentException("Choose reviewed photos without profile dates.", nameof(files));
+        return SaveEventPhotos([(orchidId, files)], entry, DivisionNames(entry, childNames));
+    }
 
-        var names = DivisionNames(entry, childNames);
-        var saved = SavePhotos(orchidId, null, files, CancellationToken.None, (entry, names));
+    private (long? Id, IReadOnlyList<Orchid> Children) SaveEventPhotos(
+        (long OrchidId, PhotoImport[] Photos)[] recipients, HistoryEntry entry, string[] names, bool session = false)
+    {
+        if (recipients.SelectMany(plant => plant.Photos).Any(file =>
+            file.ProfileDate is not null || file.Digest is not { Length: 64 }))
+            throw new ArgumentException("Choose reviewed photos without profile dates.", nameof(recipients));
+        var saved = SavePhotos(recipients, null, CancellationToken.None, (entry, names, session));
         PreparePhotoPreviews(saved.PhotoIds);
         return (saved.EventId, saved.Children);
     }

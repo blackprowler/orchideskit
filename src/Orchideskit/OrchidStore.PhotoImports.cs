@@ -92,15 +92,35 @@ public sealed partial class OrchidStore
         CollectionFiles.RequireFile(_database);
         using var transaction = connection.BeginTransaction();
         CollectionFiles.CheckPath(Staging, directory: true);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        ReconcileStaging(command, importsOnly: false, recovery);
+    }
+
+    private void ReconcileSessionImports(SqliteCommand command)
+    {
+        // A blocked rollback can leave originals whose ownership depends on the pre-session
+        // rows. Retry under the session writer before those rows change, even on a plain save.
+        CollectionFiles.CheckPath(Staging, directory: true);
+        if (!Directory.Exists(Staging))
+            return;
+
+        CollectionFiles.RequireFile(_database);
+        ReconcileStaging(command, importsOnly: true);
+        command.Parameters.Clear();
+    }
+
+    private void ReconcileStaging(SqliteCommand command, bool importsOnly, string? recovery = null)
+    {
+        string[] OtherJournals(string pattern) => importsOnly ? [] : Directory.GetFiles(Staging, pattern);
+
         var operations = Directory.GetFiles(Staging, "*.import");
-        var previews = Directory.GetFiles(Staging, "*.preview");
-        var replacements = Directory.GetFiles(Staging, "*.recovery");
-        var changes = Directory.GetFiles(Staging, "*.change");
+        var previews = OtherJournals("*.preview");
+        var replacements = OtherJournals("*.recovery");
+        var changes = OtherJournals("*.change");
         if (operations.Length == 0 && previews.Length == 0 && replacements.Length == 0 && changes.Length == 0)
             return;
 
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
         ValidateCollectionTables(command, allowPestControl: true);
         ValidateBackupIntegrity(command);
         command.CommandText = "SELECT 1 FROM orchids LIMIT 1;";

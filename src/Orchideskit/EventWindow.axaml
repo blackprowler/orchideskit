@@ -4,40 +4,87 @@
         x:Class="Orchideskit.EventWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Add event" Width="440" Height="520" MinWidth="360" MinHeight="300"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Opened="StartDraft" Loaded="StartEditing">
+  <Window.Resources>
+    <DataTemplate x:Key="DraftPhotoRow" x:DataType="local:DraftPhoto">
+      <Border Padding="0,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+              GotFocus="RevealAssignment">
+        <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Center" JustifyContent="FlexEnd">
+          <Grid ColumnDefinitions="64,*" ColumnSpacing="8" Flex.Basis="190" Flex.Grow="1">
+            <Border Width="64" Height="64" CornerRadius="5" ClipToBounds="True">
+              <Image Source="{Binding Picture}" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="{Binding File.Caption}" TextWrapping="Wrap"
+                         IsVisible="{Binding File.Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="{Binding Name}" Classes="caption" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+          <Button Content="Remove from draft"
+                  AutomationProperties.Name="{Binding RemoveLabel}" Click="RemoveDraftPhoto" />
+        </FlexPanel>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
   <Grid x:Name="Entry" Margin="16" ColumnDefinitions="0,*" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
     <Grid x:Name="RecipientPanel" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="8"
           Margin="0,0,16,0">
       <TextBlock x:Name="RecipientCount" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1"
                  AutomationProperties.LiveSetting="Polite" />
       <ScrollViewer x:Name="RecipientScroll" Grid.Row="1" AutomationProperties.Name="Review event recipients">
-        <ItemsControl x:Name="Recipients" AutomationProperties.Name="Event recipients" Margin="0,0,8,0">
+        <ItemsControl x:Name="Recipients" AutomationProperties.Name="Event recipients" Margin="0,0,8,0"
+                      Classes.busy="{Binding !#AddPhotosAction.IsEnabled}">
           <ItemsControl.Styles>
-            <Style Selector="ItemsControl.single Button">
+            <Style Selector="ItemsControl.single Button.removeRecipient, ItemsControl.busy Button.addPhotos">
               <Setter Property="IsEnabled" Value="False" />
             </Style>
           </ItemsControl.Styles>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="local:Orchid">
               <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                      Padding="0,8,4,8" GotFocus="RevealRecipient">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
-                    <TextBlock.Text>
-                      <MultiBinding StringFormat="{}{0} #{1}">
-                        <Binding Path="Name" />
-                        <Binding Path="Id" />
-                      </MultiBinding>
-                    </TextBlock.Text>
-                  </TextBlock>
-                  <Button Grid.Column="1" VerticalAlignment="Center" Content="Remove" Click="RemoveRecipient">
+                      Padding="4,8">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" GotFocus="RevealAssignment">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0} #{1}">
+                          <Binding Path="Name" />
+                          <Binding Path="Id" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
+                    <Button Grid.Column="1" VerticalAlignment="Center" Classes="removeRecipient"
+                            Content="Remove" Click="RemoveRecipient">
+                      <AutomationProperties.Name>
+                        <MultiBinding StringFormat="Remove {0} #{1} from event">
+                          <Binding Path="Name" />
+                          <Binding Path="Id" />
+                        </MultiBinding>
+                      </AutomationProperties.Name>
+                    </Button>
+                  </Grid>
+                  <WrapPanel ItemSpacing="12" LineSpacing="4">
+                    <Button Content="Add photos" Classes="addPhotos" Click="AddPhotos">
+                      <AutomationProperties.Name>
+                        <MultiBinding StringFormat="Add photos for {0} #{1}">
+                          <Binding Path="Name" />
+                          <Binding Path="Id" />
+                        </MultiBinding>
+                      </AutomationProperties.Name>
+                    </Button>
+                    <TextBlock Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"
+                               Text="{Binding #RecipientPhotos.ItemCount, Converter={x:Static local:EventWindow.PhotoQuantity}}" />
+                  </WrapPanel>
+                  <ItemsControl x:Name="RecipientPhotos" DataContextChanged="SetRecipientPhotos"
+                                ItemTemplate="{StaticResource DraftPhotoRow}">
                     <AutomationProperties.Name>
-                      <MultiBinding StringFormat="Remove {0} #{1} from event">
+                      <MultiBinding StringFormat="Draft photos for {0} #{1}">
                         <Binding Path="Name" />
                         <Binding Path="Id" />
                       </MultiBinding>
                     </AutomationProperties.Name>
-                  </Button>
-                </Grid>
+                  </ItemsControl>
+                </StackPanel>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -87,32 +134,13 @@
           <WrapPanel ItemSpacing="12" LineSpacing="4">
             <Button x:Name="AddPhotosAction" Content="Add photos" Click="AddPhotos"
                     AutomationProperties.HelpText="{Binding #Message.Text}" />
-            <TextBlock x:Name="DraftCount" Classes="caption" VerticalAlignment="Center"
-                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Classes="caption" VerticalAlignment="Center" IsVisible="{Binding !!#Assignments.ItemCount}"
+                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                       Text="{Binding #Assignments.ItemCount, Converter={x:Static local:EventWindow.PhotoQuantity},
+                                      StringFormat='{}{0} in this draft'}" />
           </WrapPanel>
-          <ItemsControl x:Name="Assignments" AutomationProperties.Name="Photos in this draft">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="local:DraftPhoto">
-                <Border Padding="0,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                        GotFocus="RevealAssignment">
-                  <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Center" JustifyContent="FlexEnd">
-                    <Grid ColumnDefinitions="64,*" ColumnSpacing="8" Flex.Basis="190" Flex.Grow="1">
-                      <Border Width="64" Height="64" CornerRadius="5" ClipToBounds="True">
-                        <Image Source="{Binding Picture}" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
-                      </Border>
-                      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding File.Caption}" TextWrapping="Wrap"
-                                   IsVisible="{Binding File.Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Text="{Binding Name}" Classes="caption" TextWrapping="Wrap" />
-                      </StackPanel>
-                    </Grid>
-                    <Button Content="Remove from draft"
-                            AutomationProperties.Name="{Binding RemoveLabel}" Click="RemoveDraftPhoto" />
-                  </FlexPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <ItemsControl x:Name="Assignments" AutomationProperties.Name="Photos in this draft"
+                        ItemTemplate="{StaticResource DraftPhotoRow}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

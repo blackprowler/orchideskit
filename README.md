@@ -22,7 +22,9 @@ Both actions leave your source files and earlier backups untouched. Profile phot
 
 In **My orchids**, close the Add row and choose **Select orchids** above Search. Click a row or use the arrow keys and Space. The review shows every checked name and ID even when the search has no matches. **Remove** unchecks one plant and **Undo removal** restores it. **Cancel selection** clears the checks and returns to browsing.
 
-To record one event for several plants, check their IDs and choose **Add event to 3 orchids**. The count follows your selection. You can remove recipients in the editor or choose **Cancel** to return to the original checks. Enter the details once and choose **Save to 3 orchids**. Either every recipient gets one event or nothing is saved. Expand the confirmation in History to review the saved names and IDs.
+To record one event for several plants, check their IDs and choose **Add event to 3 orchids**. The count follows your selection. Enter the shared details once. Choose **Add photos** beside each orchid’s name and ID. You can give each orchid different pictures or leave it without photos.
+
+Removing a recipient drops only that orchid’s draft. **Cancel** returns to the original checks. Choose **Save to 3 orchids** to save every event and its photos together. If an import fails, correct the problem and retry the same draft. Expand the confirmation in History to review the saved names and IDs.
 
 Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **Edit** beside an event to correct it.
 

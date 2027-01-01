@@ -147,14 +147,20 @@ public sealed partial class OrchidStore
 
     private static void RequireAlbum(SqliteCommand command, long orchidId, long? eventId)
     {
+        if (!AlbumExists(command, orchidId, eventId))
+            throw new ArgumentException("Choose a saved orchid and an event belonging to it.", nameof(orchidId));
+    }
+
+    private static bool AlbumExists(SqliteCommand command, long orchidId, long? eventId)
+    {
+        command.Parameters.Clear();
         command.CommandText = """
             SELECT 1 FROM orchids WHERE id = $orchid AND ($event IS NULL OR EXISTS (
                 SELECT 1 FROM events WHERE id = $event AND orchid_id = $orchid AND removed_at IS NULL));
             """;
         command.Parameters.AddWithValue("$orchid", orchidId);
         command.Parameters.AddWithValue("$event", eventId.HasValue ? eventId.Value : DBNull.Value);
-        if (command.ExecuteScalar() is null)
-            throw new ArgumentException("Choose a saved orchid and an event belonging to it.", nameof(orchidId));
+        return command.ExecuteScalar() is not null;
     }
 
     internal long[] ImportPhotos(long orchidId, long? eventId,
@@ -175,7 +181,7 @@ public sealed partial class OrchidStore
         long[] ids;
         try
         {
-            ids = SavePhotos(orchidId, eventId, files, cancellationToken).PhotoIds;
+            ids = SavePhotos([(orchidId, files)], eventId, cancellationToken).PhotoIds;
         }
         catch (Exception error) when (error is not (FileLinkException or PhotoChangedException) && PhotoFailure(error))
         {
@@ -202,13 +208,13 @@ public sealed partial class OrchidStore
     }
 
     private (long[] PhotoIds, long? EventId, IReadOnlyList<Orchid> Children) SavePhotos(
-        long orchidId, long? eventId, PhotoImport[] files, CancellationToken cancellationToken,
-        (HistoryEntry Entry, string[] Names)? draft = null)
+        (long OrchidId, PhotoImport[] Photos)[] recipients, long? eventId, CancellationToken cancellationToken,
+        (HistoryEntry Entry, string[] Names, bool Session)? draft = null)
     {
         using var connection = CollectionConnection();
         connection.Open();
         string? operation = null;
-        var ids = new long[files.Length];
+        long[] ids;
         IReadOnlyList<Orchid> children = [];
         try
         {
@@ -216,9 +222,17 @@ public sealed partial class OrchidStore
             using var transaction = connection.BeginTransaction();
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            RequireAlbum(command, orchidId, eventId);
-            var incoming = files.Select(file => PrepareIncoming(file, cancellationToken)).ToArray();
-            // The import journal must describe the collection before the event and any children.
+            if (draft is { Session: true })
+                ReconcileSessionImports(command);
+            if (draft is null)
+                RequireAlbum(command, recipients[0].OrchidId, eventId);
+            else if (recipients.Any(plant => !AlbumExists(command, plant.OrchidId, null)))
+                return ([], null, []);
+
+            var albums = recipients.ToDictionary(plant => plant.OrchidId,
+                plant => plant.Photos.Select(file => PrepareIncoming(file, cancellationToken)).ToArray());
+            // Journal all originals against the state before any event or child is inserted.
+            var incoming = albums.Values.SelectMany(photos => photos).ToArray();
             CollectionFiles.RequireFile(_database);
             operation = RecordImport(command, incoming);
             foreach (var photo in incoming)
@@ -227,19 +241,18 @@ public sealed partial class OrchidStore
                 StageOriginal(photo);
             }
             CollectionFiles.RequireFile(_database);
+            Dictionary<long, long>? events = null;
             if (draft is { } pending)
             {
                 command.Parameters.Clear();
-                (eventId, children) = WriteEvent(command, orchidId, pending.Entry, pending.Names);
+                events = WriteSession(command, recipients, pending.Entry)
+                    ?? throw new IOException("Couldn’t save every event. Check the recipients and try again.");
+                var first = recipients[0].OrchidId;
+                (eventId, children) = WriteChildren(command, first, pending.Entry, pending.Names, events[first]);
                 if (eventId is null)
                     throw new IOException("Couldn’t save the event and its photos. Reload History and try again.");
             }
-            PreparePhotoInsert(command, orchidId, eventId);
-            for (var index = 0; index < incoming.Length; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                ids[index] = InsertPhoto(command, incoming[index]);
-            }
+            ids = InsertPhotos(command, albums, events, eventId, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             transaction.Commit();
         }
@@ -253,6 +266,24 @@ public sealed partial class OrchidStore
 
         CollectionFiles.TryDelete(operation);
         return (ids, eventId, children);
+    }
+
+    private static long[] InsertPhotos(SqliteCommand command, Dictionary<long, IncomingPhoto[]> albums,
+        Dictionary<long, long>? events, long? eventId, CancellationToken cancellationToken)
+    {
+        var ids = new List<long>();
+        foreach (var (orchidId, photos) in albums)
+        {
+            if (photos.Length == 0)
+                continue;
+            PreparePhotoInsert(command, orchidId, events is null ? eventId : events[orchidId]);
+            foreach (var photo in photos)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ids.Add(InsertPhoto(command, photo));
+            }
+        }
+        return ids.ToArray();
     }
 
     private IncomingPhoto PrepareIncoming(PhotoImport file, CancellationToken cancellationToken)

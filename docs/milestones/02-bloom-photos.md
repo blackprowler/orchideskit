@@ -153,7 +153,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
 | [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Done | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
 | [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Done | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
-| [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Backlog | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
+| [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | In progress | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Backlog | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Backlog | M2-04a |
@@ -327,17 +327,17 @@ References [History](../../src/Orchideskit/MainWindow.Timeline.cs), [Removal spe
 
 #### M2-02c Keep photos separate across sessions and divisions
 
-Decisions D113, D122, D126, D141, D143. Show each recipient’s name and ID beside its own selection in the [event editor](#history-and-diary-entries).
+Decisions D113, D122, D126, D141, D143, D164. Show each recipient’s name and ID beside its own selection in the [event editor](#history-and-diary-entries).
 
 Checks C01, C02, C06, C07, C09.
 
 References [Event sessions](../../src/Orchideskit/OrchidStore.cs), [Session specs](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionWorkflowSpecs.cs).
 
-- [ ] During a shared session, assign different pictures to two same-name orchids and leave a third without photos. After reopening, verify each event has exactly the pictures chosen for its orchid ID.
-- [ ] Record one event for two same-name plants. Add a photo to just one entry. Only the intended event and orchid show it. Both profile albums and main photos remain unchanged.
-- [ ] Give a mother profile and event photos, including one on a Division. Add two children, then another later. Each starts with empty albums and no main photo. Add a photo to just one child. Follow the family links and verify the mother and siblings are unchanged, including after backup and recovery.
-- [ ] Remove a recipient after assigning pictures. Cancel and reopen with the original recipients and no abandoned attachments. Repeat removal and save. No picture follows a shifted row. Fail one recipient’s import during save, retain the draft and retry the entire session once.
-- [ ] Remove one photographed member in Activity. Bulk-correct the other dates, then restore that member. Verify dates, photos and original group membership. A linked Division blocks the whole removal selection, including its photos.
+- [x] During a shared session, assign different pictures to two same-name orchids and leave a third without photos. After reopening, verify each event has exactly the pictures chosen for its orchid ID.
+- [x] Record one event for two same-name plants. Add a photo to just one entry. Only the intended event and orchid show it. Both profile albums and main photos remain unchanged.
+- [x] Give a mother profile and event photos, including one on a Division. Add two children, then another later. Each starts with empty albums and no main photo. Add a photo to just one child. Follow the family links and verify the mother and siblings are unchanged, including after backup and recovery.
+- [x] Remove a recipient after assigning pictures. Cancel and reopen with the original recipients and no abandoned attachments. Repeat removal and save. No picture follows a shifted row. Fail one recipient’s import during save, retain the draft and retry the entire session once.
+- [x] Remove one photographed member in Activity. Bulk-correct the other dates, then restore that member. Verify dates, photos and original group membership. A linked Division blocks the whole removal selection, including its photos.
 
 ### M2-04 Browse an orchid’s photo diary
 
@@ -487,6 +487,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D161 | M2-01c | **Tier 3.** [Load sidebar thumbnails](#d161-sidebar-thumbnails) as rows come into view. Preserve selection, scroll and keyboard focus. |
 | D162 | M2-02a | **Approved · Tier 3.** [Save one event and its photos together](#d162-event-photos) and add more from History. |
 | D163 | M2-02b | **Approved · Tier 3.** [Correct one event photo](#d163-correct-one-event-photo) from History, then return to the source event. |
+| D164 | M2-02c | **Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
 
 ### D145 Photo storage and recovery
 
@@ -608,6 +609,12 @@ The collector approved **Manage photos** after **Edit captions** on a populated 
 
 After one correction, return to **Manage photos** on the source event or **Add photos** if the last picture left. Name the destination after a move. Cancel backs up one step without saving. If the save succeeds but the display fails, offer **Reload History** without repeating the change. Keep the shared diary and viewer work in M2-04.
 
+### D164 Session photos
+
+Keep the shared event fields and fixed save and cancel actions. Beside each recipient’s name and ID, offer **Add photos** and show that orchid’s count, previews and **Remove from draft** actions. Reuse the [event review](#d162-event-photos) for that ID, including duplicate checks and captions. Removing a recipient drops only their draft. Cancelling returns to the original selection.
+
+Use one import journal and one transaction for the whole [session](01.5-desktop-experience.md#d95-session-identity-and-recovery). Check all originals before inserting events. Pair each orchid ID with its returned event ID, even when other recipients have no photos. On failure roll back all recipients, reconcile files and keep the draft for retry. A changed file needs a fresh selection. After commit, retry only the display refresh. Keep the existing schema, backup format and independent child albums.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -682,6 +689,23 @@ After one correction, return to **Manage photos** on the source event or **Add p
 - 2027-01-01 · Resumed M2-02a only. The [editor and History](#m2-02a-editor-and-history-review) are ready for collector review.
 - 2027-01-01 · The collector accepted M2-02a and approved Manage photos with a return to History after each correction. Implemented M2-02b through [storage](#m2-02b-storage-review) and [History](#m2-02b-history-review).
 - 2027-01-01 · The collector accepted M2-02b at `f62950c`.
+- 2027-01-01 · Implemented M2-02c only. The [session photo review](#m2-02c-session-photo-review) is ready for the collector.
+
+### M2-02c session photo review
+
+**Scope.** [D164](#d164-session-photos) extends the [event editor](../../src/Orchideskit/EventWindow.axaml) and [session save](../../src/Orchideskit/OrchidStore.cs) to keep pictures with their recipient IDs. The [import journal](../../src/Orchideskit/OrchidStore.PhotoImports.cs) protects the whole save. The schema and backup format are unchanged. Evidence is under `artifacts/m202c/` on Linux unless noted.
+
+**Baseline and Red.** On `721cc64`, the prior Linux run at `f62950c` still matched all 24 checked files, the SDK and locked dependencies. It passed 1,409 .NET and 49 Python tests. The initial focused run passed 139 of 151 with 12 failures on missing **Add photos** actions (`red.sha`, `red.log`). [EventSessionPhotoWorkflowSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionPhotoWorkflowSpecs.cs) covers namesakes, duplicate checks, cancellation, recipient removal and History. [EventSessionPhotoFailureSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionPhotoFailureSpecs.cs) covers retry, file changes, display failure and both restart outcomes. [EventSessionPhotoContinuitySpecs](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionPhotoContinuitySpecs.cs) covers family links, backup with photos, Activity corrections, restoration and removal protection.
+
+**Review.** The first build stopped on S3267. The loop now selects the recipient IDs. Pi (`ctx_c60a5bcb1e10`) identified a clipped recipient row and stranded originals if a failed import couldn’t clean up before retry. [EventSessionPhotoRegressionSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionPhotoRegressionSpecs.cs) reproduced both failures. The other 250 cases passed (`build2.log`). Tab now exposes the whole row when it fits. The session writer reconciles pending imports before saving, even if the draft no longer contains pictures. The test replays a captured journal and originals after rollback to simulate temporarily blocked cleanup. Pi cleared the fixes (`ctx_a78eab3f66d7`). All 252 focused checks passed, including the 18 new cases (`build3.log`, `build3.sha` at `969d93a7ebcf`).
+
+**Linux.** `bash scripts/scratch.sh verify` passed locked restore, whitespace, code health, format, the Debug build with warnings as errors, and security checks. All 1,427 .NET tests passed with zero failures or skips. Python reported 49 tests OK. Line coverage was 93.8% overall, 100% for Orchid and 95.4% for OrchidStore. See `verify-build3.log`.
+
+**Linux desktop.** On CachyOS under Xvfb at 1×, the GTK picker assigned different photos to Vanda #3 and #2. After restart, their event IDs and original bytes matched. Vanda #1 had an event without a photo. AT-SPI exposed the recipient names and IDs. The designer reviewed light and dark captures at 720×600 and 1280×800. The photo controls wrap at minimum width and the save and cancel actions stay visible. See `desktop/results.txt` and `desktop/*-populated.png`. In a second light 720×600 run, Tab revealed the last row. Removing that recipient and pressing Escape restored the three checks without abandoned attachments. A changed original blocked saving until reselection. Retry saved one event per plant and the photo on the intended ID (`focus/results.txt`).
+
+**Windows 11 Pro, build 26300.** All 16 source and test files matched. Release built with zero warnings or errors and passed all 252 focused tests. UI Automation distinguished two same-name recipients, opened and cancelled the picker, and confirmed the remaining recipient could still add photos after removal. Saving without a type asked for an event type. See `%TEMP%/m202c-win-tests-corrected.log`, `m202c-win-uia-event.log` and `m202c-win-uia-cancel.log`. The patch was reversed and the clean verification worktree removed. Its branch remains.
+
+**Still open.** Collector review, a complete native keyboard-only pass, spoken output, physical input, enlarged desktop text, and native failure partway through multiple imports. The Windows desktop check did not cover attaching, saving and reopening pictures or the size and theme comparison. The coordinator used managed permissions. Fresh Codex launches confirmed YOLO. Reopened Linux sessions lacked fresh confirmation. No host settings changed.
 
 ### M2-02b History review
 
@@ -1258,4 +1282,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-02b accepted.** See the [History review](#m2-02b-history-review) for [D163](#d163-correct-one-event-photo). Stop here. [M2-02c](#m2-02c-keep-photos-separate-across-sessions-and-divisions) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
+**M2-02c awaits collector review.** Review [session photos](#m2-02c-session-photo-review) with two same-name orchids and one empty selection. Check removal and cancellation. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.

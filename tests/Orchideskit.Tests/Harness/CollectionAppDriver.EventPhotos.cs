@@ -48,12 +48,13 @@ public sealed partial class CollectionAppDriver
         Assert.Single(Assert.Single(NamedLists(review, "Selected photos")).GetRealizedContainers(),
             row => VisibleText(row).Contains(Path.GetFileName(path), StringComparer.Ordinal));
 
-    private async Task ChooseEventFilesAsync(HistoryEntry? saved, string[] paths, bool keyboard)
+    private async Task ChooseEventFilesAsync(HistoryEntry? saved, string[] paths, bool keyboard, Orchid? recipient = null)
     {
         if (saved is not null)
             InstallEventPhotoPicker();
         var owner = saved is null ? EventDialog : Window;
-        var action = saved is null ? VisibleButton(owner, "Add photos") : EventAction(saved, "Add photos");
+        var scope = recipient is null ? owner : RecipientRow(recipient);
+        var action = saved is null ? VisibleButton(scope, "Add photos") : EventAction(saved, "Add photos");
         Assert.Contains("Add photos", AccessibleName(action), StringComparison.OrdinalIgnoreCase);
         var requestsBefore = EventPhotoPickerRequests;
         _eventSelection = Task.FromResult(paths);
@@ -66,17 +67,17 @@ public sealed partial class CollectionAppDriver
         }
         else
         {
-            await WaitForEventReviewAsync(paths);
+            await WaitForEventReviewAsync(paths, recipient);
         }
         Assert.True(Assert.Single(_eventPhotoRequests.Skip(requestsBefore)).AllowMultiple);
     }
 
-    private async Task WaitForEventReviewAsync(string[] paths)
+    private async Task WaitForEventReviewAsync(string[] paths, Orchid? recipient = null)
     {
         await WaitUntilAsync(() => EventReviews().Any());
         var review = EventReview;
         review.UpdateLayout();
-        AssertPlantLabel(review, Require(SelectedOrchid));
+        AssertPlantLabel(review, recipient ?? Require(SelectedOrchid));
         Assert.Contains(VisibleText(review), label => label.Contains("Event photos", StringComparison.Ordinal));
         Assert.True(review.IsKeyboardFocusWithin);
         Assert.True(HoldsCollectionLease);
