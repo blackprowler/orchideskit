@@ -13,6 +13,12 @@ public partial class MainWindow
 
     private void ClearTimeline()
     {
+        _pendingHistoryReturn = null;
+        if (PhotoAlbum.ShowingEvents)
+        {
+            ++_pictureRequest;
+            PhotoAlbum.ClearEvents();
+        }
         Timeline.ItemsSource = null;
         Timeline.ItemTemplate = null;
         foreach (var picture in _eventPictures)
@@ -116,6 +122,8 @@ public partial class MainWindow
             "Couldn’t display all event photos. Check folder access and free space.";
         TimelineMessage.Text = $"{confirmation?.TrimEnd()} {feedback} Choose Reload History.".TrimStart();
         ReloadHistoryAction.IsVisible = true;
+        if (PhotoAlbum.ShowingEvents)
+            PhotoAlbum.Feedback(events: true, TimelineMessage.Text);
         if (Timeline.IsKeyboardFocusWithin && FocusManager?.GetFocusedElement() is Button action)
             action.BringIntoView();
         else if (AddEventAction.IsFocused)
@@ -131,6 +139,11 @@ public partial class MainWindow
 
         if (action == row.EditAction || action == row.AddChildAction)
             OpenEvent(sender, e);
+        else if (action == row.CountAction || action.Content is EventPicture)
+        {
+            if (OrchidList.SelectedItem is Orchid plant && MoreAction.IsEffectivelyEnabled)
+                OpenDiary(plant, entry.EventId, (action.Content as EventPicture)?.Photo);
+        }
         else if (action == row.AddPhotosAction)
             await OpenEventPhotos(entry, HistoryPhotoCommand.Add);
         else if (action == row.EditCaptionsAction)

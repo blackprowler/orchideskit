@@ -4,21 +4,6 @@
         x:Class="Orchideskit.EventPhotoWindow" x:DataType="local:Orchid"
         Classes="dialog" Title="Manage photos" Width="800" Height="580" MinWidth="480" MinHeight="460"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-  <Window.Resources>
-    <DataTemplate x:Key="EventDetails" x:DataType="local:HistoryEntry">
-      <StackPanel Spacing="4">
-        <WrapPanel ItemSpacing="12" LineSpacing="4">
-          <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding DateText}" Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding EventId, StringFormat='Event #{0}'}" Classes="caption" VerticalAlignment="Center" />
-        </WrapPanel>
-        <TextBlock Text="{Binding Fertilizer}" TextWrapping="Wrap"
-                   IsVisible="{Binding Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Text="{Binding Note}" TextWrapping="Wrap"
-                   IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
-    </DataTemplate>
-  </Window.Resources>
   <Window.Styles>
     <Style Selector="ListBox">
       <Setter Property="Background" Value="Transparent" />

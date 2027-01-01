@@ -86,6 +86,20 @@ public sealed partial class OrchidStore
 
     internal byte[] EventThumbnail(EventPhoto photo) => ReadPicture(photo.Id, photo.Key, 192);
 
+    internal byte[] EventPreview(long orchidId, EventPhoto photo)
+    {
+        // A move or event removal can invalidate the selection without changing the file key.
+        // ReadPictureTarget closes its reader before any file access or preview publication.
+        using var connection = CollectionConnection(SqliteOpenMode.ReadOnly);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        BindPictureTarget(command, orchidId, photo.EventId, photo.Id, photo.Key);
+        var frame = ReadPictureTarget(command);
+        if (frame is null || LoadPreview(photo.Id, frame) is not { } preview || ReadPictureTarget(command) != frame)
+            throw new IOException("The event photo is no longer available as shown.");
+        return preview.Bytes;
+    }
+
     private byte[] ReadPicture(long id, string key, int? thumbnailEdge)
     {
         var frame = CurrentFrame(id);

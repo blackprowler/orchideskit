@@ -3,13 +3,15 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 
 namespace Orchideskit;
 
 public partial class MainWindow
 {
-    private Vector _profilePosition;
-    private Vector _detailsPosition;
+    private sealed record DiarySource(long OrchidId, long? EventId, EventPhoto? Preview, Vector Profile, Vector Details);
+    private DiarySource? _diarySource;
+    private DiarySource? _pendingHistoryReturn;
     private sealed record BeforeScreen(Vector Offset, ThemeVariant? Theme);
     private BeforeScreen? _beforeScreen;
     private bool _screenKeyDown;
@@ -17,11 +19,14 @@ public partial class MainWindow
     private void WireAlbum()
     {
         PhotoAlbum.BackAction.Click += (_, _) => ReturnToProfile();
+        AddEventAction.LostFocus += (_, _) => _pendingHistoryReturn = null;
+        PhotoAlbum.ProfileChoice.Click += SwitchAlbum;
+        PhotoAlbum.EventChoice.Click += SwitchAlbum;
         PhotoAlbum.AddAction.Click += OpenPhotos;
         PhotoAlbum.EditAction.Click += OpenPhotos;
         PhotoAlbum.MainAction.Click += OpenPhotos;
         PhotoAlbum.ReplaceAction.Click += OpenPhotos;
-        PhotoAlbum.RemoveAction.Click += OpenPhotos;
+        PhotoAlbum.RemoveAction.Click += RemoveDiaryPhoto;
         PhotoAlbum.ReloadAction.Click += ReloadPhotos;
         PhotoAlbum.PicturesRequested += () => QueuePictures(saved: false);
         PhotoAlbum.ScreenRequested += ToggleScreen;
@@ -45,15 +50,52 @@ public partial class MainWindow
         if (OrchidList.SelectedItem is not Orchid plant || !ViewPhotosAction.IsEffectivelyVisible)
             return;
 
-        _profilePosition = Profile.Offset;
-        _detailsPosition = Details.Offset;
+        OpenDiary(plant);
+    }
+
+    private void OpenDiary(Orchid plant, long? eventId = null, EventPhoto? preview = null)
+    {
+        _diarySource = new(plant.Id, eventId, preview, Profile.Offset, Details.Offset);
         PhotoAlbum.PlantLabel.Text = $"{plant.Name} #{plant.Id}";
+        PhotoAlbum.BackAction.Content = eventId.HasValue ? "Back to History" : "Back to profile";
         ProfileContent.IsVisible = false;
         PhotoAlbum.IsVisible = true;
-        PhotoAlbum.OpenViewer();
+        if (eventId.HasValue)
+            ShowDiaryEvents(eventId, preview);
+        else
+            ShowDiaryProfile();
         Profile.ScrollToHome();
         Profile.UpdateLayout();
         PhotoAlbum.BackAction.Focus(NavigationMethod.Tab);
+    }
+
+    private void SwitchAlbum(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } choice ||
+            PhotoAlbum.ShowingEvents == (choice == PhotoAlbum.EventChoice))
+            return;
+
+        if (choice == PhotoAlbum.EventChoice)
+            ShowDiaryEvents();
+        else
+            ShowDiaryProfile();
+        Profile.ScrollToHome();
+        Profile.UpdateLayout();
+        choice.Focus(NavigationMethod.Tab);
+    }
+
+    private void ShowDiaryProfile()
+    {
+        PhotoAlbum.OpenViewer();
+        QueuePictures(saved: false);
+    }
+
+    private void ShowDiaryEvents(long? eventId = null, EventPhoto? preview = null)
+    {
+        PhotoAlbum.Feedback(events: true, ReloadHistoryAction.IsVisible ? TimelineMessage.Text : null);
+        PhotoAlbum.OpenEvents(Timeline.Items.OfType<HistoryEntry>(), _eventPictures, eventId, preview);
+        if (Timeline.ItemsSource is null && !ReloadHistoryAction.IsVisible)
+            PhotoAlbum.ClearEvents();
         QueuePictures(saved: false);
     }
 
@@ -62,7 +104,7 @@ public partial class MainWindow
         if (!PhotoAlbum.IsEffectivelyVisible || !PhotoAlbum.IsEffectivelyEnabled)
             return;
 
-        if (e.Key == Key.F && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
+        if (!PhotoAlbum.ShowingEvents && e.Key == Key.F && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
         {
             e.Handled = true;
             if (!_screenKeyDown)
@@ -148,15 +190,56 @@ public partial class MainWindow
         LeaveScreen();
         PhotoAlbum.IsVisible = false;
         PhotoAlbum.LeaveDiary();
-        QueuePictures(saved: false);
+        if (OrchidList.SelectedItem is Orchid plant && _diarySource?.OrchidId == plant.Id)
+            QueuePictures(saved: false);
+        else
+            ++_pictureRequest;
+        _diarySource = null;
         ProfileContent.IsVisible = true;
     }
 
     private void ReturnToProfile()
     {
+        var source = _diarySource;
         HideAlbum();
-        RestorePhotoFocus(ViewPhotosAction.IsVisible ? ViewPhotosAction : AddPhotosAction,
-            _profilePosition, _detailsPosition);
+        if (source is null || OrchidList.SelectedItem is not Orchid plant || source.OrchidId != plant.Id)
+            return;
+
+        // Escape closes the diary even while Reload History has detached the rows.
+        // Keep the original offsets until the full scroll extent exists again.
+        if (source.EventId.HasValue && Timeline.ItemsSource is null && !ReloadHistoryAction.IsVisible)
+        {
+            Profile.UpdateLayout();
+            if (AddEventAction.Focus(NavigationMethod.Tab))
+            {
+                _pendingHistoryReturn = source;
+                AddEventAction.BringIntoView();
+            }
+            return;
+        }
+        RestoreDiaryFocus(source);
+    }
+
+    private void FinishHistoryReturn(int request)
+    {
+        var source = _pendingHistoryReturn;
+        _pendingHistoryReturn = null;
+        if (source is not null && CurrentEventPictures(request) && AddEventAction.IsFocused &&
+            ProfileContent.IsEffectivelyVisible && ProfileContent.IsEffectivelyEnabled &&
+            OrchidList.SelectedItem is Orchid plant && plant.Id == source.OrchidId)
+            RestoreDiaryFocus(source);
+    }
+
+    private void RestoreDiaryFocus(DiarySource source)
+    {
+        var target = ViewPhotosAction.IsVisible ? ViewPhotosAction : AddPhotosAction;
+        if (source.EventId is long id)
+        {
+            Profile.UpdateLayout();
+            var row = TimelineContainer(id)?.FindDescendantOfType<TimelineRow>();
+            target = row?.DiaryOpener(source.Preview) ?? (ReloadHistoryAction.IsVisible ? ReloadHistoryAction : AddEventAction);
+        }
+        RestorePhotoFocus(target, source.Profile, source.Details);
     }
 
     private void RestorePhotoFocus(Button target, Vector position, Vector details)
@@ -193,8 +276,7 @@ public partial class MainWindow
     private void PhotoFeedback(string? message)
     {
         PhotoMessage.Text = message;
-        PhotoAlbum.Message.Text = message;
         ReloadPhotosAction.IsVisible = message is not null;
-        PhotoAlbum.ReloadAction.IsVisible = message is not null;
+        PhotoAlbum.Feedback(events: false, message);
     }
 }

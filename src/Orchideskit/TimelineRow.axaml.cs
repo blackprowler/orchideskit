@@ -27,10 +27,34 @@ public partial class TimelineRow : UserControl
         AutomationProperties.SetName(AddPhotosAction, $"Add photos to {target}");
         AutomationProperties.SetName(EditCaptionsAction, $"Edit captions for {target}");
         AutomationProperties.SetName(ManagePhotosAction, $"Manage photos for {target}");
-        Pictures.ItemsSource = photos;
         Pictures.IsVisible = photos.Length > 0;
         PhotoCount.Text = photos.Length == 1 ? "1 photo" : $"{photos.Length} photos";
+        AutomationProperties.SetName(CountAction, $"View {PhotoCount.Text}, {target}");
+        for (var index = 0; index < photos.Length; index++)
+        {
+            var picture = photos[index];
+            var action = new Button
+            {
+                Classes = { "preview", "timelineAction", "eventPhoto" },
+                TabIndex = 6,
+                Content = picture
+            };
+            AutomationProperties.SetName(action, $"View photo {index + 1} of {photos.Length}, {target}");
+            AutomationProperties.SetHelpText(action, $"{entry.Note} {picture.Caption}".Trim());
+            Pictures.Children.Add(action);
+        }
         GotFocus += TrackAction;
+    }
+
+    internal Button DiaryOpener(EventPhoto? original)
+    {
+        foreach (var action in Pictures.Children.OfType<Button>())
+        {
+            if (original is not null && action.Content is EventPicture picture &&
+                picture.Photo.Id == original.Id && picture.Photo.Key == original.Key)
+                return action;
+        }
+        return Pictures.IsVisible ? CountAction : AddPhotosAction;
     }
 
     private void TrackAction(object? sender, FocusChangedEventArgs e)

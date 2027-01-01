@@ -161,7 +161,7 @@ public partial class MainWindow
 
     private void FinishPhotoCommand(Button action, ProfilePhotoRow? row, Vector position, Vector details)
     {
-        if (PhotoAlbum.IsVisible && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
+        if (row is not null && PhotoAlbum.IsVisible && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
         {
             ReturnToProfile();
             return;
@@ -178,12 +178,21 @@ public partial class MainWindow
 
     private async void ReloadPhotos(object? sender, RoutedEventArgs e)
     {
+        if (PhotoAlbum.ShowingEvents)
+        {
+            PhotoAlbum.BackAction.Focus(NavigationMethod.Tab);
+            PhotoAlbum.ReloadAction.IsEnabled = false;
+            await RefreshTimeline();
+            PhotoAlbum.ReloadAction.IsEnabled = true;
+            return;
+        }
+
         var target = PhotoAlbum.IsVisible ? PhotoAlbum.BackAction : AddPhotosAction;
         if (_beforeScreen is not null)
             target = PhotoAlbum.ExitScreen;
         target.Focus(NavigationMethod.Tab);
         await RefreshPhotos(reload: true);
-        if (PhotoAlbum.IsVisible && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
+        if (PhotoAlbum.IsVisible && !PhotoAlbum.ShowingEvents && !ViewPhotosAction.IsVisible && !ReloadPhotosAction.IsVisible)
             ReturnToProfile();
     }
 
@@ -228,7 +237,8 @@ public partial class MainWindow
     private void QueuePictures(bool saved)
     {
         var request = ++_pictureRequest;
-        if (_store is not { } store || PhotoAlbum.Rows.ItemCount == 0 || _closeAfterReads || _recoveryDrain is not null)
+        if (_store is not { } store || _closeAfterReads || _recoveryDrain is not null ||
+            (PhotoAlbum.Rows.ItemCount == 0 && PhotoAlbum.Main is null))
             return;
 
         // Publish the selection synchronously. Each request waits for the active read and
@@ -262,6 +272,12 @@ public partial class MainWindow
             await _pictureLoad;
             if (!CurrentPicture(request))
                 return;
+            if (PhotoAlbum.EventPreview is { Picture: null, Failed: false } picture && OrchidList.SelectedItem is Orchid owner)
+            {
+                await LoadDiaryPicture(store, request, owner.Id, picture);
+                if (!CurrentPicture(request))
+                    return;
+            }
             foreach (var (row, thumbnail) in PicturesToLoad())
             {
                 await LoadPicture(store, request, row, thumbnail, saved);

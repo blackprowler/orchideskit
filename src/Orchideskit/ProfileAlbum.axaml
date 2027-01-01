@@ -15,6 +15,34 @@
     <Style Selector="ListBoxItem:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
     </Style>
+    <Style Selector="ListBoxItem.eventDate">
+      <Setter Property="ContentTemplate" Value="{StaticResource EventDetails}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Style Selector="^:selected:not(:focus)">
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="Padding" Value="9,8,12,8" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ActionTextBrush}" />
+      </Style>
+      <Style Selector="^ TextBlock">
+        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+      </Style>
+    </Style>
+    <Style Selector="Button.albumChoice">
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Padding" Value="2,4" />
+      <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Style Selector="^.current">
+        <Setter Property="BorderBrush" Value="{DynamicResource ActionTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
+      </Style>
+    </Style>
     <Style Selector="Button.step">
       <Setter Property="Width" Value="40" />
       <Setter Property="Height" Value="40" />
@@ -157,14 +185,18 @@
       </Button>
     </Grid>
     <Border x:Name="AlbumHeading" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MenuEdgeBrush}" Margin="0,0,0,4">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <Border HorizontalAlignment="Left" BorderThickness="0,0,0,3" BorderBrush="{DynamicResource ActionTextBrush}">
-          <TextBlock Text="Profile photos" Foreground="{DynamicResource ActionTextBrush}" FontWeight="SemiBold"
-                     VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-        </Border>
-        <Button Grid.Column="1" x:Name="AddAction" TabIndex="2" Content="Add photos" Margin="0,0,0,4" />
-      </Grid>
+      <FlexPanel Wrap="Wrap" ColumnSpacing="8" JustifyContent="FlexStart" AlignItems="FlexStart">
+        <WrapPanel x:Name="AlbumChoices" HorizontalAlignment="Left" ItemSpacing="8">
+          <Button x:Name="ProfileChoice" Classes="albumChoice" TabIndex="2" Content="Profile photos" />
+          <Button x:Name="EventChoice" Classes="albumChoice" TabIndex="2" Content="Event photos" />
+        </WrapPanel>
+        <Panel x:Name="AlbumAdd" Flex.Grow="1">
+          <Button x:Name="AddAction" HorizontalAlignment="Right" TabIndex="2" Content="Add photos" Margin="0,0,0,4" />
+        </Panel>
+      </FlexPanel>
     </Border>
+    <TextBlock x:Name="EmptyAlbum" TextWrapping="Wrap" Classes="caption" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <StackPanel Spacing="6" IsVisible="{Binding #ReloadAction.IsVisible}">
       <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <Button x:Name="ReloadAction" TabIndex="2" Content="Reload photos" IsVisible="False"
@@ -173,17 +205,20 @@
     <Grid x:Name="Diary" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
       <ListBox x:Name="Rows" AutomationProperties.Name="Profile photos" Background="Transparent" VerticalAlignment="Top"
                BorderBrush="{DynamicResource MenuEdgeBrush}" BorderThickness="0" Padding="0"
-               AutoScrollToSelectedItem="False" KeyboardNavigation.TabNavigation="Once">
+               AutoScrollToSelectedItem="False" KeyboardNavigation.TabNavigation="Once"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.ItemsPanel>
           <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
         </ListBox.ItemsPanel>
       </ListBox>
       <StackPanel x:Name="Viewer" Grid.Column="1" Spacing="6">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !#ExitScreen.IsVisible}">
-          <StackPanel Spacing="2">
+          <StackPanel x:Name="ProfilePhotoHeading" Spacing="2">
             <TextBlock x:Name="Number" Classes="section" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
             <TextBlock x:Name="DateLabel" Classes="caption" TextWrapping="Wrap" />
           </StackPanel>
+          <ContentControl x:Name="EventHeading" IsVisible="False" HorizontalContentAlignment="Stretch"
+                          ContentTemplate="{StaticResource EventDetails}" AutomationProperties.HeadingLevel="3" />
           <TextBlock x:Name="Position" Grid.Column="1" Classes="caption" AutomationProperties.LiveSetting="Polite"
                      VerticalAlignment="Center" />
         </Grid>
@@ -264,7 +299,7 @@
               <StreamGeometry>M2 18L3 13 14 2 18 6 7 17Z M11 5L15 9</StreamGeometry>
             </Button.Tag>
           </Button>
-          <Panel>
+          <Panel x:Name="MainChoice">
             <Button x:Name="MainAction" Content="Set as main photo" Classes="photoCommand" TabIndex="3"
                     Tag="{StaticResource Star}" />
             <Grid x:Name="MainStatus" ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="7,5"

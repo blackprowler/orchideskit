@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Orchideskit"
              x:Class="Orchideskit.App">
   <Application.Resources>
     <ResourceDictionary>
@@ -19,6 +20,20 @@
           <AccessText Grid.Column="1" x:Name="SectionLabel" Text="{Binding}" TextWrapping="Wrap"
                       VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
         </Grid>
+      </DataTemplate>
+      <DataTemplate x:Key="EventDetails" x:DataType="local:HistoryEntry">
+        <StackPanel Spacing="4">
+          <WrapPanel ItemSpacing="12" LineSpacing="4">
+            <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding DateText}" Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding EventId, StringFormat='Event #{0}'}" Classes="caption" VerticalAlignment="Center"
+                       TextWrapping="Wrap" />
+          </WrapPanel>
+          <TextBlock Text="{Binding Fertilizer}" TextWrapping="Wrap"
+                     IsVisible="{Binding Fertilizer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Text="{Binding Note}" TextWrapping="Wrap"
+                     IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
       </DataTemplate>
       <StreamGeometry x:Key="ArchiveIcon">M2 3H18V7H2Z M4 7V17H16V7 M8 10H12</StreamGeometry>
       <ResourceDictionary.ThemeDictionaries>

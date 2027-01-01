@@ -3,7 +3,7 @@ using Avalonia.Media.Imaging;
 
 namespace Orchideskit;
 
-// History owns the preview. Photo dialogs can borrow it, even while it loads.
+// The owning view supplies a History thumbnail or fitted diary image. Dialogs can borrow it while it loads.
 internal sealed class EventPicture(EventPhoto photo) : INotifyPropertyChanged
 {
     internal EventPhoto Photo => photo;

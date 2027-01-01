@@ -143,7 +143,12 @@ public partial class MainWindow
             CompleteRead();
         }
 
-        if (eventSaved && request == _timelineRequest && AddEventAction.IsFocused)
+        if (request != _timelineRequest || !IsVisible)
+            return;
+        FinishHistoryReturn(request);
+        if (PhotoAlbum.ShowingEvents)
+            ShowDiaryEvents();
+        if (eventSaved && AddEventAction.IsFocused)
             RevealSavedTimelineEvent(editedId, addingChildren);
     }
 

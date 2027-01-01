@@ -42,7 +42,7 @@ internal sealed partial class ProfileAlbum : UserControl
     internal event Action? PicturesRequested;
     internal ProfilePhotoRow? Selected => Rows.SelectedItem as ProfilePhotoRow;
     internal ProfilePhotoRow? Main { get; private set; }
-    internal IEnumerable<ProfilePhotoRow> Photos => Rows.Items.Cast<ProfilePhotoRow>();
+    internal IReadOnlyList<ProfilePhotoRow> Photos { get; private set; } = [];
 
     private void LayoutDiary(double width)
     {
@@ -65,7 +65,8 @@ internal sealed partial class ProfileAlbum : UserControl
     {
         Grid.SetColumn(Rows, beside ? 0 : 1);
         Grid.SetRow(Rows, beside ? 0 : 1);
-        Rows.Width = beside ? 228 : double.NaN;
+        var besideWidth = ShowingEvents ? 260 : 228;
+        Rows.Width = beside ? besideWidth : double.NaN;
         Rows.Margin = beside ? new Thickness(0, 0, 20, 0) : new Thickness(0, 4, 0, 0);
         Rows.BorderThickness = beside ? default : new Thickness(0, 1, 0, 0);
         Rows.TabIndex = beside ? 2 : 4;
@@ -79,7 +80,11 @@ internal sealed partial class ProfileAlbum : UserControl
         if (Grid.GetRow(Rows) == 0)
             Rows.MaxHeight = 460;
         else if (Rows.ItemCount > 0)
-            Rows.MaxHeight = Photos.Max(row => row.DesiredSize.Height) + Rows.BorderThickness.Top;
+        {
+            var tallest = Rows.Items.Cast<ListBoxItem>().Max(row => row.DesiredSize.Height);
+            // A long note should scroll inside the event list, leaving room for the preview.
+            Rows.MaxHeight = (ShowingEvents ? Math.Min(tallest, 120) : tallest) + Rows.BorderThickness.Top;
+        }
         RevealDate();
     }
 
@@ -98,7 +103,10 @@ internal sealed partial class ProfileAlbum : UserControl
             return;
 
         var otherContent = AlbumBody.DesiredSize.Height - Stage.Bounds.Height;
-        Stage.Height = Math.Clamp(Math.Floor(viewportHeight - otherContent), 108, 178);
+        // When Add photos needs another line, let the preview yield space for the
+        // selected date. Keep at least twice the height of the step buttons.
+        var wrapped = AddAction.IsVisible && AlbumAdd.Bounds.Top >= AlbumChoices.Bounds.Bottom;
+        Stage.Height = Math.Clamp(Math.Floor(viewportHeight - otherContent), wrapped ? 80 : 108, 178);
     }
 
     internal void RevealFocus()
@@ -111,12 +119,13 @@ internal sealed partial class ProfileAlbum : UserControl
     // would move the arrows out from under the pointer every time the collector steps.
     private void RevealDate()
     {
-        if (!Rows.IsVisible || Selected is not { } row || Rows.Scroll is not { } scroll || scroll.Viewport.Height <= 0)
+        if (!Rows.IsVisible || Rows.SelectedItem is not ListBoxItem row ||
+            Rows.Scroll is not { } scroll || scroll.Viewport.Height <= 0)
             return;
 
         var y = scroll.Offset.Y;
         var bounds = row.Bounds;
-        if (bounds.Top < y)
+        if (bounds.Top < y || bounds.Height > scroll.Viewport.Height)
             scroll.Offset = new Vector(0, bounds.Top);
         else if (bounds.Bottom > y + scroll.Viewport.Height)
             scroll.Offset = new Vector(0, bounds.Bottom - scroll.Viewport.Height);
@@ -124,27 +133,33 @@ internal sealed partial class ProfileAlbum : UserControl
 
     internal void ClearPhotos()
     {
-        CloseViewer();
+        if (!ShowingEvents)
+            CloseViewer();
         Main?.ClearPicture();
         Main = null;
-        Rows.ItemsSource = null;
-        Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+        Photos = [];
     }
 
     internal void ShowPhotos(List<ProfilePhoto> photos)
     {
         var rows = photos.ConvertAll(photo => new ProfilePhotoRow { Photo = photo });
         Main = rows.Find(row => row.Photo.Main);
-        Rows.ItemsSource = rows;
-        if (IsVisible)
+        Photos = rows;
+        if (IsVisible && !ShowingEvents)
             OpenViewer();
     }
 
     internal void OpenViewer()
     {
-        if (Rows.ItemCount == 0)
+        SetAlbum(events: false);
+        if (Photos.Count == 0)
+        {
+            if (_profileMessage is null)
+                EmptyAlbum.Text = "No profile photos yet.";
             return;
+        }
 
+        Rows.ItemsSource = Photos;
         Diary.IsVisible = true;
         // A date edit may reorder the pictures. After deletion take the successor, wrapping
         // to the first photo when the last one in diary order was removed.
@@ -159,12 +174,19 @@ internal sealed partial class ProfileAlbum : UserControl
         CloseViewer();
         _selectedId = null;
         _position = 0;
+        ShowingEvents = false;
+        _eventId = _eventPhotoId = null;
+        _eventPosition = 0;
     }
 
     private void CloseViewer()
     {
         Diary.IsVisible = false;
         Rows.SelectedIndex = -1;
+        Rows.ItemsSource = null;
+        Rows.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+        EventHeading.Content = null;
+        EmptyAlbum.Text = null;
         Gallery.IsVisible = false;
         Tiles.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         Tiles.Children.Clear();
@@ -175,21 +197,33 @@ internal sealed partial class ProfileAlbum : UserControl
     private void SelectPhoto(object? sender, SelectionChangedEventArgs e)
     {
         ResetInspection();
-        if (e.RemovedItems.Count > 0 && e.RemovedItems[0] is ProfilePhotoRow previous)
+        ClearEventPreview();
+        if (e.RemovedItems.Count > 0 && e.RemovedItems[0] is ListBoxItem previous)
         {
             previous.SizeChanged -= DateSizeChanged;
-            previous.PictureChanged -= DisplayPicture;
-            if (!previous.Photo.Main && previous.Picture is not null)
-                previous.ClearPicture();
+            if (previous is ProfilePhotoRow row)
+            {
+                row.PictureChanged -= DisplayPicture;
+                if (!row.Photo.Main && row.Picture is not null)
+                    row.ClearPicture();
+            }
         }
-        if (Selected is not { } current)
+        if (Rows.SelectedItem is not ListBoxItem selected)
             return;
 
+        KeyboardNavigation.SetTabOnceActiveElement(Rows, selected);
+        RevealDate();
+        selected.SizeChanged += DateSizeChanged;
+        if (selected is EventDate date)
+            SelectEvent(date);
+        else if (selected is ProfilePhotoRow current)
+            SelectProfilePhoto(current);
+    }
+
+    private void SelectProfilePhoto(ProfilePhotoRow current)
+    {
         _selectedId = current.Photo.Id;
         _position = Rows.SelectedIndex;
-        KeyboardNavigation.SetTabOnceActiveElement(Rows, current);
-        RevealDate();
-        current.SizeChanged += DateSizeChanged;
         current.PictureChanged += DisplayPicture;
         DisplayPicture();
 
@@ -199,9 +233,7 @@ internal sealed partial class ProfileAlbum : UserControl
         Caption.Text = photo.Caption;
         MainStatus.IsVisible = photo.Main;
         MainAction.IsVisible = !photo.Main;
-        Previous.IsVisible = Next.IsVisible = ToggleGallery.IsVisible = Rows.ItemCount > 1;
-        Previous.IsEnabled = _position > 0;
-        Next.IsEnabled = _position + 1 < Rows.ItemCount;
+        ToggleGallery.IsVisible = Rows.ItemCount > 1;
         foreach (var action in new[] { EditAction, MainAction, ReplaceAction, RemoveAction })
             AutomationProperties.SetName(action, $"{action.Content} #{photo.Id}, {DateLabel.Text}");
         SetGrid(false);
@@ -211,10 +243,11 @@ internal sealed partial class ProfileAlbum : UserControl
 
     private void DisplayPicture()
     {
-        Picture.Source = _original ?? Selected?.Picture;
+        Picture.Source = _original ?? Selected?.Picture ?? EventPreview?.Picture;
         TransformPicture();
         PictureStatus.IsVisible = Picture.Source is null;
-        PictureStatus.Text = Selected is { PictureFailed: true } ? "Photo unavailable" : "Loading photo…";
+        var failed = Selected is { PictureFailed: true } || EventPreview is { Failed: true };
+        PictureStatus.Text = failed ? "Photo unavailable" : "Loading photo…";
     }
 
     private void SetGrid(bool grid)
@@ -222,7 +255,10 @@ internal sealed partial class ProfileAlbum : UserControl
         Gallery.IsVisible = grid;
         Stage.IsVisible = Commands.IsVisible = !grid;
         Caption.IsVisible = !grid && !string.IsNullOrEmpty(Caption.Text);
-        Position.Text = grid ? $"{Rows.ItemCount} photos" : $"{_position + 1} of {Rows.ItemCount}";
+        Previous.IsVisible = Next.IsVisible = PhotoCount > 1;
+        Previous.IsEnabled = PhotoIndex > 0;
+        Next.IsEnabled = PhotoIndex + 1 < PhotoCount;
+        Position.Text = grid ? $"{PhotoCount} photos" : $"{PhotoIndex + 1} of {PhotoCount}";
         var hint = grid ? "Show selected photo" : "Gallery for profile photos";
         AutomationProperties.SetName(ToggleGallery, hint);
         ToolTip.SetTip(ToggleGallery, hint);
@@ -281,19 +317,24 @@ internal sealed partial class ProfileAlbum : UserControl
 
     private void Step(int delta)
     {
-        var target = _position + delta;
-        if (target < 0 || target >= Rows.ItemCount)
+        var target = PhotoIndex + delta;
+        if (target < 0 || target >= PhotoCount)
             return;
 
-        Button? arrow = null;
+        Button? navigation = null;
         if (Next.IsFocused)
-            arrow = Next;
+            navigation = Next;
         else if (Previous.IsFocused)
-            arrow = Previous;
+            navigation = Previous;
+        else if (ReloadAction.IsFocused)
+            navigation = ReloadAction;
         var dates = Rows.IsKeyboardFocusWithin;
         var choosingMain = MainAction.IsFocused;
-        Rows.SelectedIndex = target;
-        if (arrow is not null && !arrow.IsEnabled)
+        if (Rows.SelectedItem is EventDate date)
+            ShowEventPhoto(date, target);
+        else
+            Rows.SelectedIndex = target;
+        if (navigation is { IsEnabled: false } or { IsVisible: false })
             FocusControl(Next.IsEnabled ? Next : Previous);
         else if (choosingMain && !MainAction.IsVisible)
             FocusControl(EditAction);
@@ -303,9 +344,9 @@ internal sealed partial class ProfileAlbum : UserControl
 
     private void Navigate(object? sender, KeyEventArgs e)
     {
-        if (!IsEffectivelyEnabled || Selected is null)
+        if (!IsEffectivelyEnabled || Rows.SelectedItem is null)
             return;
-        if (!Gallery.IsVisible && InspectKey(e))
+        if (!ShowingEvents && !Gallery.IsVisible && InspectKey(e))
         {
             e.Handled = true;
             return;

@@ -12,6 +12,7 @@ public partial class PhotoChangeWindow : Window
 {
     private Func<(bool Saved, bool CleanupPending)>? _save;
     private bool _forEvent;
+    private string _missingPreview = "Couldn’t display this picture. Choose Cancel, then Reload photos and try again.";
 
     public required OrchidStore Store { get; init; }
     internal bool CleanupPending { get; private set; }
@@ -60,6 +61,9 @@ public partial class PhotoChangeWindow : Window
         var store = Store;
         var target = picture.Photo;
         _forEvent = true;
+        _missingPreview = owner is EventPhotoWindow
+            ? "Couldn’t display this picture. Close both dialogs, then choose Reload History and try again."
+            : "Couldn’t display this picture. Choose Cancel, then Reload History and try again.";
         _save = () => store.ChangeEventPicture(plant.Id, target, replacement);
         PhotoLabel.Text = picture.Number;
         DateLabel.Text = $"{entry.Kind} · {entry.DateText} · Event #{target.EventId}";
@@ -68,7 +72,7 @@ public partial class PhotoChangeWindow : Window
         if (replacement is not null)
             return await ReviewReplacement(owner, replacement);
 
-        // Each History preview belongs to one immutable event, photo ID and file key.
+        // Each preview belongs to one immutable event, photo ID and file key.
         void UpdatePreview(object? sender, PropertyChangedEventArgs e) =>
             ShowRemovalPreview(picture.Picture, picture.Failed);
 
@@ -138,9 +142,7 @@ public partial class PhotoChangeWindow : Window
         Picture.Source = image;
         ApplyAction.IsEnabled = image is not null;
         if (failed)
-            Message.Text = _forEvent
-                ? "Couldn’t display this picture. Close both dialogs, then choose Reload History and try again."
-                : "Couldn’t display this picture. Choose Cancel, then Reload photos and try again.";
+            Message.Text = _missingPreview;
         else
             Message.Text = image is null ? "Loading photo…" : null;
     }

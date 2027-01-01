@@ -155,7 +155,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Done | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Done | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
-| [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Backlog | M2-02b, M2-02c |
+| [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | In progress | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Backlog | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Backlog | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
@@ -345,19 +345,19 @@ As a collector, I want to find an older picture and inspect the details I rememb
 
 #### M2-04a Browse both albums by date
 
-Decisions D116, D120, D122, D123, D135, D140, D141, D157, D158. Follow the [diary layout](#diary-layout) and [History text styles](#history-and-diary-entries).
+Decisions D116, D120, D122, D123, D135, D140, D141, D157, D158, D165. Follow the [diary layout](#diary-layout) and [History text styles](#history-and-diary-entries).
 
 Checks C02, C06, C08, C11.
 
 References [Diary design](../design/README.md#m2-photo-diary), [History](../../src/Orchideskit/MainWindow.Timeline.cs), [History specs](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs).
 
-- [ ] Open **View photos** from the profile. Compare the native workspace with the [diary layout](#diary-layout). Switch from Profile photos to Event photos and back. Keep the dated list and large viewer available.
-- [ ] With no Blooms recorded, open the selected plant’s photos. Find an older whole-plant view in Profile photos and a picture of the roots in Event photos. Keep the plant’s name and ID visible.
-- [ ] Add photos out of order. Browse each album by its [photo dates](#photo-dates), newest first, with undated entries last. Keep partial dates as entered. Identify each event by its type, date and available note. Two events on the same day remain separate.
-- [ ] Correct a date and find the same photo at its new position. Verify a same-name plant, mother or child never contributes pictures to this diary.
-- [ ] Verify the six recorded event types from M2-02a. Removed events and photos removed from either album stay out of the diary.
-- [ ] Enter from History. Keep the selected entry visible beside the viewer at regular width and below it at narrow width. Return to the same event, search and orchid.
-- [ ] Browse multiple profile photos, including tied and unknown dates. Verify order after recovery. Repeat the album removal checks in the diary. If a History preview was moved, removed or replaced, return focus to a usable action on that event.
+- [x] Open **View photos** from the profile. Compare the native workspace with the [diary layout](#diary-layout). Switch from Profile photos to Event photos and back. Keep the dated list and large viewer available.
+- [x] With no Blooms recorded, open the selected plant’s photos. Find an older whole-plant view in Profile photos and a picture of the roots in Event photos. Keep the plant’s name and ID visible.
+- [x] Add photos out of order. Browse each album by its [photo dates](#photo-dates), newest first, with undated entries last. Keep partial dates as entered. Identify each event by its type, date and available note. Two events on the same day remain separate.
+- [x] Correct a date and find the same photo at its new position. Verify a same-name plant, mother or child never contributes pictures to this diary.
+- [x] Verify the six recorded event types from M2-02a. Removed events and photos removed from either album stay out of the diary.
+- [x] Enter from History. Keep the selected entry visible beside the viewer at regular width and below it at narrow width. Return to the same event, search and orchid.
+- [x] Browse multiple profile photos, including tied and unknown dates. Verify order after recovery. Repeat the album removal checks in the diary. If a History preview was moved, removed or replaced, return focus to a usable action on that event.
 
 #### M2-04b Inspect previews and originals
 
@@ -488,6 +488,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D162 | M2-02a | **Approved · Tier 3.** [Save one event and its photos together](#d162-event-photos) and add more from History. |
 | D163 | M2-02b | **Approved · Tier 3.** [Correct one event photo](#d163-correct-one-event-photo) from History, then return to the source event. |
 | D164 | M2-02c | **Approved · Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
+| D165 | M2-04a | **Tier 3.** [Browse both albums](#d165-browse-both-albums) in one diary and return to the opening profile or History event. |
 
 ### D145 Photo storage and recovery
 
@@ -615,6 +616,14 @@ Keep the shared event fields and fixed save and cancel actions. Beside each reci
 
 Use one import journal and one transaction for the whole [session](01.5-desktop-experience.md#d95-session-identity-and-recovery). Check all originals before inserting events. Pair each orchid ID with its returned event ID, even when other recipients have no photos. On failure roll back all recipients, reconcile files and keep the draft for retry. A changed file needs a fresh selection. After commit, retry only the display refresh. Keep the existing schema, backup format and independent child albums.
 
+### D165 Browse both albums
+
+Open the [same diary](#diary-layout) from **View photos**, the photo count on a History event or an individual preview. The count opens the event’s first photo. A preview opens that exact picture. Keep the compact profile when only event photos exist. Those pictures remain accessible from History. Show live events with pictures in History order, preserving partial dates, notes and [event identity](#photo-dates). Only profile pictures can be main.
+
+Keep the opening orchid, event, photo and file key separate from the current selection. On return, restore the search, reading position and focus. If a move, replacement or removal invalidated the opener, focus another photo action on the source event. Keep **Add photos** available even after its last picture leaves.
+
+Reuse the existing photo queue, [correction safeguards](#d163-correct-one-event-photo) and [late read checks](#d152-profile-photo-failures-and-late-previews). Check the collection, orchid, album, event and picture before displaying a result. Drain pending reads before recovery or lock release, even when the next collection uses the same IDs. Preserve the saved state on failure and offer reload after a failed refresh. No schema or backup change.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -690,6 +699,26 @@ Use one import journal and one transaction for the whole [session](01.5-desktop-
 - 2027-01-01 · The collector accepted M2-02a and approved Manage photos with a return to History after each correction. Implemented M2-02b through [storage](#m2-02b-storage-review) and [History](#m2-02b-history-review).
 - 2027-01-01 · The collector accepted M2-02b at `f62950c`.
 - 2027-01-01 · The collector accepted M2-02c at `5cba74f` after the [session photo review](#m2-02c-session-photo-review).
+- 2027-01-01 · The collector approved reusing the [profile viewer](#m2-01b-viewer-review) as shown for M2-04a only. See [D165](#d165-browse-both-albums).
+- 2027-01-01 · Implemented and verified M2-04a. The [diary review](#m2-04a-diary-review) is ready for the collector.
+
+### M2-04a diary review
+
+**Scope.** [D165](#d165-browse-both-albums) joins [History](../../src/Orchideskit/TimelineRow.axaml) and [both albums](../../src/Orchideskit/ProfileAlbum.Events.cs) in one viewer. [Event previews](../../src/Orchideskit/MainWindow.EventDiary.cs) use the existing read queue and verify the live event and file key. Removal reuses the existing confirmation and transaction. The schema and backup format are unchanged. The event grid, editing and original inspection remain in M2-04b and full screen in M2-04c.
+
+**Baseline and Red.** At `dab46d9`, the 16 checked files, SDK 10.0.405 and locked dependencies matched the [previous verification](#m2-02c-session-photo-review) of 1,427 .NET and 49 Python tests. Linux evidence is in `artifacts/m204a/`. The initial build found S3358 in the new driver. Two new recovery tests now check fresh file keys and compare all other fields under D145. All 20 cases in [PhotoDiaryBrowsingSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoDiaryBrowsingSpecs.cs), [PhotoDiaryRemovalSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoDiaryRemovalSpecs.cs) and [PhotoDiaryReadSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoDiaryReadSpecs.cs) failed on missing preview actions (15), counts (2) or album switches (3). No skips. See `red3.log`.
+
+**Review and fixes.** The app build caught S3358 in the list width calculation. [PhotoDiaryRegressionSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoDiaryRegressionSpecs.cs) reproduced both preliminary Pi findings. Escape during reload now restores the opening preview when the rows return, provided focus has stayed put. Stepping to a healthy photo clears its predecessor’s warning. Six clipped profile layouts prompted tighter spacing. In two cases the collector approved scrolling to the top after checking focus on a deep History preview, before checking the compact header. All assertions remain. The next run passed all 98 cases (`build3.log`).
+
+**Layout and keyboard.** The Linux desktop exposed a tab jump of 325 pixels at regular width and 104 at minimum width. Pi also flagged a long note obscuring the selected event and Right losing focus when **Reload History** disappeared. [PhotoDiaryInteractionRegressionSpecs](../../tests/Orchideskit.Tests/Specs/Workflows/PhotoDiaryInteractionRegressionSpecs.cs) reproduced all three issues. The narrow tab case initially passed headlessly. After the wide fix it caught an 11 DIP shift. Grouping the tabs, bounding the narrow list and focusing an enabled arrow brought all 35 focused checks to Green (`build7.log`). Pi cleared the final layout (`ctx_9de868a73002`). The 15 source and 11 test files match `build7.sha` (`5950128f061a`).
+
+**Linux Green.** On `dab46d9` plus those 26 files, `bash scripts/scratch.sh verify` passed locked restore, whitespace, code health, format, Debug build with warnings as errors and security. All 1,453 .NET tests passed with zero failures or skips. Python reported 49 tests OK. Line coverage was 93.9% overall, 100% for Orchid and 95.5% for OrchidStore. See `verify-build7.log`.
+
+**Linux desktop.** On CachyOS under Xvfb at 1×, AT-SPI and the designer confirmed stable tabs in both themes at 1280×800 and 720×600. Preview 3 opened picture 3 of 6 and returned focus to that preview. The count opened picture 1. Two matching Blooms remained distinguishable by event number. Pointer and keyboard navigation worked. Cancel preserved all pictures. In light mode, confirming removal left five photos after restart. Removing the last photo on another Bloom restored focus to **Add photos** on that event at the same reading position. See `index.html` for the walkthrough and `final-desktop/results.txt` for the checks. A light-theme run at 1.5× display scaling used a 1080×900 client. From the focused plant, Tab and Enter opened the diary and Event photos, Right and Left changed pictures, and Escape returned focus to **View photos**. See `scaled/results.txt`.
+
+**Windows 11 Pro, build 26300.** The disposable checkout matched all 26 hashes. Release built with zero warnings or errors and passed all 238 focused cases. On the running app with fictional data, UI Automation checked the event count, exact preview, tab positions and selection, focus return, cancellation and same-name isolation. The reported window bounds were 720×600 and 1264×761. See `%TEMP%\orchideskit-m204a-windows-ctx_1cad265ca3a5\report.txt`. The patch was reversed and the clean checkout removed. Its branch remains.
+
+**Still open.** Windows visual checks, both Windows themes and scaling, exact Windows client dimensions and an unconstrained 1280×800 walkthrough. Both platforms still need physical input, spoken screen reader output and independent OS text scaling. Larger app text ran headlessly. The headless suite covered failure and recovery. Native removal confirmation ran in light mode on Linux. The [earlier gaps](#m2-02c-session-photo-review) remain open.
 
 ### M2-02c session photo review
 
@@ -827,7 +856,7 @@ Removed the clean Windows verification checkout and kept its branch. Fresh verif
 
 **Windows 11.** All 41 target files matched the patch manifest. Locked restore, Release build and all 229 focused tests across 15 groups passed. A temporary STA host on a private desktop exercised drag followed by Shift+Right and 0, selection, actions, dark full screen, cancellation, restart and maximized restoration twice. Two full-screen cycles preserved the 720 × 600 client and 736 × 639 native rectangles. The previous run also covered layered Escape and return to preview. The exact patch was reversed on the disposable child. See `%TEMP%\m201b-viewer-check-evidence\mixed-report.txt` and `geometry-report.txt` on Windows.
 
-**Remaining checks.** Collector acceptance stays open. Windows checks used programmatic input. Windows visual comparison, hardware input and a full 1280 × 800 walkthrough remain open. Neither platform covered spoken screen reader output, OS text scaling or keyboard zoom immediately after dragging. Retain the [earlier gaps](#m2-01b-profile-diary-review).
+**Remaining checks.** The collector approved reusing this layout for M2-04a. Windows checks used programmatic input. Windows visual comparison, hardware input and a full 1280 × 800 walkthrough remain open. Neither platform covered spoken screen reader output, OS text scaling or keyboard zoom immediately after dragging. Retain the [earlier gaps](#m2-01b-profile-diary-review).
 
 **Orca.** Run `run_4d6df9914f86` continued on Linux main `wt2:local:9476f807-36da-44a9-8bcd-7999b88d43ea`. Dispatch IDs below omit `ctx_`. Linux Specs `157d56c2d362`, `68583c389d62`, `f72ed8f9b6b5`, `ff12500d0a75`, `a4d3f6ac2c0a`, `ddd21822d4bd`, `52beb3d32868`. Architecture `cdff55da4fb3`. Design `ef175071150a`, `32f5429a8f82`, `6e2b9f6cfbab`. Implementation `6fe668154498`, `297b357cf6c4`, `1108b3370377`, `dc02e39c2ab6`, `ced4632c5fa6`, `66731ff78aa0`, `a2f3502585ec`, `038334ffae91`. Focused checks `dec5d5ad571c`, `ebbe306067f1`, `de35477a05e8`, `62f7477e0fbc`, `e089ab3ed34a`, `3ae52e678e1a`, `5280520a968a`, `6aefc2e5f52c`, `64ff69307511`, `9fc3ab519c42`. Pi `abfc77c3df97`, `caa65206529f`, `e4532d859de4`, `8d782ae4e9b9`, `c1d4c5802aaa`, `de863e6885f1`. Desktop `831111ebafc1`, `3596220edbb8`, `a84375ef04e2`, `7cf333eb5a21`, `86b01182a0c8`. Linux verification `1e7f44726a39`. Windows `145727d50166`, `6224d3b82ba1`, `44df2dc72963`, `88e5a4ba052e`, `5356786af243`, `485198fa978b` on `m201b-viewer-check` (`wt2:local:ecd033ac-71e2-4489-bc21-ca1f398b0088`). Fresh Linux launches and the Windows terminal confirmed YOLO. Reopened Linux sessions lacked fresh confirmation. No settings changed. Verification terminals released. Initial Windows checkout removal was blocked by the Roslyn directory being in use. No forced cleanup.
 
@@ -1282,4 +1311,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-02c accepted.** See the [session photo review](#m2-02c-session-photo-review) for [D164](#d164-session-photos). Stop here. [M2-04a](#m2-04a-browse-both-albums-by-date) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
+**M2-04a awaits collector review.** Review [both albums](#m2-04a-diary-review) in `artifacts/m204a/index.html`. Check the tab transition, History return and removal. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open.

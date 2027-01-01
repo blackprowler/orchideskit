@@ -3,6 +3,26 @@
              xmlns:local="using:Orchideskit"
              x:Class="Orchideskit.TimelineRow" x:DataType="local:HistoryEntry">
   <UserControl.Styles>
+    <Style Selector="Button.preview">
+      <Setter Property="Width" Value="64" />
+      <Setter Property="Height" Value="64" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="local:EventPicture">
+          <Border Background="{DynamicResource SystemRegionBrush}" ClipToBounds="True" CornerRadius="5">
+            <Panel AutomationProperties.AccessibilityView="Raw">
+              <Image Source="{Binding Picture}" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+              <TextBlock Classes="caption" Text="No preview" TextWrapping="Wrap" TextAlignment="Center"
+                         VerticalAlignment="Center" IsVisible="{Binding Failed}" />
+            </Panel>
+          </Border>
+        </DataTemplate>
+      </Setter>
+    </Style>
     <!-- Archive entries include the reason in Kind and share the default pair. -->
     <Style Selector="Border.historyIcon">
       <Setter Property="Background" Value="{DynamicResource ArchivedTint}" />
@@ -63,28 +83,17 @@
     <Button Grid.Column="2" x:Name="EditAction" Content="Edit" Classes="quiet timelineAction" VerticalAlignment="Top"
             IsVisible="{Binding EventId, Converter={x:Static ObjectConverters.IsNotNull}}"
             Focusable="{Binding $self.IsVisible}" TabIndex="6" GotFocus="RevealEntry" />
-    <ItemsControl x:Name="Pictures" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0"
-                  IsVisible="False" AutomationProperties.Name="Event photos">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate>
-          <WrapPanel ItemSpacing="8" LineSpacing="8" />
-        </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="local:EventPicture">
-          <Border Width="64" Height="64" Background="{DynamicResource SystemRegionBrush}" ClipToBounds="True" CornerRadius="5">
-            <Panel>
-              <Image Source="{Binding Picture}" Stretch="UniformToFill" AutomationProperties.Name="{Binding Label}" />
-              <TextBlock Classes="caption" Text="No preview" TextWrapping="Wrap" TextAlignment="Center"
-                         VerticalAlignment="Center" IsVisible="{Binding Failed}" />
-            </Panel>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+    <WrapPanel x:Name="Pictures" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0"
+               ItemSpacing="8" LineSpacing="8" IsVisible="False" AutomationProperties.Name="Event photos" />
     <FlexPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,6,0,4" ColumnSpacing="8" RowSpacing="8"
                Wrap="Wrap" AlignItems="Center" JustifyContent="FlexEnd" IsVisible="{Binding #EditAction.IsVisible}">
-      <TextBlock x:Name="PhotoCount" Flex.Grow="1" Classes="caption" IsVisible="{Binding #Pictures.IsVisible}" />
+      <Panel Flex.Grow="1" IsVisible="{Binding #Pictures.IsVisible}">
+        <Button x:Name="CountAction" HorizontalAlignment="Left" TabIndex="6" Classes="timelineAction eventPhoto"
+                Padding="2,4" BorderBrush="Transparent" Foreground="{DynamicResource ActionTextBrush}"
+                Focusable="{Binding #Pictures.IsVisible}" AutomationProperties.HelpText="{Binding Note}">
+          <TextBlock x:Name="PhotoCount" AutomationProperties.AccessibilityView="Raw" />
+        </Button>
+      </Panel>
       <Button x:Name="AddChildAction" Content="Add child" Classes="quiet timelineAction"
               IsVisible="{Binding Kind, Converter={x:Static local:TimelineRow.IsDivision}}"
               Focusable="{Binding $self.IsVisible}" TabIndex="6" />
