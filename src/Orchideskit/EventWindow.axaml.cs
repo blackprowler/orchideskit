@@ -64,6 +64,8 @@ public partial class EventWindow : Window
 
     private void StartDraft(object? sender, EventArgs e)
     {
+        DraftPhotos.IsVisible = Original is null && _recipients is null;
+        Assignments.ItemsSource = _photos;
         Kind.ItemsSource = HistoryEntry.Kinds;
         if (Original is not null)
         {
@@ -185,11 +187,13 @@ public partial class EventWindow : Window
         {
             saved = await SaveDraft(draft, names);
         }
-        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
+        catch (PhotoChangedException error)
         {
-            Message.Text = FileLinkException.Guidance(ex) ?? (DataContext is Orchid plant
-                ? $"Couldn’t save the event for #{plant.Id}. Check access to the data folder and try again."
-                : "No events were saved. Check access to the data folder and try again.");
+            RequireNewSelection(error);
+        }
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            Message.Text = FileLinkException.Guidance(ex) ?? SaveFailure();
         }
         catch (ArgumentException)
         {
@@ -198,10 +202,21 @@ public partial class EventWindow : Window
         Entry.IsEnabled = true;
         if (saved is not null)
             Close(saved);
+        else if (_changed.Count > 0)
+            FocusAssignment(_photos.IndexOf(_changed.First()));
         else if (_preview is not null)
             SaveAction.Focus(NavigationMethod.Tab);
         else
             FocusField();
+    }
+
+    private string SaveFailure()
+    {
+        if (_photos.Count > 0)
+            return "Nothing was saved. Check the original photos, folder access and free space, then try again.";
+        return DataContext is Orchid plant
+            ? $"Couldn’t save the event for #{plant.Id}. Check access to the data folder and try again."
+            : "No events were saved. Check access to the data folder and try again.";
     }
 
     private async Task<HistoryEntry?> SaveDraft(HistoryEntry draft, string[] names)
@@ -221,7 +236,10 @@ public partial class EventWindow : Window
 
         if (DataContext is not Orchid plant)
             return null;
-        var (id, children) = await Task.Run(() => Store.SaveEventWithChildren(plant.Id, draft, names));
+        var files = _photos.Select(photo => photo.File).ToArray();
+        var (id, children) = await Task.Run(() => files.Length == 0
+            ? Store.SaveEventWithChildren(plant.Id, draft, names)
+            : Store.SaveEventWithPhotos(plant.Id, draft, names, files));
         if (id is null)
         {
             Message.Text = $"This event or orchid #{plant.Id} is no longer available. Cancel and reopen your collection.";

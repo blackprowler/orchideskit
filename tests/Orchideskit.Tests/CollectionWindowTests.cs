@@ -2145,7 +2145,7 @@ public sealed partial class CollectionWindowTests
             if (keyboard)
             {
                 Press(window, PhysicalKey.Tab);
-                Assert.True(VisibleButton(window, "Add photos").IsFocused);
+                Assert.True(ProfileAddPhotos(window).IsFocused);
             }
             await OpenAndCancel(archive);
             if (keyboard)
@@ -3377,9 +3377,7 @@ public sealed partial class CollectionWindowTests
             Assert.Contains("Archived: Other", labels);
             Assert.Contains("Date unknown", labels);
             Assert.Contains("Missing", labels);
-            var edit = Assert.Single(timeline.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible);
-            Assert.Same(TimelineEdit(timeline, 1), edit);
-            Assert.True(edit.IsEffectivelyEnabled);
+            AssertOnlyManualActions(timeline, 1);
             var product = Assert.Single(timeline.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Léa's mix");
             Assert.Equal("Léa's mix", ControlAutomationPeer.CreatePeerForElement(product)!.GetName());
             var collection = window.FindControl<ListBox>("OrchidList")!;
@@ -4039,9 +4037,7 @@ public sealed partial class CollectionWindowTests
             VisibleButton(editor, "Save changes").Focus();
             await SubmitEditor(editor);
             await LoadedTimeline(window);
-            var actions = list.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible);
-            Assert.Equal(["Edit Bloom, 2024", "Edit Repotting, 2023"],
-                actions.Select(action => ControlAutomationPeer.CreatePeerForElement(action)!.GetName()));
+            AssertTimelineActions(list, "Bloom, 2024", "Repotting, 2023");
             Assert.True(VisibleButton(window, "Add event").IsFocused);
         }, "Vanda");
 
@@ -4061,18 +4057,15 @@ public sealed partial class CollectionWindowTests
             await SubmitEditor(editor);
             await LoadedTimeline(window);
             Assert.True(VisibleButton(window, "Add event").IsFocused);
-            for (var index = 0; index <= 20; index++)
-            {
-                Press(window, PhysicalKey.Tab);
-                Assert.True(TimelineEdit(list, index).IsFocused);
-            }
+            TabThroughHistory(window, list, 20);
             Assert.Equal("Edit Repotting, 2022", ControlAutomationPeer.CreatePeerForElement(TimelineEdit(list, 20))!.GetName());
             var row = list.ContainerFromIndex(20)!;
             var profile = window.FindControl<ScrollViewer>("Profile")!;
             var top = row.TranslatePoint(default, profile)!.Value.Y;
             Assert.InRange(top, 0, profile.Viewport.Height - row.Bounds.Height);
-            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
-            window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+            ShiftTab(window);
+            Assert.True(TimelineAddPhotos(list, 19).IsFocused);
+            ShiftTab(window);
             Assert.True(TimelineEdit(list, 19).IsFocused);
         }, "Vanda");
 
@@ -4313,7 +4306,7 @@ public sealed partial class CollectionWindowTests
             var edit = VisibleButton(window, "Edit profile");
             Assert.True(edit.IsFocused);
             Press(window, PhysicalKey.Tab);
-            Assert.True(VisibleButton(window, "Add photos").IsFocused);
+            Assert.True(ProfileAddPhotos(window).IsFocused);
             Press(window, PhysicalKey.Tab);
             Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
             Press(window, PhysicalKey.Tab);
@@ -4321,7 +4314,7 @@ public sealed partial class CollectionWindowTests
             ShiftTab(window);
             Assert.True(VisibleButton(window, "Archive orchid").IsFocused);
             ShiftTab(window);
-            Assert.True(VisibleButton(window, "Add photos").IsFocused);
+            Assert.True(ProfileAddPhotos(window).IsFocused);
             ShiftTab(window);
             Assert.Contains(plant.Notes, ProfileText(window));
             var editor = EnterProfileEditor(window);

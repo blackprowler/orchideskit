@@ -76,7 +76,7 @@ public sealed partial class CollectionAppDriver
         scope.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible &&
             button.Content is string text && (text == label || text.StartsWith(label + " (", StringComparison.Ordinal)));
 
-    private IEnumerable<Button> ViewPhotoButtons => PhotoButtons(ProfileViewer, "View photos");
+    private IEnumerable<Button> ViewPhotoButtons => PhotoButtons(Find<Control>("ProfileFields"), "View photos");
 
     private async Task<Button> ViewPhotosActionAsync()
     {
@@ -91,7 +91,7 @@ public sealed partial class CollectionAppDriver
         return view;
     }
 
-    private IEnumerable<Image> SavedProfilePictures => ProfileViewer.GetVisualDescendants().OfType<Image>()
+    private IEnumerable<Image> SavedProfilePictures => ProfilePhotoScope.GetVisualDescendants().OfType<Image>()
         .Where(image => image.IsEffectivelyVisible && image.Source is not null);
 
     internal async Task AssertWaitingForMainAsync()
@@ -160,7 +160,7 @@ public sealed partial class CollectionAppDriver
     {
         if (PhotoButtons(Window, BackToProfile).Any())
             UsePhotoControl(Window, VisibleButton(Window, BackToProfile), keyboard: true);
-        await WaitUntilAsync(() => PhotoButtons(ProfileViewer, "Add photos").Any(button => button.IsEffectivelyEnabled));
+        await WaitUntilAsync(() => PhotoButtons(ProfilePhotoScope, "Add photos").Any(button => button.IsEffectivelyEnabled));
         Window.UpdateLayout();
         Assert.Empty(SavedProfilePictures);
         Assert.Contains(ProfileViewer.GetVisualDescendants().OfType<Control>(), control =>

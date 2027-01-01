@@ -89,7 +89,7 @@ public sealed partial class CollectionAppDriver
         if (last)
         {
             await WaitUntilAsync(() => Window.OwnedWindows.Count == 0 &&
-                PhotoButtons(Window, "Add photos").Any(button => button.IsFocused));
+                PhotoButtons(ProfilePhotoScope, "Add photos").Any(button => button.IsFocused));
             Assert.Equal(WindowState.Normal, Window.WindowState);
             Assert.True(AddPhotos.IsFocused);
             AssertFullyVisible(AddPhotos, ProfileViewer);

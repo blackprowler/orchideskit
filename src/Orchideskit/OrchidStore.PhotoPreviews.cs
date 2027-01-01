@@ -80,13 +80,18 @@ public sealed partial class OrchidStore
         return () => frame is null || CurrentFrame(id) != frame ? null : LoadPreview(id, frame)?.Path;
     }
 
-    internal byte[] ProfilePicture(ProfilePhoto photo, bool thumbnail)
+    // A 384-pixel long edge gives a 2:1 photo 192 pixels across the album square.
+    internal byte[] ProfilePicture(ProfilePhoto photo, bool thumbnail) =>
+        ReadPicture(photo.Id, photo.Key, thumbnail ? 384 : null);
+
+    internal byte[] EventThumbnail(EventPhoto photo) => ReadPicture(photo.Id, photo.Key, 192);
+
+    private byte[] ReadPicture(long id, string key, int? thumbnailEdge)
     {
-        var frame = CurrentFrame(photo.Id);
-        if (frame is null || frame.Key != photo.Key || LoadPreview(photo.Id, frame) is not { } preview)
+        var frame = CurrentFrame(id);
+        if (frame is null || frame.Key != key || LoadPreview(id, frame) is not { } preview)
             throw new IOException("The photo is no longer available as shown.");
-        // A 384-pixel long edge gives a 2:1 photo 192 pixels across the album square.
-        return thumbnail ? PhotoImage.Inspect(preview.Bytes, thumbnailEdge: 384).Thumbnail! : preview.Bytes;
+        return thumbnailEdge is null ? preview.Bytes : PhotoImage.Inspect(preview.Bytes, thumbnailEdge).Thumbnail!;
     }
 
     private (long Id, PhotoFrame Frame)? SidebarMain(long orchidId)

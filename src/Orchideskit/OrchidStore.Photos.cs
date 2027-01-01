@@ -12,9 +12,11 @@ internal sealed record PhotoImport(string Path, string? ProfileDate, string Capt
 
 internal sealed record ProfilePhoto(long Id, string? Date, string Caption, string Key, bool Main);
 
-internal sealed class PhotoChangedException(string path)
+internal sealed class PhotoChangedException(string path, byte[] digest)
     : IOException($"“{Path.GetFileName(path)}” changed after review. Cancel and choose the photos again.")
 {
+    internal string SourcePath { get; } = path;
+    internal string ReviewedDigest { get; } = Convert.ToHexString(digest);
 }
 
 public sealed partial class OrchidStore
@@ -273,7 +275,7 @@ public sealed partial class OrchidStore
         // Compare the reviewed digest with the exact bytes we will publish, including metadata.
         var bytes = CollectionFiles.ReadIfValidLength(photo.Path, PhotoImage.MaximumBytes);
         if (bytes is null || !SHA256.HashData(bytes).AsSpan().SequenceEqual(photo.Digest))
-            throw new PhotoChangedException(photo.Path);
+            throw new PhotoChangedException(photo.Path, photo.Digest);
         SaveOriginal(Convert.ToHexString(photo.Key), bytes);
     }
 

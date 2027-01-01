@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -114,7 +115,7 @@ public partial class MainWindow
     {
         // A later selection can even return to the same ID before this read finishes.
         var request = ++_timelineRequest;
-        Timeline.ItemsSource = null;
+        ClearTimeline();
         ReloadHistoryAction.IsVisible = false;
         if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant)
             return;
@@ -124,13 +125,12 @@ public partial class MainWindow
         _pendingReads++;
         try
         {
-            var entries = await Task.Run(() => store.History(plant.Id));
-            if (request != _timelineRequest)
+            var history = await Task.Run(() => ReadHistory(store, plant.Id));
+            if (request != _timelineRequest || _closeAfterReads)
                 return;
-            Timeline.ItemsSource = entries;
-            TimelineMessage.Text = confirmation ?? (entries.Count == 0 ? "No events yet." : null);
+            ShowTimeline(history, confirmation, savedChange);
         }
-        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (IsPhotoFailure(ex))
         {
             if (request == _timelineRequest)
             {
@@ -149,9 +149,11 @@ public partial class MainWindow
 
     private static string HistoryFailure(Exception error, string? confirmation, string? savedChange)
     {
-        var failure = FileLinkException.Guidance(error) ?? (confirmation is not null
+        var failure = confirmation is not null
             ? "Couldn’t refresh events. Check folder access and choose Reload History."
-            : "Couldn’t load events. Check access to the data folder and choose Reload History.");
+            : "Couldn’t load events. Check access to the data folder and choose Reload History.";
+        if (FileLinkException.Guidance(error) is { } guidance)
+            failure = $"{guidance} Choose Reload History.";
         return confirmation is not null ? $"{confirmation} {failure}" : savedChange + failure;
     }
 
@@ -161,12 +163,15 @@ public partial class MainWindow
         await RefreshTimeline();
     }
 
+    private Control? TimelineContainer(long? eventId) =>
+        eventId is long id
+            ? Timeline.GetRealizedContainers().FirstOrDefault(c => c.DataContext is HistoryEntry entry && entry.EventId == id)
+            : null;
+
     private void RevealSavedTimelineEvent(long? editedId, bool addingChildren)
     {
         Profile.UpdateLayout();
-        var row = editedId is long id
-            ? Timeline.GetRealizedContainers().FirstOrDefault(c => c.DataContext is HistoryEntry entry && entry.EventId == id)
-            : null;
+        var row = TimelineContainer(editedId);
         if (row?.FindDescendantOfType<TimelineRow>() is { } item)
         {
             var action = addingChildren ? item.AddChildAction : item.EditAction;
@@ -251,7 +256,7 @@ public partial class MainWindow
     {
         var correction = sender == Activity.Edit;
         var plant = correction ? ActivityOrchid() : OrchidList.SelectedItem as Orchid;
-        if (_store is null || !Entry.IsEnabled || plant is null || e.Source is not Button action)
+        if (_store is null || !Entry.IsEnabled || plant is null || e.Source is not Button { IsEffectivelyEnabled: true } action)
             return;
 
         var entry = correction ? Activity.SelectedEntry?.Event : action.DataContext as HistoryEntry;
@@ -262,12 +267,17 @@ public partial class MainWindow
         {
             DataContext = plant,
             Store = _store,
+            PickPhotoPaths = PickPhotoPaths,
+            RequestedThemeVariant = RequestedThemeVariant,
             Original = entry,
             HasChildren = entry?.HasChildren(_orchids) == true,
             PreviewRequired = correction,
             AddingChildren = addingChildren
         };
-        var saved = await editor.ShowDialog<HistoryEntry?>(this);
+        // The modal editor vetoes owner closure only while picking, reviewing or saving.
+        HistoryEntry? saved;
+        using (editor.AddPhotosAction.Bind(IsEnabledProperty, BackupAction.GetObservable(IsEnabledProperty)))
+            saved = await editor.ShowDialog<HistoryEntry?>(this);
         if (saved is null)
         {
             action.Focus(NavigationMethod.Tab);

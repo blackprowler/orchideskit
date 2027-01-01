@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         CurrentSection.SizeChanged += (_, _) => Header.InvalidateMeasure();
         Profile.ScrollChanged += (_, _) => _pinnedProfile.Y = Profile.Offset.Y;
         // Anchor to the event being read as columns change and earlier notes rewrap.
-        Timeline.AddHandler(Button.ClickEvent, OpenEvent);
+        Timeline.AddHandler(Button.ClickEvent, TimelineCommand);
         Timeline.ContainerPrepared += (_, e) => Profile.RegisterAnchorCandidate(e.Container);
         Timeline.ContainerClearing += (_, e) => Profile.UnregisterAnchorCandidate(e.Container);
         Workspace.SizeChanged += (_, _) => UpdateDivider();
@@ -109,6 +109,7 @@ public partial class MainWindow : Window
         {
             ResetSidebar();
             ClearAlbum();
+            ClearTimeline();
             _collectionLease?.Dispose();
         };
         OrchidList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);

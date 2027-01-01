@@ -441,8 +441,7 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(expected ?? "", date.Text);
             Press(editor, PhysicalKey.Tab);
             editor.KeyTextInput("Backdated");
-            Press(editor, PhysicalKey.Tab);
-            Assert.True(VisibleButton(editor, "Save changes").IsFocused);
+            TabPastPhotoPicker(editor);
             await SubmitEditor(editor);
             var store = new OrchidStore(path);
             var saved = Assert.Single(store.History(Assert.Single(store.List()).Id));
@@ -539,10 +538,8 @@ public sealed partial class CollectionWindowTests
             Assert.Equal(["Bloom", "12 May 2025", "Three flowers", "Fertilizing", "September 2024",
                 "Orchid Grow", "Half strength", "Repotting", "2023", "Fresh bark",
                 "General note", "Date unknown", "New roots"], EventLabels(timeline));
-            Assert.Equal(["Edit Bloom, 12 May 2025", "Edit Fertilizing, September 2024",
-                "Edit Repotting, 2023", "Edit General note, Date unknown"],
-                timeline.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible)
-                    .Select(b => ControlAutomationPeer.CreatePeerForElement(b)!.GetName()));
+            AssertTimelineActions(timeline, "Bloom, 12 May 2025", "Fertilizing, September 2024",
+                "Repotting, 2023", "General note, Date unknown");
 
             Press(window, PhysicalKey.ArrowDown);
             Assert.Contains($"#{basket.Id}", ProfileText(window));

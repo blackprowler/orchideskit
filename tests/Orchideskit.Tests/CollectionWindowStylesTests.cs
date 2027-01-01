@@ -349,7 +349,7 @@ public sealed partial class CollectionWindowTests
             var badge = Bounds(Assert.IsType<Border>(Text(plant.Classification.ToString()).Parent));
             var (seller, date, price) = (Label("Bought from"), Label("Acquisition date"), Label("Purchase price"));
             var edit = Bounds(VisibleButton(window, "Edit profile"));
-            var add = Bounds(VisibleButton(window, "Add photos"));
+            var add = Bounds(ProfileAddPhotos(window));
             var archive = Bounds(VisibleButton(window, "Archive orchid"));
             // Headless glyphs are wide enough to wrap the actions and even the fact labels.
             var headerBottom = Math.Max(name.Bottom, badge.Bottom);
@@ -443,7 +443,7 @@ public sealed partial class CollectionWindowTests
             foreach (var command in new[] { "Edit profile", "Add photos", archived ? "Restore orchid" : "Archive orchid" })
             {
                 Press(window, PhysicalKey.Tab);
-                var action = VisibleButton(window, command);
+                var action = VisibleButton(window.FindControl<Panel>("ProfileActions")!, command);
                 Assert.True(action.IsFocused, command);
                 AssertInView(action);
             }

@@ -396,7 +396,7 @@
                     <Button x:Name="ReloadHistoryAction" Content="Reload History" Classes="timelineAction"
                             Margin="0,8,0,0" IsVisible="False" Focusable="{Binding $self.IsVisible}" TabIndex="6"
                             Click="ReloadHistory" AutomationProperties.HelpText="{Binding #TimelineMessage.Text}" />
-                    <ItemsControl x:Name="Timeline" IsEnabled="{Binding #Entry.IsEnabled}">
+                    <ItemsControl x:Name="Timeline" IsEnabled="{Binding #Entry.IsEnabled}" Classes.busy="{Binding !#BackupAction.IsEnabled}">
                       <AutomationProperties.Name>
                         <MultiBinding StringFormat="Events for {0}, ID {1}">
                           <Binding Path="Name" />
@@ -404,15 +404,13 @@
                         </MultiBinding>
                       </AutomationProperties.Name>
                       <ItemsControl.Styles>
+                        <Style Selector="ItemsControl.busy Button.eventPhoto">
+                          <Setter Property="IsEnabled" Value="False" />
+                        </Style>
                         <Style Selector="ContentPresenter:nth-last-child(1) Border.connector">
                           <Setter Property="IsVisible" Value="False" />
                         </Style>
                       </ItemsControl.Styles>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="local:HistoryEntry">
-                          <local:TimelineRow />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </StackPanel>
                 </Border>

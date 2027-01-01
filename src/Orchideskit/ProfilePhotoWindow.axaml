@@ -14,7 +14,7 @@
       </Grid>
       <TextBlock x:Name="AlbumTitle" Grid.Row="1" Margin="0,8,0,0" VerticalAlignment="Center"
                  Text="Profile photos" FontWeight="SemiBold" AutomationProperties.HeadingLevel="2" />
-      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0" TextWrapping="Wrap" Classes="caption"
+      <TextBlock x:Name="DateHint" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0" TextWrapping="Wrap" Classes="caption"
                  Text="Use YYYY, YYYY-MM or YYYY-MM-DD. Leave the date blank if unknown." />
     </Grid>
     <ScrollViewer Grid.Row="1" x:Name="ReviewArea" Focusable="True" AutomationProperties.Name="Review photos">

@@ -12,7 +12,9 @@ namespace Orchideskit.Tests.Harness;
 
 public sealed partial class CollectionAppDriver
 {
-    private Button AddPhotos => VisibleButton(ProfileViewer, "Add photos");
+    private Control ProfilePhotoScope => Find<Control>("PhotoAlbum").IsEffectivelyVisible
+        ? Find<Control>("PhotoAlbum") : Find<Control>("ProfileFields");
+    private Button AddPhotos => VisibleButton(ProfilePhotoScope, "Add photos");
     private Window PhotoDialog => Assert.Single(Window.OwnedWindows);
     private ItemsControl Album => Assert.Single(NamedLists(Window, "Profile photos"));
     private ScrollViewer AlbumViewer => Require(Album.FindAncestorOfType<ScrollViewer>());

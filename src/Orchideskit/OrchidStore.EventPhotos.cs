@@ -2,8 +2,29 @@ using Microsoft.Data.Sqlite;
 
 namespace Orchideskit;
 
+internal sealed record EventPhoto(long EventId, long Id, string Key, string Caption);
+
 public sealed partial class OrchidStore
 {
+    internal List<EventPhoto> EventPhotos(long orchidId)
+    {
+        using var connection = CollectionConnection(SqliteOpenMode.ReadOnly);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT p.event_id, p.id, hex(p.file_key), p.caption FROM photos p
+            JOIN events e ON e.id = p.event_id AND e.orchid_id = p.orchid_id
+            WHERE p.orchid_id = $orchid AND e.removed_at IS NULL
+            ORDER BY p.id;
+            """;
+        command.Parameters.AddWithValue("$orchid", orchidId);
+        using var rows = command.ExecuteReader();
+        var photos = new List<EventPhoto>();
+        while (rows.Read())
+            photos.Add(new(rows.GetInt64(0), rows.GetInt64(1), rows.GetString(2), rows.GetString(3)));
+        return photos;
+    }
+
     internal (long? Id, IReadOnlyList<Orchid> Children) SaveEventWithChildren(
         long orchidId, HistoryEntry entry, string[] childNames)
     {

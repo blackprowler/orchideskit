@@ -1,12 +1,81 @@
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Orchideskit;
 
 public partial class TimelineRow : UserControl
 {
     public TimelineRow() => InitializeComponent();
+
+    internal TimelineRow(HistoryEntry entry, bool matching, EventPicture[] photos) : this()
+    {
+        var target = $"{entry.Kind}, {entry.DateText}";
+        if (matching)
+        {
+            EventNumber.Text = $"Event #{entry.EventId}";
+            EventNumber.IsVisible = true;
+            target += $", {EventNumber.Text}";
+        }
+        AutomationProperties.SetName(EditAction, $"Edit {target}");
+        AutomationProperties.SetName(AddChildAction, $"Add child, {target}");
+        AutomationProperties.SetName(AddPhotosAction, $"Add photos to {target}");
+        AutomationProperties.SetName(EditCaptionsAction, $"Edit captions for {target}");
+        Pictures.ItemsSource = photos;
+        Pictures.IsVisible = photos.Length > 0;
+        PhotoCount.Text = photos.Length == 1 ? "1 photo" : $"{photos.Length} photos";
+        GotFocus += TrackAction;
+    }
+
+    private void TrackAction(object? sender, FocusChangedEventArgs e)
+    {
+        if (e.Source is not Button action ||
+            this.FindAncestorOfType<ScrollViewer>() is not { Content: Control body } viewer)
+            return;
+
+        // A row can move when earlier content wraps. Compare positions in the scroll
+        // content after arrange so scrolling alone never pulls the reader back.
+        (Size Viewport, Point? Origin) Placement() => (viewer.Viewport, action.TranslatePoint(default, body));
+        var previous = Placement();
+        action.EffectiveViewportChanged += Reflow;
+        action.LostFocus += StopTracking;
+
+        void Reflow(object? source, EffectiveViewportChangedEventArgs args)
+        {
+            var current = Placement();
+            if (current == previous)
+                return;
+
+            previous = current;
+            if (current.Origin is not { } origin || current.Viewport.Height <= 0)
+                return;
+
+            var offset = viewer.Offset;
+            var bottom = origin.Y + action.Bounds.Height;
+            if (origin.Y < offset.Y)
+                viewer.Offset = new Vector(offset.X, origin.Y);
+            else if (bottom > offset.Y + current.Viewport.Height)
+                viewer.Offset = new Vector(offset.X, bottom - current.Viewport.Height);
+        }
+
+        void StopTracking(object? source, FocusChangedEventArgs args)
+        {
+            action.EffectiveViewportChanged -= Reflow;
+            action.LostFocus -= StopTracking;
+        }
+    }
+
+    private void RevealEntry(object? sender, FocusChangedEventArgs e)
+    {
+        if (e.NavigationMethod == NavigationMethod.Tab && this.FindAncestorOfType<ScrollViewer>() is { } viewer &&
+            Bounds.Height <= viewer.Viewport.Height)
+            this.BringIntoView();
+    }
 
     public static FuncValueConverter<string, bool> IsDivision { get; } = new(kind => kind == "Division");
 

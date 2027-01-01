@@ -83,6 +83,37 @@
         <TextBlock x:Name="NoteLabel" Text="Note (optional)" Classes="fieldLabel" Margin="0,8,0,0" />
         <TextBox x:Name="NoteInput" AutomationProperties.LabeledBy="{Binding #NoteLabel}"
                  AcceptsReturn="True" TextWrapping="Wrap" Height="84" />
+        <StackPanel x:Name="DraftPhotos" IsVisible="False" Spacing="8" Margin="0,8,0,0">
+          <WrapPanel ItemSpacing="12" LineSpacing="4">
+            <Button x:Name="AddPhotosAction" Content="Add photos" Click="AddPhotos"
+                    AutomationProperties.HelpText="{Binding #Message.Text}" />
+            <TextBlock x:Name="DraftCount" Classes="caption" VerticalAlignment="Center"
+                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </WrapPanel>
+          <ItemsControl x:Name="Assignments" AutomationProperties.Name="Photos in this draft">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:DraftPhoto">
+                <Border Padding="0,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                        GotFocus="RevealAssignment">
+                  <FlexPanel Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" AlignItems="Center" JustifyContent="FlexEnd">
+                    <Grid ColumnDefinitions="64,*" ColumnSpacing="8" Flex.Basis="190" Flex.Grow="1">
+                      <Border Width="64" Height="64" CornerRadius="5" ClipToBounds="True">
+                        <Image Source="{Binding Picture}" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding File.Caption}" TextWrapping="Wrap"
+                                   IsVisible="{Binding File.Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Text="{Binding Name}" Classes="caption" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+                    <Button Content="Remove from draft"
+                            AutomationProperties.Name="{Binding RemoveLabel}" Click="RemoveDraftPhoto" />
+                  </FlexPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
     <ScrollViewer x:Name="Preview" Grid.Row="1" Grid.Column="1" IsVisible="False" Focusable="True"

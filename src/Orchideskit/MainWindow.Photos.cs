@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Data.Common;
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -60,58 +58,16 @@ public partial class MainWindow
         }
     }
 
-    private async Task<string[]> OpenPhotoFiles(FilePickerOpenOptions options)
-    {
-        var files = await StorageProvider.OpenFilePickerAsync(options);
-        try
-        {
-            return files.Select(file => file.TryGetLocalPath() ?? throw new IOException("Choose local photos.")).ToArray();
-        }
-        finally
-        {
-            foreach (var file in files)
-                file.Dispose();
-        }
-    }
-
-    private async Task<ReviewedPhoto[]> ChoosePhotos(OrchidStore store, long orchidId, bool replace)
+    private async Task<ReviewedPhoto[]> ChoosePhotos(OrchidStore store, long orchidId, bool replace, long? eventId = null)
     {
         Message.Text = "Choosing photos…";
-        var options = new FilePickerOpenOptions
-        {
-            Title = replace ? "Replace profile photo" : "Add profile photos",
-            AllowMultiple = !replace,
-            FileTypeFilter =
-            [
-                new FilePickerFileType("Photos")
-                {
-                    Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"],
-                    MimeTypes = ["image/jpeg", "image/png", "image/webp"]
-                },
-                FilePickerFileTypes.All
-            ]
-        };
-        string[] paths;
-        try
-        {
-            paths = await (PickPhotoPaths ?? OpenPhotoFiles)(options);
-        }
-        catch (OperationCanceledException)
-        {
-            // Some native providers report cancellation instead of an empty selection.
-            return [];
-        }
-        catch (Exception error) when (error is COMException or Win32Exception or Tmds.DBus.Protocol.DBusExceptionBase)
-        {
-            throw new IOException("Couldn’t open the photo picker.", error);
-        }
+        var title = eventId is null ? "Add profile photos" : "Add event photos";
+        var paths = await PhotoPicker.Choose(this, PickPhotoPaths, replace ? "Replace profile photo" : title, replace);
         if (paths.Length == 0)
             return [];
 
-        if (replace && paths.Length != 1)
-            throw new IOException("Choose one replacement photo.");
         Message.Text = "Checking photos…";
-        return await Task.Run(() => store.ReviewPhotos(orchidId, null, paths));
+        return await Task.Run(() => store.ReviewPhotos(orchidId, eventId, paths));
     }
 
     private bool TryPhotoTarget(Button action, out ProfilePhotoRow? row)
@@ -197,11 +153,9 @@ public partial class MainWindow
             return (saved, change.CleanupPending);
         }
 
-        var review = new ProfilePhotoWindow(plant, row, selection)
-        {
-            Store = store,
-            RequestedThemeVariant = RequestedThemeVariant
-        };
+        var review = row is null
+            ? new ProfilePhotoWindow(plant, selection) { Store = store }
+            : new ProfilePhotoWindow(plant, row) { Store = store };
         return (await review.ShowReview(this), false);
     }
 

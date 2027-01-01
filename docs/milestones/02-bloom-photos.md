@@ -306,11 +306,11 @@ Checks C02, C03, C04, C05, C06, C07, C09.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Editor](../../src/Orchideskit/EventWindow.axaml), [History row](../../src/Orchideskit/TimelineRow.axaml), [History specs](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs).
 
-- [ ] Attach photos to Bloom, Repotting, Division, General note, Fertilizing and Pest control. Verify stored album membership and each History row here. Repeat in the diary in M2-04a. Leave automatic archive and restoration entries read-only.
-- [ ] Give two Blooms the same date and distinct notes. Add six pictures to the first. Verify that every preview wraps below its own note at narrow width, then widen again. Also check a photo on an event with no note.
-- [ ] Save a new event with a photo. Add a second photo later from History. Reopen and verify both pictures belong to the same single event. Recording without photos still works.
-- [ ] Cancel the picker and keep the event draft intact. Cancel the draft and verify no event or photos were saved. If saving fails, keep the draft and assignments for retry without partial entries or duplicates.
-- [ ] Repeatedly add to a populated History row on an archived plant. Distinguish two same-type, same-date events with no notes by keyboard and pointer. Verify each destination and keep the plant archived.
+- [x] Attach photos to Bloom, Repotting, Division, General note, Fertilizing and Pest control. Verify stored album membership and each History row here. Repeat in the diary in M2-04a. Leave automatic archive and restoration entries read-only.
+- [x] Give two Blooms the same date and distinct notes. Add six pictures to the first. Verify that every preview wraps below its own note at narrow width, then widen again. Also check a photo on an event with no note.
+- [x] Save a new event with a photo. Add a second photo later from History. Reopen and verify both pictures belong to the same single event. Recording without photos still works.
+- [x] Cancel the picker and keep the event draft intact. Cancel the draft and verify no event or photos were saved. If saving fails, keep the draft and assignments for retry without partial entries or duplicates.
+- [x] Repeatedly add to a populated History row on an archived plant. Distinguish two same-type, same-date events with no notes by keyboard and pointer. Verify each destination and keep the plant archived.
 
 #### M2-02b Correct event photos
 
@@ -664,6 +664,29 @@ In History, check the exact orchid and event before adding files or editing capt
 - 2026-12-31 · The collector accepted the running sidebar and authorized M2-02a. The profile viewer UI review remains open.
 - 2026-12-31 · Started M2-02a with [event photo storage](#m2-02a-storage-review). The event editor and History workflow remain open.
 - 2026-12-31 · The collector approved [D162](#d162-event-photos), the related test updates and the Windows outage setup change. Stop after documenting, committing and synchronizing the storage work.
+- 2027-01-01 · Resumed M2-02a only. The [editor and History](#m2-02a-editor-and-history-review) are ready for collector review.
+
+### M2-02a editor and History review
+
+**Scope.** On top of [storage](#m2-02a-storage-review) at `efd6b7f`, the [editor](../../src/Orchideskit/EventWindow.Photos.cs) keeps selected photos until save. [History](../../src/Orchideskit/MainWindow.EventPhotos.cs) loads each live event’s pictures, keeps the event readable if a preview fails and returns focus to the same event. The [photo review](../../src/Orchideskit/ProfilePhotoWindow.axaml.cs) shares the profile picker and checks. No schema or backup change. Local evidence below is under `artifacts/m202a/ui/`.
+
+**Red.** Reused the verified SDK 10.0.405 baseline of 1,300 .NET and 49 Python tests. After correcting CA1861 and S8969, 35 cases failed on missing actions or event numbers. The archived caption fixture needed to run before startup. Its isolated rerun failed on the missing **Edit captions**. Together, [workflow](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoWorkflowSpecs.cs), [editing](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoEditingSpecs.cs) and [interaction](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoInteractionSpecs.cs) supplied 28 new cases alongside eight updated action and keyboard cases. See `red-4fdf*` and `red-isolated-e9cf*`.
+
+**Focus.** After fixing S4136, 317 of 318 focused cases passed. Narrowing History moved the focused **Add photos** below the viewport. The [row](../../src/Orchideskit/TimelineRow.axaml.cs) now follows the focused action when layout changes and leaves ordinary scrolling alone. All ten resize and focus cases passed (`iter-29547ea0d544/`).
+
+**Independent review.** Pi found two more problems. The [regressions](../../tests/Orchideskit.Tests/Specs/Workflows/EventPhotoReviewRegressionSpecs.cs) exposed a missing event number for notes differing by a trailing space and, after fixing test dialog cleanup, zero space for a 36 DIP removal button when the filename contained 40 line breaks. History trims only the comparison key. The editor uses a photo number for long names in the warning. Both cases and the existing changed-file retry passed. See `iter-99a5603482b1/`, `iter-9e8643a1b2fd/` and `iter-0f5173e5653a/`. The final review cleared both findings (`ctx_1043c8d6bce5`).
+
+**Closing the editor.** The first full run passed 1,328 of 1,330 .NET tests. The 371-case follow-up reproduced two timeouts at [collection close](../../tests/Orchideskit.Tests/Harness/HeadlessCollectionHarness.cs#L80). `WindowsCalendarReportsFocusInTheActiveWindow` and `OverflowingNotesKeepTheSlimScrollbarBesideTheText` both left an idle Add event dialog open. [OpenEvent](../../src/Orchideskit/MainWindow.Timeline.cs#L277) now relies on the modal editor to guard the picker, review and save instead of blocking close for the whole dialog session. Both cases and the lease checks passed in a 40/40 rerun. Pi cleared the final change (`ctx_52f41e6d5c03`). See `diagnose-close/` and `iter-9903d8c6d377/`.
+
+**Final inputs.** The 37 files in `changes.sha` on `efd6b7f` have C-ordered SHA-256 list digest `9903d8c6d37768aa85f92a633b4153cdb2db06e8bee3a1433cc4d845c1f94787`. Windows verified each file and patch `ef5d3cdd0469d5e55037f1b62888f1274f5146f23930e3743710e1fbba06655e`.
+
+**Linux Debug.** Full verification passed with locked restore, health checks, formatting, build (zero warnings or errors), 49 Python tests and 1,330 .NET tests (zero failed or skipped). Line coverage was 93.8% overall, 100% Orchid and 95.4% OrchidStore. Semgrep reported zero findings on 235 targets. Gitleaks reported no leaks with zero commits scanned. See `verify-9903d8c6d377.log`.
+
+**Windows 11 Pro.** Locked Release build passed with zero warnings or errors. All 279 focused tests passed with no skips, including 30 workflow cases and the two earlier close failures. Native checks covered draft cancellation, saving a photographed event, editing and cancelling captions, adding a second photo from History and viewing History at 720×600. See `%TEMP%\orchideskit-m202a-ctx_9aed63534b80` and `%TEMP%\orchideskit-m202a-ctx_0957d62f110e`. On the final build both Cancel and Close left History unchanged (`%TEMP%\orchideskit-m202a-ctx_4896f8de8dda`). Removed the clean disposable checkout and retained its branch.
+
+**Linux desktop.** On CachyOS at 1× in Xvfb, the six previews wrapped from one row to five plus one under the correct note in both themes at 1280×800 and 720×600. A caption edit persisted on reopening (`after/results.txt`, before the review fixes). The light GTK run at 1280×800 covered multiple selection, picker and draft cancellation, saved Bloom #11, a second picture from History, focus return and both pictures after restart. A changed file left the draft open without partial records. Matching Blooms retained separate numbers. See `gtk/results.txt`. On the final build, close requests during review kept both owners open. Escape returned focus to **Add photos** and then **Add event**. The app closed normally afterward (`close-native/results.txt`). UI review compared the captures with [D162](#d162-event-photos) and found no material mismatch (`ctx_d2a6d521772d`).
+
+**Still open.** Collector acceptance, a complete native keyboard-only pass, spoken output, physical input, larger text, archived matching targets and native retry after a changed file. Windows background input and display limits left keyboard focus, dark mode and 1280×800 unverified there. Fresh Codex workers confirmed YOLO. Reopened Linux sessions lacked the launch flag. The final Windows follow-up showed no permission banner. The coordinator ran with managed permissions. No host settings changed.
 
 ### M2-02a storage review
 
@@ -688,7 +711,7 @@ In History, check the exact orchid and event before adding files or editing capt
 
 Removed the clean Windows verification checkout and kept its branch. Fresh verification workers confirmed YOLO. Reopened Linux Specs lacked the launch flag and the coordinator ran with managed permissions. No host settings changed.
 
-**Editor and History.** The approved sketch is at `artifacts/m202a/flow.html` on Linux. See [D162](#d162-event-photos) for the decisions. Linux captures of the current app are in `artifacts/m202a/before/`. The twelve proposed workflow cases in `artifacts/m202a/workflow-proposal/` still need review and Red. The editor and History changes need implementation, independent review, full verification, desktop checks on both platforms and collector acceptance.
+**Editor and History.** The collector approved the sketch in `artifacts/m202a/flow.html`. The [workflow review](#m2-02a-editor-and-history-review) supersedes the twelve proposed cases in `artifacts/m202a/workflow-proposal/`. The original Linux captures are in `artifacts/m202a/before/`.
 
 ### M2-01c sidebar review
 
@@ -1184,4 +1207,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-02a paused after storage.** The collector accepted [sidebar thumbnails](#m2-01c-sidebar-review) at `35cfd3e` and approved [D162](#d162-event-photos) and the related test changes. Stop after commit and sync. On resumption, reuse the [storage verification](#m2-02a-storage-review) and take the [editor and History](#m2-02a-attach-photos-in-the-editor-and-history) workflow specs through Red. Keep desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
+**M2-02a awaits collector review.** [Editor and History evidence](#m2-02a-editor-and-history-review) covers [D162](#d162-event-photos). Show the populated draft, the changed-file warning and History after restart. Stop here for the one-story request. Leave M2-02b in the backlog. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.

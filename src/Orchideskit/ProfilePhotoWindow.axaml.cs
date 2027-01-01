@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media.Imaging;
 
 namespace Orchideskit;
 
@@ -12,39 +13,75 @@ public partial class ProfilePhotoWindow : Window
     private readonly PhotoDraftRow[] _drafts = [];
     private readonly ProfilePhoto? _editing;
     private readonly long _orchidId;
+    private readonly long? _eventId;
+    private readonly EventPicture[] _captions = [];
+    private readonly bool _forDraft;
     private bool _requiresSelection;
 
+    internal (PhotoImport File, Bitmap Picture)[] Accepted { get; private set; } = [];
     public required OrchidStore Store { get; init; }
 
     public ProfilePhotoWindow() => InitializeComponent();
 
-    internal ProfilePhotoWindow(Orchid plant, ProfilePhotoRow? row, ReviewedPhoto[] selection) : this()
+    private ProfilePhotoWindow(Orchid plant) : this()
     {
         DataContext = plant;
         _orchidId = plant.Id;
-        if (row is not null)
-        {
-            _editing = row.Photo;
-            _drafts = [new PhotoDraftRow(row)];
-            Title = "Edit photo";
-            SaveAction.Content = "Save changes";
-        }
-        else
-        {
-            _drafts = selection.Select((source, i) => new PhotoDraftRow(source, i + 1)).ToArray();
-            foreach (var draft in _drafts)
-                draft.AddAnyway.IsCheckedChanged += (_, _) => UpdateCount();
-            UpdateCount();
-            if (selection.All(photo => photo.Problem is not null))
-                Message.Text = "No readable photos. Cancel and choose other JPEG, PNG or WebP files.";
-        }
+    }
+
+    internal ProfilePhotoWindow(Orchid plant, ProfilePhotoRow row) : this(plant)
+    {
+        _editing = row.Photo;
+        _drafts = [new PhotoDraftRow(row)];
+        Title = "Edit photo";
+        SaveAction.Content = "Save changes";
         Rows.ItemsSource = _drafts;
+    }
+
+    internal ProfilePhotoWindow(Orchid plant, ReviewedPhoto[] selection, HistoryEntry? target = null,
+        bool forDraft = false) : this(plant)
+    {
+        _forDraft = forDraft;
+        if (target is not null)
+            _eventId = ShowEvent(target);
+        else if (forDraft)
+        {
+            AlbumTitle.Text = "Event photos";
+            DateHint.Text = "Photos use the event date. Save the event to keep these photos.";
+        }
+        var eventPhotos = forDraft || target is not null;
+        _drafts = selection.Select((source, i) => new PhotoDraftRow(source, i + 1, eventPhotos)).ToArray();
+        foreach (var draft in _drafts)
+            draft.AddAnyway.IsCheckedChanged += (_, _) => UpdateCount();
+        UpdateCount();
+        if (selection.All(photo => photo.Problem is not null))
+            Message.Text = "No readable photos. Cancel and choose other JPEG, PNG or WebP files.";
+        Rows.ItemsSource = _drafts;
+    }
+
+    internal ProfilePhotoWindow(Orchid plant, HistoryEntry target, EventPicture[] photos) : this(plant)
+    {
+        _eventId = ShowEvent(target);
+        _captions = photos;
+        _drafts = photos.Select(photo => new PhotoDraftRow(photo)).ToArray();
+        Title = "Edit captions";
+        SaveAction.Content = "Save changes";
+        Rows.ItemsSource = _drafts;
+    }
+
+    private long ShowEvent(HistoryEntry target)
+    {
+        var id = target.EventId ?? throw new ArgumentException("Choose a saved event.", nameof(target));
+        AlbumTitle.Text = "Event photos";
+        DateHint.Text = $"{target.Kind} · {target.DateText} · Event #{id}";
+        return id;
     }
 
     internal async Task<bool> ShowReview(Window owner)
     {
+        RequestedThemeVariant = owner.RequestedThemeVariant;
         if (_editing is null)
-            FitReview(owner);
+            FitReview(_forDraft && owner.Owner is Window workspace ? workspace : owner);
         else
             Width = Math.Min(Width, owner.ClientSize.Width);
 
@@ -97,7 +134,7 @@ public partial class ProfilePhotoWindow : Window
     {
         var first = _drafts[0];
         if (first.Included)
-            first.DateInput.Focus(NavigationMethod.Tab);
+            (first.DateField.IsVisible ? first.DateInput : first.CaptionInput).Focus(NavigationMethod.Tab);
         else if (first.AddAnyway.IsVisible)
             first.AddAnyway.Focus(NavigationMethod.Tab);
         else
@@ -130,6 +167,14 @@ public partial class ProfilePhotoWindow : Window
             return;
         }
 
+        if (_forDraft)
+        {
+            // Transfer just the accepted previews. The editor owns them until removal or dismissal.
+            Accepted = included.Select(row => (row.Import(), row.TakePreview())).ToArray();
+            Close(true);
+            return;
+        }
+
         Editor.IsEnabled = false;
         Message.Text = "Saving…";
         var saved = false;
@@ -137,7 +182,9 @@ public partial class ProfilePhotoWindow : Window
         {
             saved = await SavePhotos(included);
             if (!saved)
-                Message.Text = "This photo is no longer available. Cancel and reopen the profile.";
+                Message.Text = _eventId is null
+                    ? "This photo is no longer available. Cancel and reopen the profile."
+                    : "This event or picture has changed. Cancel and reopen the orchid to review History.";
         }
         catch (PhotoChangedException error)
         {
@@ -168,12 +215,15 @@ public partial class ProfilePhotoWindow : Window
             return Task.Run(() => store.SaveProfilePhoto(_orchidId, photo));
         }
 
-        var files = included.Select(row =>
+        if (_eventId is long id && _captions.Length > 0)
         {
-            var source = row.SourcePhoto!;
-            return new PhotoImport(source.Path, row.Date, row.Caption, source.Digest);
-        }).ToArray();
-        return Task.Run(() => store.ImportSelection(_orchidId, null, files, CancellationToken.None).Length > 0);
+            var changes = _captions.Select((picture, i) =>
+                (picture.Photo.Id, picture.Photo.Key, _drafts[i].Caption)).ToArray();
+            return Task.Run(() => store.SaveEventCaptions(_orchidId, id, changes));
+        }
+
+        var files = included.Select(row => row.Import()).ToArray();
+        return Task.Run(() => store.ImportSelection(_orchidId, _eventId, files, CancellationToken.None).Length > 0);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

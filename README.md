@@ -26,6 +26,10 @@ To record one event for several plants, check their IDs and choose **Add event t
 
 Choose **Add event** beside the History heading and check the plant’s name and ID. Enter a year, month or full date, use **Calendar** to pick a day, or leave the date blank. The timeline uses the event date even when you record it later. Choose **Edit** beside an event to correct it.
 
+For one orchid, choose **Add photos** below the event note. Review the files and optional captions. **Remove from draft** leaves the source file alone. **Save changes** saves the event and its photos together. If a file changed after review, remove it from the draft and select it again.
+
+To add more pictures later, use **Add photos** on the event in History, including in Archive. Check the event number when entries look alike. **Edit captions** changes the pictures’ captions without changing the note. Event photos follow the event date and stay separate from the profile album.
+
 Choose **Pest control** to record a treatment for one orchid or a selection. You can add a note about what you used. Only **Fertilizing** has a separate fertilizer field.
 
 Open **Activity** to find entries by recording time, newest first. **Review entries** takes you straight to a save. Expand a group with **Show entries** or Enter. Click an entry, or press Tab from the group and use the arrow keys to select a plant by name and ID. Choose **View orchid** to inspect its profile and History. Choose **Activity** again to return to the same entry.

@@ -173,6 +173,7 @@ public partial class MainWindow
                 _recoveryDrain = null;
                 // A failed swap keeps the old selection and may have interrupted a preview.
                 QueuePictures(saved: false);
+                QueueEventPictures();
             }
             Workspace.IsEnabled = true;
             MoreAction.Focus(NavigationMethod.Tab);

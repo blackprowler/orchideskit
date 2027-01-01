@@ -14,7 +14,7 @@ public sealed partial class CollectionAppDriver
     private Control SelectedEntry => Require(DiaryDates.ContainerFromIndex(DiaryDates.SelectedIndex));
     private bool SelectedEntryIsMain =>
         VisibleText(SelectedEntry).Any(text => text.Contains(MainLabel, StringComparison.Ordinal));
-    private Image SelectedPicture => Assert.Single(ProfileViewer.GetVisualDescendants().OfType<Image>(),
+    private Image SelectedPicture => Assert.Single(ProfilePhotoScope.GetVisualDescendants().OfType<Image>(),
         image => image.IsEffectivelyVisible);
 
     // Read identity from the accessible selector entry, independently of the heading and actions.

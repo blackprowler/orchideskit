@@ -13,7 +13,7 @@ public sealed partial class CollectionAppDriver
     private const string OpenGallery = "Gallery for profile photos";
     private const string ShowSelected = "Show selected photo";
 
-    private Image[] GalleryPictures => ProfileViewer.GetVisualDescendants().OfType<Image>()
+    private Image[] GalleryPictures => ProfilePhotoScope.GetVisualDescendants().OfType<Image>()
         .Where(image => image.IsEffectivelyVisible).ToArray();
 
     private static Control PhotoTile(Image image) =>
