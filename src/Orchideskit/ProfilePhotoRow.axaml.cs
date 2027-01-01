@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -32,27 +31,7 @@ internal sealed partial class ProfilePhotoRow : ListBoxItem
     internal bool NeedsPicture => !PictureFailed && Picture is null;
     internal bool NeedsThumbnail => _thumbnail is { Source: null };
 
-    internal Button CreateTile(int position)
-    {
-        _thumbnail = new Image { Width = 192, Height = 192, Stretch = Stretch.UniformToFill };
-        AutomationProperties.SetAccessibilityView(_thumbnail, AccessibilityView.Raw);
-        var caption = Photo.Caption.Length == 0 ? $"Photo #{Photo.Id}" : Photo.Caption;
-        var label = new TextBlock
-        {
-            Text = $"{position} · {caption}",
-            TextWrapping = TextWrapping.Wrap,
-            MaxLines = 2,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(6, 4)
-        };
-        var tile = new Button
-        {
-            Classes = { "tile" },
-            Content = new StackPanel { Width = 192, Children = { _thumbnail, label } }
-        };
-        AutomationProperties.SetName(tile, $"{Number.Text}, {DateLabel.Text}, {Photo.Caption}".TrimEnd(' ', ','));
-        return tile;
-    }
+    internal Image CreateThumbnail() => _thumbnail = new Image { Stretch = Stretch.UniformToFill };
 
     internal static Bitmap DecodeThumbnail(byte[] bytes)
     {

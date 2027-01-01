@@ -138,6 +138,19 @@
     <Style Selector="Button.tile:focus /template/ ContentPresenter">
       <Setter Property="BoxShadow" Value="{DynamicResource DialogFocusOutline}" />
     </Style>
+    <Style Selector="ContentControl.eventThumbnail">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="local:EventPicture">
+          <Panel>
+            <Image Source="{Binding Picture}" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock Text="{Binding PreviewStatus}" Classes="caption" TextAlignment="Center"
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Panel>
+        </DataTemplate>
+      </Setter>
+    </Style>
     <Style Selector="Button.photoCommand">
       <Setter Property="ContentTemplate" Value="{StaticResource SectionLink}" />
       <Setter Property="BorderBrush" Value="Transparent" />
@@ -249,7 +262,7 @@
                    IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <FlexPanel x:Name="Tools" Wrap="Wrap" RowSpacing="4" AlignItems="Center">
           <StackPanel Orientation="Horizontal" Spacing="{Binding #Tools.ColumnSpacing}">
-            <Button x:Name="ToggleGallery" TabIndex="3" Classes="viewerIcon">
+            <Button x:Name="ToggleGallery" TabIndex="3" Classes="viewerIcon" ToolTip.Placement="Top">
               <Panel>
                 <Path Classes="lineIcon" HorizontalAlignment="Center" IsVisible="{Binding !#Gallery.IsVisible}"
                       Data="M2 2H8V8H2Z M12 2H18V8H12Z M2 12H8V18H2Z M12 12H18V18H12Z" />

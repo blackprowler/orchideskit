@@ -61,8 +61,9 @@ public partial class MainWindow
     private async Task<ReviewedPhoto[]> ChoosePhotos(OrchidStore store, long orchidId, bool replace, long? eventId = null)
     {
         Message.Text = "Choosing photos…";
-        var title = eventId is null ? "Add profile photos" : "Add event photos";
-        var paths = await PhotoPicker.Choose(this, PickPhotoPaths, replace ? "Replace profile photo" : title, replace);
+        var album = eventId is null ? "profile" : "event";
+        var title = replace ? $"Replace {album} photo" : $"Add {album} photos";
+        var paths = await PhotoPicker.Choose(this, PickPhotoPaths, title, replace);
         if (paths.Length == 0)
             return [];
 
@@ -256,7 +257,7 @@ public partial class MainWindow
         if (PhotoAlbum.Main is { NeedsPicture: true } main)
             yield return (main, false);
 
-        if (!PhotoAlbum.Gallery.IsVisible)
+        if (!PhotoAlbum.Gallery.IsVisible || PhotoAlbum.ShowingEvents)
             yield break;
         foreach (var row in PhotoAlbum.Photos)
         {
@@ -272,7 +273,8 @@ public partial class MainWindow
             await _pictureLoad;
             if (!CurrentPicture(request))
                 return;
-            if (PhotoAlbum.EventPreview is { Picture: null, Failed: false } picture && OrchidList.SelectedItem is Orchid owner)
+            if (!PhotoAlbum.Gallery.IsVisible && PhotoAlbum.EventPreview is { Picture: null, Failed: false } picture &&
+                OrchidList.SelectedItem is Orchid owner)
             {
                 await LoadDiaryPicture(store, request, owner.Id, picture);
                 if (!CurrentPicture(request))
@@ -284,8 +286,8 @@ public partial class MainWindow
                 if (!CurrentPicture(request))
                     return;
             }
-            if (PhotoAlbum.LoadingOriginal && PhotoAlbum.Selected is { } selected && OrchidList.SelectedItem is Orchid plant)
-                await LoadOriginal(store, request, plant.Id, selected.Photo);
+            if (PhotoAlbum.LoadingOriginal && OrchidList.SelectedItem is Orchid plant)
+                await LoadSelectedOriginal(store, request, plant.Id);
         }
         finally
         {
@@ -293,19 +295,36 @@ public partial class MainWindow
         }
     }
 
-    private async Task LoadOriginal(OrchidStore store, int request, long orchidId, ProfilePhoto photo)
+    private Task LoadSelectedOriginal(OrchidStore store, int request, long orchidId)
     {
+        if (PhotoAlbum.EventPreview is { } picture)
+        {
+            var observer = EventOriginalRead;
+            return LoadOriginal(() => store.EventOriginal(orchidId, picture.Photo, observer),
+                () => CurrentDiaryPicture(store, request, orchidId, picture));
+        }
+        if (PhotoAlbum.Selected?.Photo is { } photo)
+            return LoadOriginal(() => store.ProfileOriginal(orchidId, photo),
+                () => CurrentPicture(request) && PhotoAlbum.Selected?.Photo == photo);
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadOriginal(Func<byte[]> read, Func<bool> stillSelected)
+    {
+        if (!stillSelected())
+            return;
+
         try
         {
-            var original = await Task.Run(() => ProfileAlbum.DecodeOriginal(store.ProfileOriginal(orchidId, photo)));
-            if (CurrentPicture(request) && PhotoAlbum.Selected?.Photo == photo && PhotoAlbum.LoadingOriginal)
+            var original = await Task.Run(() => ProfileAlbum.DecodeOriginal(read()));
+            if (stillSelected() && PhotoAlbum.LoadingOriginal)
                 PhotoAlbum.ShowOriginal(original);
             else
                 original.Dispose();
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
-            if (CurrentPicture(request))
+            if (stillSelected() && PhotoAlbum.LoadingOriginal)
                 PhotoAlbum.OriginalFailed();
         }
     }

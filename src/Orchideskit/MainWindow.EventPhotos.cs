@@ -68,17 +68,21 @@ public partial class MainWindow
 
     private void QueueEventPictures(string? confirmation = null)
     {
-        if (_store is not { } store || _eventPictures.Length == 0 || _closeAfterReads || _recoveryDrain is not null)
+        if (_store is not { } store || OrchidList.SelectedItem is not Orchid plant ||
+            _eventPictures.Length == 0 || _closeAfterReads || _recoveryDrain is not null)
             return;
 
         _pendingReads++;
-        _pictureLoad = LoadEventPictures(store, _timelineRequest, confirmation);
+        _pictureLoad = LoadEventPictures(store, _timelineRequest, plant.Id, confirmation);
     }
 
     private bool CurrentEventPictures(int request) =>
         request == _timelineRequest && !_closeAfterReads && _recoveryDrain is null;
 
-    private async Task LoadEventPictures(OrchidStore store, int request, string? confirmation)
+    private bool CurrentEventPictures(OrchidStore store, int request, long orchidId) =>
+        CurrentEventPictures(request) && _store == store && OrchidList.SelectedItem is Orchid plant && plant.Id == orchidId;
+
+    private async Task LoadEventPictures(OrchidStore store, int request, long orchidId, string? confirmation)
     {
         try
         {
@@ -87,10 +91,10 @@ public partial class MainWindow
             await _pictureLoad;
             foreach (var picture in _eventPictures)
             {
-                if (!CurrentEventPictures(request))
+                if (!CurrentEventPictures(store, request, orchidId))
                     return;
                 if (picture.Picture is null && !picture.Failed)
-                    await LoadEventPicture(store, request, picture, confirmation);
+                    await LoadEventPicture(store, request, orchidId, picture, confirmation);
             }
         }
         finally
@@ -99,17 +103,18 @@ public partial class MainWindow
         }
     }
 
-    private async Task LoadEventPicture(OrchidStore store, int request, EventPicture picture, string? confirmation)
+    private async Task LoadEventPicture(OrchidStore store, int request, long orchidId, EventPicture picture,
+        string? confirmation)
     {
         try
         {
-            var bytes = await Task.Run(() => store.EventThumbnail(picture.Photo));
-            if (CurrentEventPictures(request))
+            var bytes = await Task.Run(() => store.EventThumbnail(orchidId, picture.Photo));
+            if (CurrentEventPictures(store, request, orchidId))
                 picture.Show(bytes);
         }
         catch (Exception error) when (IsPhotoFailure(error))
         {
-            if (!CurrentEventPictures(request))
+            if (!CurrentEventPictures(store, request, orchidId))
                 return;
             picture.Clear(failed: true);
             OfferHistoryPhotoReload(error, confirmation);

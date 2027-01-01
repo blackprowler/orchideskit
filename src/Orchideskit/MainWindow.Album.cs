@@ -23,10 +23,10 @@ public partial class MainWindow
         PhotoAlbum.ProfileChoice.Click += SwitchAlbum;
         PhotoAlbum.EventChoice.Click += SwitchAlbum;
         PhotoAlbum.AddAction.Click += OpenPhotos;
-        PhotoAlbum.EditAction.Click += OpenPhotos;
+        PhotoAlbum.EditAction.Click += ChangeDiaryPhoto;
         PhotoAlbum.MainAction.Click += OpenPhotos;
-        PhotoAlbum.ReplaceAction.Click += OpenPhotos;
-        PhotoAlbum.RemoveAction.Click += RemoveDiaryPhoto;
+        PhotoAlbum.ReplaceAction.Click += ChangeDiaryPhoto;
+        PhotoAlbum.RemoveAction.Click += ChangeDiaryPhoto;
         PhotoAlbum.ReloadAction.Click += ReloadPhotos;
         PhotoAlbum.PicturesRequested += () => QueuePictures(saved: false);
         PhotoAlbum.ScreenRequested += ToggleScreen;

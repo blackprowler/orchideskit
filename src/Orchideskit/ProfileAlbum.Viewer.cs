@@ -180,7 +180,7 @@ internal sealed partial class ProfileAlbum
     {
         if (!e.GetCurrentPoint(Stage).Properties.IsLeftButtonPressed || _drag is not null)
             return;
-        if (e.ClickCount == 2)
+        if (e.ClickCount == 2 && !ShowingEvents)
         {
             e.Handled = true;
             ScreenRequested?.Invoke();

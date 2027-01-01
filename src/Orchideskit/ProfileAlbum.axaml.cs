@@ -19,8 +19,8 @@ internal sealed partial class ProfileAlbum : UserControl
         Rows.SelectionChanged += SelectPhoto;
         Rows.Tapped += (_, _) =>
         {
-            if (Gallery.IsVisible && Selected is { IsPointerOver: true })
-                ShowInViewer(_position);
+            if (Gallery.IsVisible && Rows.SelectedItem is ListBoxItem { IsPointerOver: true })
+                ShowInViewer(PhotoIndex);
         };
         // The row can resize before the list has arranged its new viewport. ScrollChanged
         // alone comes too late for the new offset to take effect in the same layout pass.
@@ -75,15 +75,13 @@ internal sealed partial class ProfileAlbum : UserControl
 
     private void FitDates()
     {
-        // DesiredSize includes each row's margin. Reserve the tallest row so a wrapped
-        // main photo label also fits before the collector selects it with the pointer.
         if (Grid.GetRow(Rows) == 0)
             Rows.MaxHeight = 460;
-        else if (Rows.ItemCount > 0)
+        else if (!ShowingEvents && Rows.ItemCount > 0)
         {
+            // A wrapped main photo label should fit even before the pointer selects it.
             var tallest = Rows.Items.Cast<ListBoxItem>().Max(row => row.DesiredSize.Height);
-            // A long note should scroll inside the event list, leaving room for the preview.
-            Rows.MaxHeight = (ShowingEvents ? Math.Min(tallest, 120) : tallest) + Rows.BorderThickness.Top;
+            Rows.MaxHeight = tallest + Rows.BorderThickness.Top;
         }
         RevealDate();
     }
@@ -99,14 +97,14 @@ internal sealed partial class ProfileAlbum : UserControl
             surface.Height = Math.Max(Gallery.IsVisible ? 220 : 108, Math.Floor(available));
             return;
         }
-        if (!Stage.IsEffectivelyVisible || Diary.Bounds.Width >= 660 || Stage.Bounds.Height <= 0)
+        if (!Stage.IsEffectivelyVisible || Diary.Bounds.Width >= 660 || Stage.DesiredSize.Height <= 0)
             return;
 
-        var otherContent = AlbumBody.DesiredSize.Height - Stage.Bounds.Height;
-        // When Add photos needs another line, let the preview yield space for the
-        // selected date. Keep at least twice the height of the step buttons.
+        // AlbumBody can resize before Stage is arranged. Use the same measure pass for both.
+        var otherContent = AlbumBody.DesiredSize.Height - Stage.DesiredSize.Height;
+        // Let event details and wrapped commands take room down to two step-button heights.
         var wrapped = AddAction.IsVisible && AlbumAdd.Bounds.Top >= AlbumChoices.Bounds.Bottom;
-        Stage.Height = Math.Clamp(Math.Floor(viewportHeight - otherContent), wrapped ? 80 : 108, 178);
+        Stage.Height = Math.Clamp(Math.Floor(viewportHeight - otherContent), ShowingEvents || wrapped ? 80 : 108, 178);
     }
 
     internal void RevealFocus()
@@ -119,8 +117,17 @@ internal sealed partial class ProfileAlbum : UserControl
     // would move the arrows out from under the pointer every time the collector steps.
     private void RevealDate()
     {
-        if (!Rows.IsVisible || Rows.SelectedItem is not ListBoxItem row ||
-            Rows.Scroll is not { } scroll || scroll.Viewport.Height <= 0)
+        if (!Rows.IsVisible || Rows.SelectedItem is not ListBoxItem row)
+            return;
+
+        if (row is EventDate && Grid.GetRow(Rows) == 1)
+        {
+            // Reserve one measured event, including its margin. A long note on a different
+            // date must not push this selection below the viewer and its wrapped commands.
+            var height = row.DesiredSize.Height;
+            Rows.MaxHeight = (height > 0 ? Math.Min(height, 120) : 120) + Rows.BorderThickness.Top;
+        }
+        if (Rows.Scroll is not { } scroll || scroll.Viewport.Height <= 0)
             return;
 
         var y = scroll.Offset.Y;
@@ -188,8 +195,7 @@ internal sealed partial class ProfileAlbum : UserControl
         EventHeading.Content = null;
         EmptyAlbum.Text = null;
         Gallery.IsVisible = false;
-        Tiles.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
-        Tiles.Children.Clear();
+        ClearTiles();
         foreach (var row in Photos)
             row.ClearThumbnail();
     }
@@ -233,7 +239,6 @@ internal sealed partial class ProfileAlbum : UserControl
         Caption.Text = photo.Caption;
         MainStatus.IsVisible = photo.Main;
         MainAction.IsVisible = !photo.Main;
-        ToggleGallery.IsVisible = Rows.ItemCount > 1;
         foreach (var action in new[] { EditAction, MainAction, ReplaceAction, RemoveAction })
             AutomationProperties.SetName(action, $"{action.Content} #{photo.Id}, {DateLabel.Text}");
         SetGrid(false);
@@ -250,63 +255,12 @@ internal sealed partial class ProfileAlbum : UserControl
         PictureStatus.Text = failed ? "Photo unavailable" : "Loading photo…";
     }
 
-    private void SetGrid(bool grid)
+    private void SelectPicture(int index)
     {
-        Gallery.IsVisible = grid;
-        Stage.IsVisible = Commands.IsVisible = !grid;
-        Caption.IsVisible = !grid && !string.IsNullOrEmpty(Caption.Text);
-        Previous.IsVisible = Next.IsVisible = PhotoCount > 1;
-        Previous.IsEnabled = PhotoIndex > 0;
-        Next.IsEnabled = PhotoIndex + 1 < PhotoCount;
-        Position.Text = grid ? $"{PhotoCount} photos" : $"{PhotoIndex + 1} of {PhotoCount}";
-        var hint = grid ? "Show selected photo" : "Gallery for profile photos";
-        AutomationProperties.SetName(ToggleGallery, hint);
-        ToolTip.SetTip(ToggleGallery, hint);
-        if (!_opening)
-            PicturesRequested?.Invoke();
-    }
-
-    private void ToggleGrid()
-    {
-        if (Gallery.IsVisible)
-        {
-            ShowInViewer(_position);
-            return;
-        }
-
-        if (Tiles.Children.Count == 0)
-        {
-            foreach (var row in Photos)
-                Tiles.Children.Add(row.CreateTile(Tiles.Children.Count + 1));
-        }
-        for (var index = 0; index < Tiles.Children.Count; index++)
-            Tiles.Children[index].Classes.Set("picked", index == _position);
-
-        if (LoadingOriginal)
-            ResetInspection(showPreview: true);
-        SetGrid(true);
-        UpdateLayout();
-        FocusControl(Tiles.Children[_position]);
-    }
-
-    private void PickTile(object? sender, RoutedEventArgs e)
-    {
-        if (e.Source is Button tile)
-        {
-            if (Tiles.Children[_position] == tile)
-                ResetInspection(showPreview: true);
-            ShowInViewer(Tiles.Children.IndexOf(tile));
-        }
-    }
-
-    private void ShowInViewer(int index)
-    {
-        if (index == _position)
-            SetGrid(false);
+        if (Rows.SelectedItem is EventDate date)
+            ShowEventPhoto(date, index);
         else
             Rows.SelectedIndex = index;
-        UpdateLayout();
-        FocusControl(Next.IsEnabled ? Next : Previous);
     }
 
     private static void FocusControl(Control control)
@@ -330,10 +284,7 @@ internal sealed partial class ProfileAlbum : UserControl
             navigation = ReloadAction;
         var dates = Rows.IsKeyboardFocusWithin;
         var choosingMain = MainAction.IsFocused;
-        if (Rows.SelectedItem is EventDate date)
-            ShowEventPhoto(date, target);
-        else
-            Rows.SelectedIndex = target;
+        SelectPicture(target);
         if (navigation is { IsEnabled: false } or { IsVisible: false })
             FocusControl(Next.IsEnabled ? Next : Previous);
         else if (choosingMain && !MainAction.IsVisible)
@@ -346,7 +297,7 @@ internal sealed partial class ProfileAlbum : UserControl
     {
         if (!IsEffectivelyEnabled || Rows.SelectedItem is null)
             return;
-        if (!ShowingEvents && !Gallery.IsVisible && InspectKey(e))
+        if (!Gallery.IsVisible && InspectKey(e))
         {
             e.Handled = true;
             return;
@@ -357,7 +308,7 @@ internal sealed partial class ProfileAlbum : UserControl
         if (Gallery.IsVisible && Rows.IsKeyboardFocusWithin && e.Key is Key.Enter or Key.Space)
         {
             e.Handled = true;
-            ShowInViewer(_position);
+            ShowInViewer(PhotoIndex);
         }
         else if (Gallery.IsVisible)
             NavigateTiles(e);
@@ -366,29 +317,5 @@ internal sealed partial class ProfileAlbum : UserControl
             e.Handled = true;
             Step(e.Key == Key.Left ? -1 : 1);
         }
-    }
-
-    private void NavigateTiles(KeyEventArgs e)
-    {
-        if (e.Source is not Button tile || !Tiles.Children.Contains(tile))
-            return;
-
-        var tiles = Tiles.Children;
-        var columns = tiles.TakeWhile(item => item.Bounds.Top < tiles[0].Bounds.Bottom).Count();
-        var delta = e.Key switch
-        {
-            Key.Up => -columns,
-            Key.Down => columns,
-            Key.Left => -1,
-            Key.Right => 1,
-            _ => 0
-        };
-        if (delta == 0)
-            return;
-
-        e.Handled = true;
-        var target = tiles.IndexOf(tile) + delta;
-        if (target >= 0 && target < tiles.Count)
-            FocusControl(tiles[target]);
     }
 }

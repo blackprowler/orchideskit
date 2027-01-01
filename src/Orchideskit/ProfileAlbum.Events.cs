@@ -7,10 +7,10 @@ internal sealed partial class ProfileAlbum
 {
     private sealed class EventDate : ListBoxItem
     {
-        internal EventDate(HistoryEntry entry, EventPhoto[] photos)
+        internal EventDate(HistoryEntry entry, EventPicture[] pictures)
         {
             Entry = entry;
-            Photos = photos;
+            Pictures = pictures;
             Classes.Add("eventDate");
             Content = entry;
             AutomationProperties.SetName(this, $"Event #{entry.EventId}, {entry.Description}");
@@ -18,7 +18,7 @@ internal sealed partial class ProfileAlbum
 
         protected override Type StyleKeyOverride => typeof(ListBoxItem);
         internal HistoryEntry Entry { get; }
-        internal EventPhoto[] Photos { get; }
+        internal EventPicture[] Pictures { get; }
     }
 
     private long? _eventId;
@@ -33,7 +33,7 @@ internal sealed partial class ProfileAlbum
     internal EventPicture? EventPreview { get; private set; }
 
     private int PhotoIndex => ShowingEvents ? _eventPosition : _position;
-    private int PhotoCount => Rows.SelectedItem is EventDate date ? date.Photos.Length : Rows.ItemCount;
+    private int PhotoCount => Rows.SelectedItem is EventDate date ? date.Pictures.Length : Rows.ItemCount;
 
     private void SetAlbum(bool events)
     {
@@ -42,8 +42,8 @@ internal sealed partial class ProfileAlbum
         MarkChoice(ProfileChoice, !events);
         MarkChoice(EventChoice, events);
         AutomationProperties.SetName(Rows, events ? "Event photos" : "Profile photos");
-        ProfilePhotoHeading.IsVisible = AddAction.IsVisible = Tools.IsVisible = !events;
-        EditAction.IsVisible = MainChoice.IsVisible = ReplaceAction.IsVisible = !events;
+        ProfilePhotoHeading.IsVisible = AddAction.IsVisible = MainChoice.IsVisible = !events;
+        EnterScreen.IsVisible = !events && !ExitScreen.IsVisible;
         EventHeading.IsVisible = events;
         ShowFeedback();
         if (!ExitScreen.IsVisible && Diary.Bounds.Width > 0)
@@ -93,7 +93,7 @@ internal sealed partial class ProfileAlbum
             _eventPosition = 0;
         }
 
-        var groups = pictures.ToLookup(picture => picture.Photo.EventId, picture => picture.Photo);
+        var groups = pictures.ToLookup(picture => picture.Photo.EventId);
         var dates = new List<EventDate>();
         foreach (var entry in history)
         {
@@ -119,9 +119,9 @@ internal sealed partial class ProfileAlbum
         var index = 0;
         if (_eventId == date.Entry.EventId)
         {
-            index = Array.FindIndex(date.Photos, photo => photo.Id == _eventPhotoId);
+            index = Array.FindIndex(date.Pictures, picture => picture.Photo.Id == _eventPhotoId);
             if (index < 0)
-                index = _eventPosition < date.Photos.Length ? _eventPosition : 0;
+                index = _eventPosition < date.Pictures.Length ? _eventPosition : 0;
         }
         _eventId = date.Entry.EventId;
         EventHeading.Content = date.Entry;
@@ -130,16 +130,22 @@ internal sealed partial class ProfileAlbum
 
     private void ShowEventPhoto(EventDate date, int index)
     {
-        ClearEventPreview();
+        // Stepping within one event keeps the date selected, so SelectPhoto won't reset the viewer.
+        if (EventPreview is not null)
+        {
+            ResetInspection();
+            ClearEventPreview();
+        }
         _eventPosition = index;
-        var photo = date.Photos[index];
+        var photo = date.Pictures[index].Photo;
         _eventPhotoId = photo.Id;
         // The diary owns just this fitted image. History keeps its independent square thumbnails.
         EventPreview = new EventPicture(photo);
         Number.Text = EventPreview.Label;
         Caption.Text = photo.Caption;
-        AutomationProperties.SetName(RemoveAction,
-            $"Remove photo {index + 1} of {date.Photos.Length}, {date.Entry.Kind}, {date.Entry.DateText}, Event #{photo.EventId}");
+        var target = $"#{photo.Id}, {index + 1} of {PhotoCount}, {date.Entry.Kind}, {date.Entry.DateText}, Event #{photo.EventId}";
+        foreach (var action in new[] { EditAction, ReplaceAction, RemoveAction })
+            AutomationProperties.SetName(action, $"{action.Content} {target}");
         DisplayPicture();
         SetGrid(false);
     }

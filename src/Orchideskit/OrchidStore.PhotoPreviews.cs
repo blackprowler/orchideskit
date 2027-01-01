@@ -84,9 +84,23 @@ public sealed partial class OrchidStore
     internal byte[] ProfilePicture(ProfilePhoto photo, bool thumbnail) =>
         ReadPicture(photo.Id, photo.Key, thumbnail ? 384 : null);
 
-    internal byte[] EventThumbnail(EventPhoto photo) => ReadPicture(photo.Id, photo.Key, 192);
+    internal byte[] EventThumbnail(long orchidId, EventPhoto photo) =>
+        ReadEventPicture(orchidId, photo, frame => LoadPreview(photo.Id, frame) is { } preview
+            ? PhotoImage.Inspect(preview.Bytes, 192).Thumbnail
+            : null);
 
-    internal byte[] EventPreview(long orchidId, EventPhoto photo)
+    internal byte[] EventPreview(long orchidId, EventPhoto photo) =>
+        ReadEventPicture(orchidId, photo, frame => LoadPreview(photo.Id, frame)?.Bytes);
+
+    internal byte[] EventOriginal(long orchidId, EventPhoto photo, Action<long>? verified) =>
+        ReadEventPicture(orchidId, photo, frame =>
+        {
+            var bytes = ReadOriginal(frame);
+            verified?.Invoke(photo.Id);
+            return bytes;
+        });
+
+    private byte[] ReadEventPicture(long orchidId, EventPhoto photo, Func<PhotoFrame, byte[]?> read)
     {
         // A move or event removal can invalidate the selection without changing the file key.
         // ReadPictureTarget closes its reader before any file access or preview publication.
@@ -95,9 +109,9 @@ public sealed partial class OrchidStore
         using var command = connection.CreateCommand();
         BindPictureTarget(command, orchidId, photo.EventId, photo.Id, photo.Key);
         var frame = ReadPictureTarget(command);
-        if (frame is null || LoadPreview(photo.Id, frame) is not { } preview || ReadPictureTarget(command) != frame)
+        if (frame is null || read(frame) is not { } bytes || ReadPictureTarget(command) != frame)
             throw new IOException("The event photo is no longer available as shown.");
-        return preview.Bytes;
+        return bytes;
     }
 
     private byte[] ReadPicture(long id, string key, int? thumbnailEdge)

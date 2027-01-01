@@ -156,7 +156,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Done | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Done | M2-02b, M2-02c |
-| [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Backlog | M2-04a |
+| [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | In progress | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Backlog | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
 | [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
@@ -361,19 +361,19 @@ References [Diary design](../design/README.md#m2-photo-diary), [History](../../s
 
 #### M2-04b Inspect previews and originals
 
-Decisions D117, D123, D133, D134, D136, D137, D140, D144, D157, D158. Use a photo with prepared edits to check [viewer controls](#diary-layout). M2-03 repeats the check with edits saved in the app.
+Decisions D117, D123, D133, D134, D136, D137, D140, D144, D157, D158, D166. Use a photo with prepared edits to check [viewer controls](#diary-layout). M2-03 repeats the check with edits saved in the app.
 
 Checks C02, C06, C11.
 
 References [Diary design](../design/README.md#m2-photo-diary), [Viewer sketch](../design/sketches/m2-photo-diary.html).
 
-- [ ] In each album, open the grid, choose a picture and return to it from the viewer. Keep the selection, caption and position. Compare the action order and icons with scene 3.
-- [ ] On a second profile photo, edit the caption and choose **Set as main photo**. Verify the profile and sidebar. Cancel removal and retain the selected picture. Repeat editing and cancellation on a Bloom. The event picture never offers **Set as main photo**.
-- [ ] Browse optimized copies. Choose **Open original** on the main photo, then return to the same album selection.
-- [ ] Resize the workspace with a landscape photo, then a portrait. Keep the main picture and sidebar thumbnail square. Open the diary and verify the saved framing is unchanged.
-- [ ] Try the [diary layout](#diary-layout) wide, narrow and wide again with the second picture selected. Open a detail at full resolution, then return to the same album, picture and reading position. Enter from History and return to the same event. Keep the search and selected orchid intact.
-- [ ] Using only the keyboard, step between pictures, zoom in, pan to an edge, zoom out and fit the whole picture again. Check that the view recenters and the zoom indicator returns to **Fit**. Repeat by pointer. Check the caption follows the selected photo and that inspecting a detail leaves the saved crop, rotation and original untouched.
-- [ ] Navigate multiple profile pictures by keyboard and pointer. Check captions and position, open the original, then return to the same selection. Check rapid navigation with large originals.
+- [x] In each album, open the grid, choose a picture and return to it from the viewer. Keep the selection, caption and position. Compare the action order and icons with scene 3.
+- [x] On a second profile photo, edit the caption and choose **Set as main photo**. Verify the profile and sidebar. Cancel removal and retain the selected picture. Repeat editing and cancellation on a Bloom. The event picture never offers **Set as main photo**.
+- [x] Browse optimized copies. Choose **Open original** on the main photo, then return to the same album selection.
+- [x] Resize the workspace with a landscape photo, then a portrait. Keep the main picture and sidebar thumbnail square. Open the diary and verify the saved framing is unchanged.
+- [x] Try the [diary layout](#diary-layout) wide, narrow and wide again with the second picture selected. Open a detail at full resolution, then return to the same album, picture and reading position. Enter from History and return to the same event. Keep the search and selected orchid intact.
+- [x] Using only the keyboard, step between pictures, zoom in, pan to an edge, zoom out and fit the whole picture again. Check that the view recenters and the zoom indicator returns to **Fit**. Repeat by pointer. Check the caption follows the selected photo and that inspecting a detail leaves the saved crop, rotation and original untouched.
+- [x] Navigate multiple profile pictures by keyboard and pointer. Check captions and position, open the original, then return to the same selection. Check rapid navigation with large originals.
 
 #### M2-04c View full screen and return to History
 
@@ -489,6 +489,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D163 | M2-02b | **Approved · Tier 3.** [Correct one event photo](#d163-correct-one-event-photo) from History, then return to the source event. |
 | D164 | M2-02c | **Approved · Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
 | D165 | M2-04a | **Approved · Tier 3.** [Browse both albums](#d165-browse-both-albums) in one diary and return to the opening profile or History event. |
+| D166 | M2-04b | **Reviewed · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
 
 ### D145 Photo storage and recovery
 
@@ -624,6 +625,14 @@ Keep the opening orchid, event, photo and file key separate from the current sel
 
 Reuse the existing photo queue, [correction safeguards](#d163-correct-one-event-photo) and [late read checks](#d152-profile-photo-failures-and-late-previews). Check the collection, orchid, album, event and picture before displaying a result. Drain pending reads before recovery or lock release, even when the next collection uses the same IDs. Preserve the saved state on failure and offer reload after a failed refresh. No schema or backup change.
 
+### D166 Inspect previews and originals
+
+Extend the [profile viewer](#d160-profile-viewer) to [Event photos](#d165-browse-both-albums). Keep the selected event and show only its pictures in the grid, in import order. Moving focus through tiles leaves the selection unchanged until activation. Choosing a picture fits its saved preview. **Open original** shows the stored image at full resolution with camera orientation only. **Back to preview** or Escape restores the edited picture. Zoom and pan never change the saved framing.
+
+Edit only the selected caption. Preserve the event date and note. Keep [replacement and removal safeguards](#d163-correct-one-event-photo). Only profile photos can be main. Leave event full screen to M2-04c.
+
+Reuse the History thumbnails and the existing photo queue. Check the live orchid, event, photo and file key before and after each read. Discard results from superseded requests. Keep the preview on an original read failure and allow retry. Drain reads before recovery or lock release. No change to storage or backup formats.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -701,6 +710,35 @@ Reuse the existing photo queue, [correction safeguards](#d163-correct-one-event-
 - 2027-01-01 · The collector accepted M2-02c at `5cba74f` after the [session photo review](#m2-02c-session-photo-review).
 - 2027-01-01 · The collector approved reusing the [profile viewer](#m2-01b-viewer-review) as shown for M2-04a only. See [D165](#d165-browse-both-albums).
 - 2027-01-01 · The collector accepted M2-04a at `7ef0d8e` after the [diary review](#m2-04a-diary-review).
+- 2027-01-01 · The collector approved reusing the windowed viewer for M2-04b. The [viewer review](#m2-04b-viewer-review) is ready for the collector.
+
+### M2-04b viewer review
+
+**Scope.** The collector approved reusing the windowed layout in [scene 3](../design/sketches/m2-photo-diary.html). The [gallery](../../src/Orchideskit/ProfileAlbum.Gallery.cs) borrows the selected event’s thumbnails. [Event actions](../../src/Orchideskit/MainWindow.EventDiary.cs) reuse the caption editor and confirmation dialogs. The [original](../../src/Orchideskit/OrchidStore.PhotoPreviews.cs) is checked against the saved digest before decoding. See [D166](#d166-inspect-previews-and-originals).
+
+**Baseline and Red.** At `f695577`, the 26 files from [M2-04a](#m2-04a-diary-review), SDK 10.0.405 and locked dependencies matched the previous 1,453 .NET and 49 Python passes. All 19 [original cases](../../tests/Orchideskit.Tests/Specs/Workflows/EventViewerOriginalSpecs.cs) failed on missing **Open original**. The first read changes passed 221 existing cases. All eight [gallery](../../tests/Orchideskit.Tests/Specs/Workflows/EventViewerGallerySpecs.cs) and six [action](../../tests/Orchideskit.Tests/Specs/Workflows/EventViewerActionSpecs.cs) cases then failed on the missing controls. No skips. Linux logs are under `artifacts/m204b/` in `red1.log`, `read-package.log` and `red2.log`.
+
+**Layout and review.** The first integration passed 117 of 118. At 720×600 a long note on another event pushed the selected row to y=601. Measuring the selected row and sizing the picture in the same layout pass restored visibility. Moving gallery methods out of the 448-line control cleared code health. All 118 passed (`build2.log`). Independent review found a late thumbnail could appear under its old Bloom after a move. Both [regressions](../../tests/Orchideskit.Tests/Specs/Workflows/EventViewerThumbnailRegressionSpecs.cs) showed the wrong 64×96 image. [History](../../src/Orchideskit/MainWindow.EventPhotos.cs) now checks the owner and request, and the store checks the live event and file key around thumbnail generation. Both passed including reload (`red3.log`, `build3.log`). Pi cleared all 20 files in `build3.sha` (`34c665fe524c`).
+
+**Linux desktop.** The [approved controls](../design/README.md#m2-photo-diary) matched the running diary on CachyOS under Xvfb. Both themes covered the grid, selection by pointer and keyboard, zoom, drag, Fit, original and return, single-caption save, cancelling removal, resizing and focus on the opening count. The designer reviewed 1280×800 and 720×600 at 1× and the light grid and narrow view at 1.5×. See `desktop/report.txt` for these checks and `artifacts/m204b/index.html` for the walkthrough, including the later corrections.
+
+**Final Linux desktop.** The corrected grid showed the current thumbnails in both themes. At 720×600, Right and Enter opened picture 2 of 6 and widening preserved it. With **Vanda** in search, returning to the scrolled preview restored its focus and 64×64 bounds at (436, 558). Dark 1.5× app scaling covered the grid, caption editor and profile main choice.
+
+**Linux performance.** The isolated fixture had 91 photos, including 86 on one event and four 3600×2400 JPEGs with camera orientation. One keyboard selection took 157 ms through AT-SPI. Fifteen rapid steps ended at 18 of 86. A damaged original left the preview visible. Restoring it allowed retry. Peak resident memory was about 403 MiB. The last sample measured 7,909,520 bytes of originals, 4,219,885 of optimized images and 65,536 of other collection files. These synthetic samples set no general bound. See `desktop-final/report.txt`.
+
+**Profile and pointer checks.** In both themes the second profile photo kept its caption and main status after original inspection and removal cancellation. Portrait and landscape fixtures kept their framing in the square profile and sidebar through wide, narrow and wide again. See `desktop-repeat/report.txt`.
+
+The Linux desktop exposed a native popup problem. After selecting event picture 2, open the original, return to its preview, hover over **Gallery** until the tooltip appears and move directly to the center of **Edit photo**. In both themes the tooltip covered the target and the first click missed. A gradual approach worked. Placing the [tooltip](../../src/Orchideskit/ProfileAlbum.axaml) above Gallery left 24 pixels between it and the action row on the 1280×800 display. All six native replays opened the correct editor on the first click and Escape restored focus. Compare `click/report.txt` and `click-final/report.txt`. Pi cleared the final 20 files in `build4.sha` (`30431a9e6599`).
+
+**Linux Green.** On `f695577` plus those 20 files, `bash scripts/scratch.sh verify` passed locked restore, whitespace, code health, formatting, Debug build and security. All 1,488 .NET tests passed with no failures or skips. All 49 Python tests passed. Line coverage was 94.0% overall, 100% for Orchid and 95.5% for OrchidStore. See `verify-final.log`.
+
+**Windows 11 Pro, build 26300.** Before the tooltip correction, the disposable checkout matched all 20 files. Locked restore and Release build passed with zero warnings or errors. All 273 focused tests passed with no skips, including all 35 new cases. Programmatic UI Automation checked event selection, grid switching, History return, removal cancellation and caption cancellation and save. An earlier run checked zoom, Fit and return from the original on the unchanged viewer. After an overlapping probe interrupted scratch cleanup, the worker inspected and removed the two generated files. The final probes ran sequentially.
+
+The 46-picture event exposed all tiles in 2.303 seconds including a fixed two-second wait. Peak working set at observation was 183,984,128 bytes. The sample included 52 originals (397,948 bytes), 52 previews (49,703 bytes) and no visible temporary files at that point. See `%TEMP%\m204b-final-report.txt`. The worker reversed the patch. The clean checkout was removed and its branch kept.
+
+After the tooltip correction, the final Windows Release build had zero warnings and errors. All 120 focused cases passed without skips. UI Automation verified the event gallery, editing picture 2, cancelling and retaining the selection. It could not measure the native tooltip position. See `%TEMP%\m204b-tooltip-report.txt`. The patch was reversed and the clean checkout removed with its branch retained.
+
+**Still open.** Windows visual checks, exact window sizes, theme and scaling coverage, focus return, pan and rapid original changes. Both platforms still need physical input, spoken screen reader output, independent OS text scaling, representative camera workloads and peak temporary and safety-copy storage measurements. The [earlier gaps](#m2-04a-diary-review) remain open.
 
 ### M2-04a diary review
 
@@ -1311,4 +1349,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-04a accepted.** See the [diary review](#m2-04a-diary-review) for [D165](#d165-browse-both-albums). Stop here. [M2-04b](#m2-04b-inspect-previews-and-originals) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
+**M2-04b awaits collector review.** Review [the windowed viewer](#m2-04b-viewer-review) in `artifacts/m204b/index.html`. Check the grid, original and return, caption editing and removal cancellation. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open.
