@@ -156,7 +156,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Done | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Done | M2-02b, M2-02c |
-| [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | In progress | M2-04a |
+| [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Backlog | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
 | [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
@@ -489,7 +489,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D163 | M2-02b | **Approved · Tier 3.** [Correct one event photo](#d163-correct-one-event-photo) from History, then return to the source event. |
 | D164 | M2-02c | **Approved · Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
 | D165 | M2-04a | **Approved · Tier 3.** [Browse both albums](#d165-browse-both-albums) in one diary and return to the opening profile or History event. |
-| D166 | M2-04b | **Reviewed · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
+| D166 | M2-04b | **Approved · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
 
 ### D145 Photo storage and recovery
 
@@ -710,7 +710,7 @@ Reuse the History thumbnails and the existing photo queue. Check the live orchid
 - 2027-01-01 · The collector accepted M2-02c at `5cba74f` after the [session photo review](#m2-02c-session-photo-review).
 - 2027-01-01 · The collector approved reusing the [profile viewer](#m2-01b-viewer-review) as shown for M2-04a only. See [D165](#d165-browse-both-albums).
 - 2027-01-01 · The collector accepted M2-04a at `7ef0d8e` after the [diary review](#m2-04a-diary-review).
-- 2027-01-01 · The collector approved reusing the windowed viewer for M2-04b. The [viewer review](#m2-04b-viewer-review) is ready for the collector.
+- 2027-01-01 · The collector accepted M2-04b at `01229f7` after the [viewer review](#m2-04b-viewer-review).
 
 ### M2-04b viewer review
 
@@ -1349,4 +1349,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-04b awaits collector review.** Review [the windowed viewer](#m2-04b-viewer-review) in `artifacts/m204b/index.html`. Check the grid, original and return, caption editing and removal cancellation. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open.
+**M2-04b accepted.** See the [viewer review](#m2-04b-viewer-review) for [D166](#d166-inspect-previews-and-originals). Stop here. [M2-04c](#m2-04c-view-full-screen-and-return-to-history) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
