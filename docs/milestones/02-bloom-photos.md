@@ -153,7 +153,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-02 Manage event photos](#m2-02-manage-event-photos) | Group | M2-02a–M2-02c |
 | [M2-02a Attach photos in the editor and History](#m2-02a-attach-photos-in-the-editor-and-history) | Done | M2-01c, [M1.5-08](01.5-desktop-experience.md#m15-08-correct-one-event) |
 | [M2-02b Correct event photos](#m2-02b-correct-event-photos) | Done | M2-02a, [M1.5-15](01.5-desktop-experience.md#m15-15-remove-and-restore-one-event) |
-| [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | In progress | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
+| [M2-02c Keep photos separate across sessions and divisions](#m2-02c-keep-photos-separate-across-sessions-and-divisions) | Done | M2-02a, [M1.5-11](01.5-desktop-experience.md#m15-11-record-one-session-for-several-orchids), [M1.5-09](01.5-desktop-experience.md#m15-09-follow-divisions-and-add-children) |
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Backlog | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Backlog | M2-04a |
@@ -487,7 +487,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D161 | M2-01c | **Tier 3.** [Load sidebar thumbnails](#d161-sidebar-thumbnails) as rows come into view. Preserve selection, scroll and keyboard focus. |
 | D162 | M2-02a | **Approved · Tier 3.** [Save one event and its photos together](#d162-event-photos) and add more from History. |
 | D163 | M2-02b | **Approved · Tier 3.** [Correct one event photo](#d163-correct-one-event-photo) from History, then return to the source event. |
-| D164 | M2-02c | **Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
+| D164 | M2-02c | **Approved · Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
 
 ### D145 Photo storage and recovery
 
@@ -689,7 +689,7 @@ Use one import journal and one transaction for the whole [session](01.5-desktop-
 - 2027-01-01 · Resumed M2-02a only. The [editor and History](#m2-02a-editor-and-history-review) are ready for collector review.
 - 2027-01-01 · The collector accepted M2-02a and approved Manage photos with a return to History after each correction. Implemented M2-02b through [storage](#m2-02b-storage-review) and [History](#m2-02b-history-review).
 - 2027-01-01 · The collector accepted M2-02b at `f62950c`.
-- 2027-01-01 · Implemented M2-02c only. The [session photo review](#m2-02c-session-photo-review) is ready for the collector.
+- 2027-01-01 · The collector accepted M2-02c at `5cba74f` after the [session photo review](#m2-02c-session-photo-review).
 
 ### M2-02c session photo review
 
@@ -705,7 +705,7 @@ Use one import journal and one transaction for the whole [session](01.5-desktop-
 
 **Windows 11 Pro, build 26300.** All 16 source and test files matched. Release built with zero warnings or errors and passed all 252 focused tests. UI Automation distinguished two same-name recipients, opened and cancelled the picker, and confirmed the remaining recipient could still add photos after removal. Saving without a type asked for an event type. See `%TEMP%/m202c-win-tests-corrected.log`, `m202c-win-uia-event.log` and `m202c-win-uia-cancel.log`. The patch was reversed and the clean verification worktree removed. Its branch remains.
 
-**Still open.** Collector review, a complete native keyboard-only pass, spoken output, physical input, enlarged desktop text, and native failure partway through multiple imports. The Windows desktop check did not cover attaching, saving and reopening pictures or the size and theme comparison. The coordinator used managed permissions. Fresh Codex launches confirmed YOLO. Reopened Linux sessions lacked fresh confirmation. No host settings changed.
+**Still open.** A complete native keyboard-only pass, spoken output, physical input, enlarged desktop text, and native failure partway through multiple imports. The Windows desktop check did not cover attaching, saving and reopening pictures or the size and theme comparison. The coordinator used managed permissions. Fresh Codex launches confirmed YOLO. Reopened Linux sessions lacked fresh confirmation. No host settings changed.
 
 ### M2-02b History review
 
@@ -1282,4 +1282,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-02c awaits collector review.** Review [session photos](#m2-02c-session-photo-review) with two same-name orchids and one empty selection. Check removal and cancellation. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
+**M2-02c accepted.** See the [session photo review](#m2-02c-session-photo-review) for [D164](#d164-session-photos). Stop here. [M2-04a](#m2-04a-browse-both-albums-by-date) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open. Revisit the [profile viewer](#m2-01b-viewer-review) with the collector before extending it in M2-04.
