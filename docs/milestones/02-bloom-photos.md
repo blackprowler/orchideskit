@@ -157,7 +157,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-04 Browse an orchid’s photo diary](#m2-04-browse-an-orchids-photo-diary) | Group | M2-04a–M2-04c |
 | [M2-04a Browse both albums by date](#m2-04a-browse-both-albums-by-date) | Done | M2-02b, M2-02c |
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
-| [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | In progress | M2-04b |
+| [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Done | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Backlog | M2-04b |
 | [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
@@ -490,7 +490,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D164 | M2-02c | **Approved · Tier 3.** [Save photos by recipient](#d164-session-photos) in one shared event session. |
 | D165 | M2-04a | **Approved · Tier 3.** [Browse both albums](#d165-browse-both-albums) in one diary and return to the opening profile or History event. |
 | D166 | M2-04b | **Approved · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
-| D167 | M2-04c | **Reviewed · Tier 3.** [View one event full screen](#d167-view-one-event-full-screen) and return to the opening History action. |
+| D167 | M2-04c | **Approved · Tier 3.** [View one event full screen](#d167-view-one-event-full-screen) and return to the opening History action. |
 
 ### D145 Photo storage and recovery
 
@@ -721,6 +721,7 @@ Escape leaves full screen before closing an original or the diary. Restore the p
 - 2027-01-01 · The collector accepted M2-04a at `7ef0d8e` after the [diary review](#m2-04a-diary-review).
 - 2027-01-01 · The collector accepted M2-04b at `01229f7` after the [viewer review](#m2-04b-viewer-review).
 - 2027-01-01 · The collector authorized M2-04c only and approved updating the conflicting viewer assertions. See the [full-screen review](#m2-04c-full-screen-review).
+- 2027-01-01 · The collector accepted M2-04c at `2a279e1`.
 
 ### M2-04c full-screen review
 
@@ -1387,4 +1388,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-04c awaits collector review.** Review [full-screen viewing and the return to History](#m2-04c-full-screen-review) in `artifacts/m204c/index.html`. Check the sixth photo, gallery return and focus after cancellation or removal. Stop here. No other M2 task is authorized. Keep the desktop gaps, D148 and long Notes open.
+**M2-04c accepted.** See the [full-screen review](#m2-04c-full-screen-review) for [D167](#d167-view-one-event-full-screen). Stop here. [M2-03](#m2-03-crop-and-rotate-photos) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
