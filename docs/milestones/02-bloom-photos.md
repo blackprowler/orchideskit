@@ -1,6 +1,6 @@
 # Milestone 2 — Orchid photo diary
 
-**Scope and [collector walkthrough](#collector-walkthrough) approved · 2026-12-29.** [Roadmap](README.md) · [M1.5 review](01.5-desktop-experience.md#milestone-review) · [Decision log](#decision-log) · [Handoff](#handoff)
+**Complete · 2027-01-02.** [Milestone review](#milestone-review) · [Roadmap](README.md) · [M1.5 review](01.5-desktop-experience.md#milestone-review) · [Decision log](#decision-log) · [Handoff](#handoff)
 
 The collector wants to look back through one orchid’s photos to see how it looked at a particular time. What did the roots look like at the last repotting? How many flowers opened last spring? She can choose files from her computer, including downloads from Google Photos (D111).
 
@@ -427,7 +427,7 @@ Before sign-off, update [Back up and recover](../../README.md#back-up-and-recove
 
 ## Milestone review
 
-**In review · 2027-01-02.** All 15 stories are Done. Collector sign-off is pending. The local gallery at `artifacts/m2-review/index.html` follows the [collector walkthrough](#collector-walkthrough). It distinguishes new Linux captures from earlier story reviews.
+**Accepted · 2027-01-02.** The collector signed off M2 at `ca86c31`. All 15 stories are Done. The local gallery at `artifacts/m2-review/index.html` follows the [collector walkthrough](#collector-walkthrough). It distinguishes new Linux captures from earlier story reviews.
 
 **Verified build.** At `5e8420e`, all six application and test files in `artifacts/m113/build1.sha` matched the [M1-13 verification](#m1-13-bloom-photo-review). Only milestone documentation changed after `9a1e3f2`. Reused the [full Linux verification](../../README.md#full-verification) with SDK 10.0.405 and locked dependencies. All 1,563 .NET tests passed with no failures or skips, plus 49 Python tests. Line coverage was 94.1% overall, 100% in Orchid and 95.4% in OrchidStore. Security passed. Linux and Windows 11 Release builds had no warnings or errors. Windows passed all 16 focused cases. The [collector guidance](../../README.md#back-up-and-recover) covers upgrade compatibility, backup choices, recovery, undo and repair.
 
@@ -440,7 +440,7 @@ Before sign-off, update [Back up and recover](../../README.md#back-up-and-recove
 
 **Recovery after failure.** A valid external ZIP with a 33,648,640-byte database exhausted an 8 MiB private temporary disk during extraction. The previous records and files matched and temporary usage returned to zero. Retry succeeded with 75,748 KiB peak resident memory for this sample. In a separate run, a process exited after staging the incoming originals. The native app reopened first and retained the previous two plants, photo record and original file digests. One optimized preview changed. The recovery journal cleared and retry restored 10 events and 11 photos. See `artifacts/m2-review/resilience/report.txt` and [D149](#d149-recovery-and-undo).
 
-**Collector review still needed.** The captures use test images and separate runs. Complete the walkthrough with the collector in the native workspace, including search, a suggested date, removing a mistake, panning, editing a Bloom, creating a child and recovering the corrected diary into an empty collection without downloads. Review the older collection, photo-free warning and restart after interruption together. The [child workflow](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionPhotoContinuitySpecs.cs) and [offline recovery](../../tests/Orchideskit.Tests/Specs/Workflows/BloomRecoverySpecs.cs) have automated coverage. Retain the [desktop and camera-file gaps](#m1-13-bloom-photo-review), [manual cleanup after a crash](#m2-00c-implementation-review) and [long Notes follow-up](#m2-01a-photo-layout-review).
+**Verification limits at sign-off.** The captures use test images and separate runs. A continuous hands-on walkthrough with the collector remains unverified, including search, a suggested date, removing a mistake, panning, editing a Bloom, creating a child and recovering the corrected diary into an empty collection without downloads. The older collection, photo-free warning and restart after interruption were checked with automation. The [child workflow](../../tests/Orchideskit.Tests/Specs/Workflows/EventSessionPhotoContinuitySpecs.cs) and [offline recovery](../../tests/Orchideskit.Tests/Specs/Workflows/BloomRecoverySpecs.cs) have automated coverage. Retain the [desktop and camera-file gaps](#m1-13-bloom-photo-review), [manual cleanup after a crash](#m2-00c-implementation-review) and [long Notes follow-up](#m2-01a-photo-layout-review).
 
 ## Decision log
 
@@ -772,7 +772,8 @@ During the walkthrough, a Linux portal without a Save dialog closed the app befo
 - 2027-01-02 · Implemented M2-03 and verified both albums on Linux and Windows 11.
 - 2027-01-02 · The collector accepted M2-03 at `919b046`.
 - 2027-01-02 · The collector accepted [M1-13](#m1-13-bloom-photo-review) at `9a1e3f2`, including both albums and the backup and recovery picker fix.
-- 2027-01-02 · Started the [M2 milestone review](#milestone-review) at `5e8420e`. Checked the native diary, upgrade, backup choices and interrupted recovery. Awaiting collector review.
+- 2027-01-02 · Started the [M2 milestone review](#milestone-review) at `5e8420e`. Checked the native diary, upgrade, backup choices and interrupted recovery.
+- 2027-01-02 · The collector approved M2 at `ca86c31`. M3 remains paused before planning.
 
 ### M1-13 Bloom photo review
 
@@ -1483,4 +1484,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2 in review.** Walk through the remaining [collector tasks](#collector-walkthrough) together using the [review evidence](#milestone-review) and `artifacts/m2-review/index.html`. Record any blockers and the collector’s sign-off decision. Keep M2 active, with D148, long Notes and the desktop gaps visible.
+**M2 complete.** The [milestone review](#milestone-review) records collector sign-off, verification limits, D148 and the long Notes follow-up. [M3](03-care-management.md#handoff) is paused before planning.

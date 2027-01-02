@@ -72,13 +72,12 @@ To inspect the same material manually, run these examples from the repository ro
 
 ```sh
 python3 scripts/brief.py
-python3 scripts/brief.py M2-00a context
-python3 scripts/brief.py M2-00a checks D117 D129
+python3 scripts/brief.py checks
 ```
 
-The first command follows the roadmap to the live handoff. Use `STORY context` for one development story. It prints the backlog row with state and prerequisites, acceptance criteria, selected shared checks, decisions and a separate active milestone handoff. That handoff may concern another story. Follow the links for the design, source and related specs as needed.
+The first command follows the roadmap to the live handoff. The second prints the active milestone’s shared checks.
 
-The last command shows how to request excerpts explicitly. `checks` includes **all** shared checks. Use individual IDs for a group overview or specific decisions.
+Once the active milestone has stories, use `python3 scripts/brief.py STORY context`, replacing `STORY` with a story ID. It prints the backlog row with state and prerequisites, acceptance criteria, selected shared checks, decisions and a separate active milestone handoff. That handoff may concern another story. Use `python3 scripts/brief.py STORY checks Dxx Dyy` with the relevant IDs for explicit excerpts and all shared checks.
 
 The coordinator records the phase, approved scope or pending decision, changed paths, last verified result and next step before a review pause. A fresh chat can resume from that handoff.
 

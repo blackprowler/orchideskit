@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · All 15 stories are done. The [milestone review](02-bloom-photos.md#milestone-review) is in progress. Collector sign-off is pending.
+[M3 — Care management](03-care-management.md#handoff) · Paused before planning.
 
 ## M1 — A usable orchid collection · Done
 
@@ -56,7 +56,9 @@ The [stacked profile](01.5-desktop-experience.md#m15-v06-verification) now fills
 
 **Deferred Linux accessibility checks.** [Verify spoken feedback with a listener (D110)](01.5-desktop-experience.md#deferred-linux-spoken-feedback), including [the collapsed Event type list (D108)](01.5-desktop-experience.md#deferred-linux-event-type-selection). The saved selection was correct. Both listening checks remain open beyond M1.5 and do not block M2.
 
-## M2 — Orchid photo diary · In review
+## M2 — Orchid photo diary · Done
+
+With all 15 stories complete, the collector signed off M2 on 2027-01-02. The [milestone review](02-bloom-photos.md#milestone-review) records the remaining verification gaps and follow-ups.
 
 The collector can browse one orchid’s [photo diary](02-bloom-photos.md#m2-04-browse-an-orchids-photo-diary) by date, one photo at a time, to inspect its roots at repotting or revisit a flowering. Each child from a division starts with its own empty albums.
 
