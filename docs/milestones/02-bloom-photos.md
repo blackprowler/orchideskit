@@ -159,7 +159,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Done | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Done | M2-04b |
-| [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | In progress | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
+| [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Done | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
 ## Stories and acceptance checks
 
@@ -758,7 +758,7 @@ During the walkthrough, a Linux portal without a Save dialog closed the app befo
 - 2027-01-01 · The collector authorized M2-03 only and approved two tabs with one save in [D168](#d168-crop-and-rotate-one-photo).
 - 2027-01-02 · Implemented M2-03 and verified both albums on Linux and Windows 11.
 - 2027-01-02 · The collector accepted M2-03 at `919b046`.
-- 2027-01-02 · Verified [M1-13](#m1-13-bloom-photo-review) across both albums and fixed the backup and recovery picker failure. Collector review is pending.
+- 2027-01-02 · The collector accepted [M1-13](#m1-13-bloom-photo-review) at `9a1e3f2`, including both albums and the backup and recovery picker fix.
 
 ### M1-13 Bloom photo review
 
@@ -1469,4 +1469,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M1-13 awaits collector review.** Review [Bloom photos and recovery](#m1-13-bloom-photo-review) in `artifacts/m113/index.html`. Check the photo-free warning, empty albums, safety-copy undo and the separate repair warning. Stop here for acceptance. The [M2 review](#milestone-review), desktop gaps, D148 and long Notes remain open.
+**M1-13 accepted.** All 15 stories are done. See the [Bloom photo review](#m1-13-bloom-photo-review) and `artifacts/m113/index.html`. Next is the [M2 milestone review](#milestone-review) with the collector. Sign-off is pending. Keep the desktop gaps, D148 and long Notes open.
