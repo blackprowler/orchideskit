@@ -152,6 +152,8 @@ From **My orchids** or **Archive**, choose **More → Back up** to save a portab
 
 If you try to close Orchideskit during a backup, the window stays open and explains why. On Linux, the **Replace file?** dialog can block the close request before the explanation appears. Choose **Replace** or **Cancel** first. Wait for the result, then close the window again. If the backup fails, you can choose another destination and retry.
 
+If Orchideskit crashes during backup, it may leave a file named `.orchideskit-….part` beside the destination or a database in the temporary folder. These files can contain photos or notes. Retrying leaves them in place. Keep them private and confirm which files belong to the interrupted backup before cleaning them up manually.
+
 Opening an older supported collection upgrades it to database version 13. Keep a backup from before the upgrade if you need to use an earlier release. Recovering an older backup leaves the backup file unchanged.
 
 If Orchideskit reports an **unsupported collection version**, use a release that supports that version. If it reports **invalid data**, keep the original data folder intact and get help checking a copy. Both messages leave the collection closed. Changing folder permissions will not resolve either problem.
