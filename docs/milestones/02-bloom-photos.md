@@ -159,7 +159,7 @@ Keep the existing [recovery routes](../../README.md#back-up-and-recover) for old
 | [M2-04b Inspect previews and originals](#m2-04b-inspect-previews-and-originals) | Done | M2-04a |
 | [M2-04c View full screen and return to History](#m2-04c-view-full-screen-and-return-to-history) | Done | M2-04b |
 | [M2-03 Crop and rotate photos](#m2-03-crop-and-rotate-photos) | Done | M2-04b |
-| [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | Backlog | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
+| [M1-13 Keep bloom photos](#m1-13-keep-bloom-photos) | In progress | M2-03, M2-04c, [M1-12](01-collection-management.md#m1-12-record-plant-history) |
 
 ## Stories and acceptance checks
 
@@ -405,19 +405,19 @@ References [Diary design](../design/README.md#m2-photo-diary), [Preview storage]
 
 ### M1-13 Keep bloom photos
 
-Decisions D111, D112, D114, D116, D117, D120, D123, D126, D142, D143, D144. Exercise the [collector walkthrough](#collector-walkthrough) with both albums. Repeat [M2-00d](#m2-00d-recover-records-and-photos-together) with the finished screens, including the archived plant and restored event.
+Decisions D111, D112, D114, D116, D117, D120, D123, D126, D142, D143, D144, D169. Exercise the [collector walkthrough](#collector-walkthrough) with both albums. Repeat [M2-00d](#m2-00d-recover-records-and-photos-together) with the finished screens, including the archived plant and restored event.
 
 Checks C01, C02, C06, C07, C11.
 
 References [History](../../src/Orchideskit/MainWindow.Timeline.cs), [History specs](../../tests/Orchideskit.Tests/Specs/Workflows/HistoryAndDivisionWorkflowSpecs.cs), [Recovery specs](../../tests/Orchideskit.Tests/Specs/Workflows/BackupAndRecoveryWorkflowSpecs.cs).
 
-- [ ] Save a Bloom with no photo. Add a photo later, then move or delete the downloaded file. Reopen offline and verify the photo belongs to that bloom and orchid, even with two same-name plants and two same-date blooms.
-- [ ] Change the photos on a saved Bloom. Cancel once and verify the previous set. Save and reopen to verify the change. General profile photos and other events keep their photos.
-- [ ] Visit two Blooms on the same orchid one at a time. Each shows its own date, note and pictures with saved crops and rotations. Correct one date in History or Activity and find that Bloom again without changing the other.
-- [ ] Recover the collection with its photos when the source downloads are unavailable.
-- [ ] Recover an older backup without photos over a different collection that reuses IDs. Verify empty albums and sprouts on the profile and sidebar, with no stale thumbnails or previous images. Recover the safety copy and find the previous photos again.
-- [ ] Open the intentional photo-free backup over a collection with photos. Check the warning and cancel once. Confirm on retry. Verify plants and history, empty albums and sprouts. Recover the automatic safety copy and verify both albums, edits and main pictures return.
-- [ ] Repeat incomplete-diary recovery with the finished workspace. Verify the preserved collection, warnings and return to the recovered diary. Repeat the [collection scale checks](../../tests/Orchideskit.Tests/Specs/Performance/CollectionScaleSpecs.cs) with a photo-heavy collection and record browsing, memory and storage results.
+- [x] Save a Bloom with no photo. Add a photo later, then move or delete the downloaded file. Reopen offline and verify the photo belongs to that bloom and orchid, even with two same-name plants and two same-date blooms.
+- [x] Change the photos on a saved Bloom. Cancel once and verify the previous set. Save and reopen to verify the change. General profile photos and other events keep their photos.
+- [x] Visit two Blooms on the same orchid one at a time. Each shows its own date, note and pictures with saved crops and rotations. Correct one date in History or Activity and find that Bloom again without changing the other.
+- [x] Recover the collection with its photos when the source downloads are unavailable.
+- [x] Recover an older backup without photos over a different collection that reuses IDs. Verify empty albums and sprouts on the profile and sidebar, with no stale thumbnails or previous images. Recover the safety copy and find the previous photos again.
+- [x] Open the intentional photo-free backup over a collection with photos. Check the warning and cancel once. Confirm on retry. Verify plants and history, empty albums and sprouts. Recover the automatic safety copy and verify both albums, edits and main pictures return.
+- [x] Repeat incomplete-diary recovery with the finished workspace. Verify the preserved collection, warnings and return to the recovered diary. Repeat the [collection scale checks](../../tests/Orchideskit.Tests/Specs/Performance/CollectionScaleSpecs.cs) with a photo-heavy collection and record browsing, memory and storage results.
 
 ## Done criteria
 
@@ -492,6 +492,7 @@ Pending. Repeat the [walkthrough](#collector-walkthrough) with the collector in 
 | D166 | M2-04b | **Approved · Tier 3.** [Inspect previews and originals](#d166-inspect-previews-and-originals) within the selected album and event. |
 | D167 | M2-04c | **Approved · Tier 3.** [View one event full screen](#d167-view-one-event-full-screen) and return to the opening History action. |
 | D168 | M2-03 | **Approved · Tier 3.** [Crop and rotate one photo](#d168-crop-and-rotate-one-photo) in either album. |
+| D169 | M1-13 | **Reviewed · Tier 3.** [Verify Bloom photos through recovery](#d169-verify-bloom-photos-through-recovery) and handle failed backup and recovery pickers. |
 
 ### D145 Photo storage and recovery
 
@@ -668,6 +669,12 @@ Use the [existing framing fields](#d145-photo-storage-and-recovery). Map the sel
 
 Refresh affected previews, including the sidebar or History. Reject late reads even when the file key stays the same. Check interrupted saves, removal before preview rebuilding, and recovery without the downloads. If only the display failed after commit, offer reload without saving again.
 
+### D169 Verify Bloom photos through recovery
+
+**M1-13 · Tier 3 · 2027-01-02.** Follow a saved Bloom through the finished albums, offline recovery, replacement and undo. Check the visible photos and sprouts as well as the saved files and records. Keep [D149](#d149-recovery-and-undo) for safety copies and repair. Exercise the collection scale workloads with both albums and record browsing, memory and storage costs.
+
+During the walkthrough, a Linux portal without a Save dialog closed the app before it could write a backup. Apply [D152](#d152-profile-photo-failures-and-late-previews) to choosing a path in **Back up** and **Recover**. A cancelled request behaves like an empty selection. A D-Bus, COM or Win32 provider failure returns focus to **More** with the existing retry guidance. Keep the current diary and selection. Limit handling to the picker so validation, replacement and rollback retain their existing behavior.
+
 ## Session log
 
 - 2026-12-29 · Carried forward M1-13 at the M1.5 handoff. Planning and implementation remain paused.
@@ -751,6 +758,29 @@ Refresh affected previews, including the sidebar or History. Reject late reads e
 - 2027-01-01 · The collector authorized M2-03 only and approved two tabs with one save in [D168](#d168-crop-and-rotate-one-photo).
 - 2027-01-02 · Implemented M2-03 and verified both albums on Linux and Windows 11.
 - 2027-01-02 · The collector accepted M2-03 at `919b046`.
+- 2027-01-02 · Verified [M1-13](#m1-13-bloom-photo-review) across both albums and fixed the backup and recovery picker failure. Collector review is pending.
+
+### M1-13 Bloom photo review
+
+**Baseline and Red.** At `d06e1cc` the 28 files in the [M2-03 verification](#m2-03-crop-and-rotation-review), SDK 10.0.405 and locked dependencies matched. Reused 1,547 .NET and 49 Python passes. After correcting S6966 in the new test harness, all five [Bloom workflows](../../tests/Orchideskit.Tests/Specs/Workflows/BloomRecoverySpecs.cs) and three [scale cases](../../tests/Orchideskit.Tests/Specs/Performance/PhotoCollectionScaleSpecs.cs) passed on the unchanged app. All eight [picker cases](../../tests/Orchideskit.Tests/Specs/Workflows/BackupPickerSpecs.cs) failed when provider errors and cancellation escaped both commands. See `artifacts/m113/red2-*.log` and `portal-abort.log`.
+
+**Fix and review.** [PickPath](../../src/Orchideskit/MainWindow.BackupRecovery.cs#L38) handles provider errors and cancellation before any backup or replacement. All 16 focused cases passed. Pi cleared the six files in `artifacts/m113/build1.sha` (SHA-256 prefix `d7fb057a2e7e`). The second Bloom and profile share one synthetic crop pattern, so pixels alone cannot distinguish that pair. The workflow also checks the event ID, caption and original digest. The two Blooms have opposite rotations. The incomplete-diary case checks distinct incoming and outgoing pictures across reused IDs.
+
+**Linux Green.** On `d06e1cc` plus those six files, `bash scripts/scratch.sh verify` passed locked restore, whitespace, 49 Python tests, code health, formatting, Debug build and security. All 1,563 .NET cases passed with zero failures and skips. Line coverage was 94.1% overall, 100% in Orchid and 95.4% in OrchidStore. The separate Release build passed with zero warnings and errors. See `verify-build1.log` and `release-build1.log`.
+
+**Photo scale.** Each workload used 96 managed JPEGs from three generated images, including two large copies. Browsing used 130 plants and 2,500 events plus a shared session. The store run used 500 plants and 5,000 events. Timings include driver waits and peak memory covers the test process. Temporary storage was sampled at staging and before commit. These observations exclude the private SQLite snapshot and can miss transient peaks.
+
+**Linux Debug.** At 720×600 and 1280×800 respectively, selection through eight thumbnails took 1,010 and 850 ms, opening a Bloom took 298 and 332 ms and advancing one photo took 144 and 147 ms. Peak working set was 346 MiB. Full backup took 213 ms and replacement with safety copy took 443 ms. Originals used 269,810 bytes and rebuilt previews used 417,044. Staged and published ZIP sizes matched at 464,045 bytes for backup and 464,068 for the safety copy. Before commit the incoming originals added 269,810 bytes alongside 12,356 bytes in staging and a 673,568-byte journal. See `build1-PhotoCollectionScaleSpecs.log`.
+
+**Windows 11 Pro build 26300.** The Release build had no warnings or errors. All 16 focused cases passed. At 720×600 and 1280×800 respectively, selection took 1,271 and 781 ms, opening a Bloom took 266 and 492 ms and advancing took 122 and 181 ms. Peak working set was 292 MiB. Full backup took 419 ms and replacement with safety copy took 1,781 ms. The staged and published ZIPs were 464,035 and 464,061 bytes for backup and safety respectively. Original, preview, precommit staging and journal sizes matched Linux. See `artifacts/m113/windows.txt`.
+
+**Desktop recovery.** On the starting revision, Linux under Mutter and Xwayland showed three same-date Blooms in a fictional collection. Crop and rotation survived reopening the editor in both themes. At 1280×800, a private file portal supplied the paths. Cancelling preserved the diary. Replacing with the photo-free ZIP cleared warm thumbnails to sprouts, and recovering the safety copy brought the pictures back. Missing-original recovery preserved the 11 photo records and 13 surviving files for repair. On Windows, native controls in light at 1264×704 and dark at 720×600 with 150% app text showed distinct pictures on same-date Blooms, two same-name plants, offline recovery, photo-free cancellation and replacement, safety undo, legacy reused IDs and repair preservation. Archived and restored events were checked through the app driver.
+
+**Native regression.** With the fix, Linux repeated the missing Save and Open methods. Both returned focus to **More** with the selection, records and files unchanged. Both retries succeeded and the recovered diary matched all 11 referenced original digests. Recovery can assign new internal file keys, so the final comparison used the photo associations and contents. In a native Windows window, simulated COM failures and cancellation kept the profile and event images, returned focus and allowed retry. See `artifacts/m113/index.html`, `desktop/picker.txt` and the Windows reports `%TEMP%\m113-native-continuation-report.txt` and `%TEMP%\m113-patch-windows-report.txt`.
+
+**Limits.** The desktop checks used automation and controlled file paths. Physical input, OS text scaling, speech, the full collector walkthrough and sustained camera-file loads remain open. Keep the [earlier desktop gaps](#m2-03-crop-and-rotation-review), D148 and long Notes open.
+
+**Orca.** Run `run_df4af88fa283` used the requested fresh worker models and efforts. Fresh Codex launches showed YOLO. Some follow-ups lacked fresh settings or permission evidence. Orca removed the two Linux and one Windows verification worktrees and kept both named branches.
 
 ### M2-03 crop and rotation review
 
@@ -1439,4 +1469,4 @@ Linux · `bash scripts/scratch.sh verify` passed the Debug build with warnings t
 
 ## Handoff
 
-**M2-03 accepted.** See the [crop and rotation review](#m2-03-crop-and-rotation-review) for [D168](#d168-crop-and-rotate-one-photo). Stop here. [M1-13](#m1-13-keep-bloom-photos) remains in the backlog pending authorization. Keep the desktop gaps, D148 and long Notes open.
+**M1-13 awaits collector review.** Review [Bloom photos and recovery](#m1-13-bloom-photo-review) in `artifacts/m113/index.html`. Check the photo-free warning, empty albums, safety-copy undo and the separate repair warning. Stop here for acceptance. The [M2 review](#milestone-review), desktop gaps, D148 and long Notes remain open.

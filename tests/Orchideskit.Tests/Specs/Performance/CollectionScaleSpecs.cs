@@ -78,7 +78,7 @@ public sealed class CollectionScaleSpecs : IDisposable
         Assert.True(recoverWatch.ElapsedMilliseconds < 5000, $"Recover took {recoverWatch.ElapsedMilliseconds} ms.");
     }
 
-    private static void SeedLargeCollection(string databasePath, int orchidCount, int heavyEventCount, int remainingEventCount)
+    internal static void SeedLargeCollection(string databasePath, int orchidCount, int heavyEventCount, int remainingEventCount)
     {
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {

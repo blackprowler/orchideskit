@@ -4,7 +4,7 @@ Orchideskit helps a collector identify each orchid and remember what happened to
 
 ## Active milestone
 
-[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · The collector accepted [M2-03](02-bloom-photos.md#m2-03-crop-and-rotation-review). [M1-13](02-bloom-photos.md#m1-13-keep-bloom-photos) remains in the backlog.
+[M2 — Orchid photo diary](02-bloom-photos.md#handoff) · [M1-13 · Keep bloom photos](02-bloom-photos.md#m1-13-bloom-photo-review) is ready for collector review.
 
 ## M1 — A usable orchid collection · Done
 

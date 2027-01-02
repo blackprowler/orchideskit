@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Data.Common;
+using System.Runtime.InteropServices;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -33,20 +35,37 @@ public partial class MainWindow
     private static bool IsBackupFailure(Exception error) =>
         error is DbException or IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or ArgumentException;
 
+    private static async Task<string?> PickPath(Func<Task<string?>> picker)
+    {
+        try
+        {
+            return await picker();
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception error) when (error is COMException or Win32Exception or Tmds.DBus.Protocol.DBusExceptionBase)
+        {
+            throw new IOException("Couldn’t open the file picker.", error);
+        }
+    }
+
     private async Task<(string Path, bool Overwrite, bool IncludePhotos)?> ChooseBackup()
     {
         var choice = new BackupOptionsWindow { RequestedThemeVariant = RequestedThemeVariant };
         if (await choice.ShowDialog<bool?>(this) is not { } includePhotos)
             return null;
 
-        var path = await (PickBackupPath ?? SaveAs)(new FilePickerSaveOptions
+        var options = new FilePickerSaveOptions
         {
             Title = "Back up collection",
             SuggestedFileName = $"Orchideskit-{DateTime.Today:yyyy-MM-dd}.zip",
             DefaultExtension = "zip",
             // Confirm the final path ourselves: some pickers append the extension afterwards.
             ShowOverwritePrompt = false
-        });
+        };
+        var path = await PickPath(() => (PickBackupPath ?? SaveAs)(options));
         if (path is null)
             return null;
         var exists = await Task.Run(() => File.Exists(path));
@@ -125,7 +144,7 @@ public partial class MainWindow
         Workspace.IsEnabled = false;
         try
         {
-            var path = await (PickRecoveryPath ?? OpenBackup)();
+            var path = await PickPath(PickRecoveryPath ?? OpenBackup);
             if (path is null)
             {
                 Message.Text = "Recovery cancelled.";
